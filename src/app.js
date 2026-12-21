@@ -687,6 +687,8 @@ function shoppingMarkup(selection) {
   const remaining = items.length - state.checkedItems.size;
   return `<details class="shopping" ${state.shoppingOpen ? "open" : ""}>
     <summary>Liste de courses <span role="status">${remaining} / ${items.length} à prendre</span></summary>
+    <p class="shopping-menu">${selection.map(recipe => escapeHTML(recipe.name)).join(" · ")}
+      — ${state.portions ? state.portions + " pers." : "quantités d’origine"}</p>
     <div class="shopping-items">
       ${items.map(({ name, key, amount }) => `
         <label>
@@ -695,6 +697,7 @@ function shoppingMarkup(selection) {
           <b>${escapeHTML(amount || "à prévoir")}</b>
         </label>`).join("")}
     </div>
+    <button type="button" class="card-expand-btn" data-shop-print>Imprimer la liste</button>
     <button type="button" class="card-expand-btn" data-shop-reset>Tout décocher</button>
   </details>`;
 }
@@ -1250,6 +1253,10 @@ function init() {
       document.getElementById("portions").focus({ preventScroll: true });
     });
     comparePanelEl.addEventListener("click", (e) => {
+      if (e.target.closest("[data-shop-print]")) {
+        window.print();
+        return;
+      }
       if (e.target.closest("[data-shop-reset]")) {
         state.checkedItems.clear();
         renderComparison();

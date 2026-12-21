@@ -65,6 +65,11 @@ async function check(page) {
   const milk = page.locator('.shopping-items label').filter({ has: page.getByText('Lait', { exact: true }) })
   assert.equal(await milk.count(), 1)
   assert.equal(await milk.locator('b').innerText(), '2,1L')
+  await page.emulateMedia({ media: 'print' })
+  assert(await page.locator('.shopping-menu').isVisible())
+  assert(await page.locator('#cards').isHidden())
+  assert(await page.locator('.compare-grid').isHidden())
+  await page.emulateMedia({ media: 'screen' })
 }
 
 async function run() {

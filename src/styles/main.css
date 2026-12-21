@@ -1637,3 +1637,33 @@ html:has(.compare-dock:not([hidden])) { scroll-padding-bottom: 6rem; }
   font-weight: 700;
 }
 .skip-link:focus { transform: none; }
+
+.shopping .card-expand-btn {
+  min-height: 40px;
+  margin-right: 1rem;
+  font-size: .9rem;
+  text-underline-offset: 3px;
+}
+.shopping-menu { display: none; }
+@media print {
+  body:has(.shopping[open]) {
+    background: white;
+    color: black;
+  }
+  body:has(.shopping[open]) :is(.hero, .skip-link, .controls-bar, #cards, #empty,
+    .compare-panel-header, .compare-grid, .portion-bar, .shopping button) { display: none; }
+  body:has(.shopping[open]) :is(.slab, .container, .compare-panel, .shopping) {
+    background: white;
+    padding: 0;
+    margin: 0;
+    border: 0;
+    box-shadow: none;
+    width: 100%;
+    max-width: none;
+  }
+  .shopping[open] summary { display: block; font-size: 18pt; }
+  .shopping[open] summary::before { content: "Les Petits Plats · "; }
+  .shopping-menu { display: block; margin-top: 8pt; }
+  .shopping-items { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 18pt; }
+  .shopping-items label { break-inside: avoid; min-height: 28pt; font-size: 11pt; }
+}
