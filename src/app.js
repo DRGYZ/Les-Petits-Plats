@@ -212,7 +212,8 @@ function createCard(r, index) {
         >
           ${isExpanded ? "Réduire" : "Lire toute la recette"}
         </button>
-        <span class="card-id">#${pad2(r.id)}</span>
+        <button type="button" class="card-expand-btn" data-cook-card="${r.id}"
+          aria-label="Mode cuisine · ${title}" aria-haspopup="dialog">Mode cuisine</button>
       </div>
       <p id="description-${r.id}" class="card-description${isExpanded ? " is-expanded" : ""}">${desc}</p>
 
@@ -592,6 +593,63 @@ function stepCount(done, total) {
   return done === total ? "Toutes les étapes sont cochées" : done + " / " + total + " étapes cochées";
 }
 
+function recipeSteps(r) {
+  return r.description.split(/(?<=[.!?])\s+(?=\p{Lu})/u);
+}
+
+function ingredientList(r, portions) {
+  return `<ul class="compare-ings">
+    ${r.ingredients
+      .map((item) => {
+        const n = typeof item === "string" ? item : item.ingredient || "";
+        const a = formatIngredientAmount(item, r.servings, portions);
+        return `<li data-ingredient="${escapeHTML(n)}"><span>${escapeHTML(n)}</span><span class="mono-num">${escapeHTML(
+          a || "—"
+        )}</span></li>`;
+      })
+      .join("")}
+  </ul>`;
+}
+
+function preparationNotes(r, portions) {
+  return `${r.pantry ? `<p><strong>À vérifier</strong> · ${escapeHTML(r.pantry)}</p>` : ""}
+  ${portions && portions !== r.servings
+    ? `<p>Utilisez les quantités de la liste pour ${portions} pers. Les étapes d’origine sont prévues pour ${r.servings} pers.</p>`
+    : ""}`;
+}
+
+// Keep recipes outside the menu independent of its portions and undo history.
+const soloSteps = new Map();
+
+function markStep(id, index, checked) {
+  const inMenu = state.compareIds.has(id);
+  const progress = inMenu ? state.completedSteps : soloSteps;
+  const completed = progress.get(id) ?? new Set();
+  if (checked) completed.add(index);
+  else completed.delete(index);
+  progress.set(id, completed);
+  const panel = inMenu && document.getElementById(`preparation-${id}`);
+  if (!panel) return completed;
+  const inputs = panel.querySelectorAll("[data-step]");
+  inputs[index].checked = checked;
+  panel.querySelector(".step-count").textContent = stepCount(completed.size, inputs.length);
+  return completed;
+}
+
+function cookingRecipe(id) {
+  const recipe = recipes.find(item => item.id === id);
+  const inMenu = state.compareIds.has(id);
+  const portions = (inMenu && state.portions) || recipe.servings;
+  return {
+    id,
+    name: recipe.name,
+    portions,
+    steps: recipeSteps(recipe),
+    completed: (inMenu ? state.completedSteps : soloSteps).get(id) ?? new Set(),
+    amounts: planningNote(recipe) + ingredientList(recipe, portions) + preparationNotes(recipe, portions),
+  };
+}
+
 function renderComparison() {
   rememberMenuView();
   const compareRecipes = selectedRecipes(recipes, state.compareIds);
@@ -660,9 +718,8 @@ function renderComparison() {
     <div class="compare-grid">
       ${compareRecipes
         .map((r) => {
-          const ings = r.ingredients || [];
           const isExp = state.expandedIds.has(r.id);
-          const steps = r.description.split(/(?<=[.!?])\s+(?=\p{Lu})/u);
+          const steps = recipeSteps(r);
           const completed = state.completedSteps.get(r.id) ?? new Set();
           return `
             <div class="compare-col">
@@ -698,17 +755,7 @@ function renderComparison() {
                     )}</span>
                   </div>
                 </div>
-                <ul class="compare-ings">
-                  ${ings
-                    .map((item) => {
-                      const n = typeof item === "string" ? item : item.ingredient || "";
-                      const a = formatIngredientAmount(item, r.servings, state.portions);
-                      return `<li data-ingredient="${escapeHTML(n)}"><span>${escapeHTML(n)}</span><span class="mono-num">${escapeHTML(
-                        a || "—"
-                      )}</span></li>`;
-                    })
-                    .join("")}
-                </ul>
+                ${ingredientList(r, state.portions)}
               </div>
               <div class="compare-col-foot">
                 <button
@@ -732,12 +779,9 @@ function renderComparison() {
               </div>
               <div class="preparation" id="preparation-${r.id}" ${isExp ? "" : "hidden"}>
                 <h4>Préparation</h4>
-                <button type="button" class="card-expand-btn" data-cook aria-haspopup="dialog">Mode cuisine</button>
-                ${r.pantry ? `<p><strong>À vérifier</strong> · ${escapeHTML(r.pantry)}</p>` : ""}
+                <button type="button" class="card-expand-btn" data-cook="${r.id}" aria-haspopup="dialog">Mode cuisine</button>
+                ${preparationNotes(r, state.portions)}
                 <span class="step-count" role="status">${stepCount(completed.size, steps.length)}</span>
-                ${state.portions && state.portions !== r.servings
-                  ? `<p>Utilisez les quantités de la liste pour ${state.portions} pers. Les étapes d’origine sont prévues pour ${r.servings} pers.</p>`
-                  : ""}
                 <ol class="card-description is-expanded">
                   ${steps.map((step, index) => `<li>
                     <label>
@@ -1184,6 +1228,10 @@ function init() {
         } else {
           if (state.compareIds.size >= 3) return;
           state.compareIds.add(id);
+          if (soloSteps.has(id)) {
+            state.completedSteps.set(id, soloSteps.get(id));
+            soloSteps.delete(id);
+          }
         }
         // The toolbar can wrap and the comparison panel grows above the grid.
         const top = compareBtn.getBoundingClientRect().top;
@@ -1272,12 +1320,7 @@ function init() {
         const input = event.target;
         const id = Number(input.dataset.recipe);
         const index = Number(input.dataset.step);
-        const completed = state.completedSteps.get(id) ?? new Set();
-        if (input.checked) completed.add(index);
-        else completed.delete(index);
-        state.completedSteps.set(id, completed);
-        const panel = input.closest(".preparation");
-        panel.querySelector(".step-count").textContent = stepCount(completed.size, panel.querySelectorAll("li").length);
+        markStep(id, index, input.checked);
         return;
       }
       if (event.target.matches("[data-shop-sources]")) {

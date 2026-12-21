@@ -238,9 +238,9 @@ body {
 #engine-lab button:disabled { background: var(--bg-subtle); cursor: wait; }
 :is(#engine-lab, #kitchen) form { float: right; margin-bottom: 12px; }
 :is(#engine-lab, #kitchen) form button { background: transparent; }
-[data-cook] { display: none; }
+:is([data-cook], [data-cook-card]) { display: none; }
 @media screen {
-  .kitchen-ready [data-cook] { display: block; min-height: 44px; margin-block: 8px; }
+  .kitchen-ready :is([data-cook], [data-cook-card]) { display: block; min-height: 44px; margin-block: 8px; }
 }
 @media print { #kitchen { display: none; } }
 body:has(#kitchen[open]) { overflow: hidden; }
@@ -1354,6 +1354,7 @@ body:has(#kitchen[open]) { overflow: hidden; }
 }
 
 .card-reading {
+  flex-wrap: wrap;
   margin-top: 8px;
   display: flex;
   align-items: center;
@@ -1376,11 +1377,15 @@ body:has(#kitchen[open]) { overflow: hidden; }
   cursor: pointer;
 }
 
-.card-id {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  color: var(--ink-muted);
+.card-reading [data-cook-card] {
+  margin: 0;
+  background: var(--basil);
+  color: white;
+  border-radius: 24px;
+  text-decoration: none;
+  padding: 8px 14px;
 }
+.card-reading [data-cook-card]:hover { background: var(--ink); }
 
 /* =========================
    EMPTY STATE & RECOVERY
