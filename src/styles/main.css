@@ -906,7 +906,6 @@ body {
 .compare-col {
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
   padding: 14px;
@@ -1272,9 +1271,8 @@ body {
   margin-top: 1px;
 }
 
-.card-footer {
-  margin-top: auto;
-  padding-top: 14px;
+.card-reading {
+  margin-top: 8px;
   display: flex;
   align-items: center;
   justify-content: space-between;

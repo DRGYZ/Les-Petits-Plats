@@ -66,7 +66,9 @@ async function check(page) {
   await page.locator('#main-search').fill('poulet')
   await page.locator('#main-search').press('Enter')
   assert.match(await page.locator('.compare-ings .is-hit').first().innerText(), /Poulet/i)
-  await page.locator('[data-compare-expand]').first().click()
+  const expand = page.locator('[data-compare-expand]').first()
+  await expand.click()
+  assert(await expand.evaluate(el => document.getElementById(el.getAttribute('aria-controls')).getBoundingClientRect().top >= el.getBoundingClientRect().bottom))
   assert(await retainedMenu.evaluate(field => field.isConnected && field.closest('details').open))
   await page.locator('#portions').selectOption('8')
   assert(await menuLink.isVisible())
@@ -88,6 +90,14 @@ async function check(page) {
   await audit(page, 'Catalogue')
   await page.keyboard.press('Enter')
   await page.locator('main:focus').waitFor()
+  const recipe = page.locator('[data-expand-id="1"]')
+  await recipe.press('Enter')
+  assert(await recipe.evaluate(el => {
+    const text = document.getElementById(el.getAttribute('aria-controls'))
+    return text.classList.contains('is-expanded') && el.matches(':focus') &&
+      text.getBoundingClientRect().top >= el.getBoundingClientRect().bottom
+  }))
+  await recipe.press('Enter')
   const pantry = page.locator('.pantry-pill').last()
   const firstShortcut = page.locator('.pantry-pill').first()
   await firstShortcut.press('ArrowLeft')

@@ -94,6 +94,8 @@ Pour emporter la liste, ouvrez « Liste de courses » et choisissez « Imprimer 
 
 - Affichage du nombre de recettes correspondantes
 
+- Le bouton « Lire toute la recette » déplie la préparation juste sous le bouton. La carte et le comparatif partagent le même état de lecture.
+
 - Affichage d’un **état vide** si aucune recette ne correspond
 
 - Si la recherche « pouelt coco » reste vide, le site propose « poulet coco » avec le nombre exact de recettes. La correction est facultative. Elle garde les autres mots, les filtres et la durée. Deux corrections possibles ou plusieurs mots inconnus désactivent la suggestion.

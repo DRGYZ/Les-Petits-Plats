@@ -193,7 +193,20 @@ function createCard(r, index) {
 
       <div class="match-badge" hidden></div>
 
-      <p class="card-description${isExpanded ? " is-expanded" : ""}">${desc}</p>
+      <div class="card-reading">
+        <button
+          type="button"
+          class="card-expand-btn"
+          data-expand-id="${r.id}"
+          aria-controls="description-${r.id}"
+          aria-label="${isExpanded ? "Réduire" : "Lire toute la recette"} · ${title}"
+          aria-expanded="${isExpanded ? "true" : "false"}"
+        >
+          ${isExpanded ? "Réduire" : "Lire toute la recette"}
+        </button>
+        <span class="card-id">#${pad2(r.id)}</span>
+      </div>
+      <p id="description-${r.id}" class="card-description${isExpanded ? " is-expanded" : ""}">${desc}</p>
 
       <div class="card-section">
         <div class="card-meta-row">
@@ -201,19 +214,6 @@ function createCard(r, index) {
           <span class="card-ustensils">Ustensiles : ${escapeHTML(ustensilsText)}</span>
         </div>
         <div class="ingredients-grid"></div>
-      </div>
-
-      <div class="card-footer">
-        <button
-          type="button"
-          class="card-expand-btn"
-          data-expand-id="${r.id}"
-          aria-label="${isExpanded ? "Réduire" : "Lire toute la recette"} · ${title}"
-          aria-expanded="${isExpanded ? "true" : "false"}"
-        >
-          ${isExpanded ? "Réduire" : "Lire toute la recette"}
-        </button>
-        <span class="card-id">#${pad2(r.id)}</span>
       </div>
     </div>`;
   const photo = el.querySelector(".card-media img");
@@ -663,19 +663,13 @@ function renderComparison() {
                     })
                     .join("")}
                 </ul>
-                <div class="preparation" ${isExp ? "" : "hidden"}>
-                  <h4>Préparation</h4>
-                  ${state.portions && state.portions !== r.servings
-                    ? `<p>Utilisez les quantités de la liste pour ${state.portions} pers. Les étapes d’origine sont prévues pour ${r.servings} pers.</p>`
-                    : ""}
-                  <p class="card-description is-expanded">${escapeHTML(r.description || "")}</p>
-                </div>
               </div>
               <div class="compare-col-foot">
                 <button
                   type="button"
                   class="card-expand-btn"
                   data-compare-expand="${r.id}"
+                  aria-controls="preparation-${r.id}"
                   aria-expanded="${isExp}"
                   aria-label="${isExp ? "Masquer étapes" : "Lire la recette"} · ${escapeHTML(r.name)}"
                 >
@@ -689,6 +683,13 @@ function renderComparison() {
                 >
                   Retirer
                 </button>
+              </div>
+              <div class="preparation" id="preparation-${r.id}" ${isExp ? "" : "hidden"}>
+                <h4>Préparation</h4>
+                ${state.portions && state.portions !== r.servings
+                  ? `<p>Utilisez les quantités de la liste pour ${state.portions} pers. Les étapes d’origine sont prévues pour ${r.servings} pers.</p>`
+                  : ""}
+                <p class="card-description is-expanded">${escapeHTML(r.description || "")}</p>
               </div>
             </div>`;
         })
