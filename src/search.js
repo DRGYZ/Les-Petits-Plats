@@ -50,9 +50,17 @@ function matchesTerm(text, term) {
   return pattern ? pattern.test(text) : text.includes(term);
 }
 
+// Only skip French articles when the query includes a searchable term.
+// Keep the original ingredient keys and exact facet labels intact.
+const articles = new Set(["le", "la", "les", "du", "de", "des", "un", "une", "au", "aux", "d", "l"]);
+
 function tokenize(str) {
   const n = normalize(str);
-  return n ? n.split(" ") : [];
+  if (!n) return [];
+  const tokens = n.split(" ");
+  if (tokens.length === 1) return tokens;
+  const terms = tokens.filter(word => !articles.has(word));
+  return terms.some(word => word.length >= 3) ? terms : tokens;
 }
 
 // Recipes are immutable. Replacing a recipe with the same id must rebuild its index.

@@ -102,6 +102,7 @@ Pour emporter la liste, ouvrez « Liste de courses » et choisissez « Imprimer 
 
 - Affichage d’un **état vide** si aucune recette ne correspond
 
+- « Des poires » retrouve la charlotte aux poires. La recherche et les surlignages ignorent les articles courants quand la saisie contient un autre mot de trois lettres ou plus. Les filtres restent exacts.
 - Si la recherche « pouelt coco » reste vide, le site propose « poulet coco » avec le nombre exact de recettes. La correction est facultative. Elle garde les autres mots, les filtres et la durée. Deux corrections possibles ou plusieurs mots inconnus désactivent la suggestion.
 
 - Le raccourci **Voir aussi** reprend le dernier mot de la recherche et conserve les filtres et la durée. En l’absence de résultats, les suggestions indiquent combien de recettes retrouver en retirant un mot ou un critère. **Tout afficher** réinitialise la recherche.

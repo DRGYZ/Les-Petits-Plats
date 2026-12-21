@@ -35,6 +35,9 @@ const cases = [
   ["empty search", "", {}, Array.from(recipes, (recipe) => recipe.id)],
   ["accented query", "crème", {}, creamIds],
   ["unaccented query", "creme", {}, creamIds],
+  ["French articles", "des poires", {}, [42]],
+  ["elided articles", "de l’ail", {}, [26, 29, 30]],
+  ["articles with facets", "du lait de coco", cocoFacets, [1]],
   ["almond meal", "poudre amandes", {}, [50]],
   ["water without knife or pieces", "eau", {}, [3, 10, 12, 27, 28, 30, 31, 34, 40]],
   ["garlic without détailler", "ail", {}, [26, 29, 30]],
@@ -249,5 +252,17 @@ test("ingredient words inside unrelated preparation and tool names are not hits"
     }
     assert.equal(engine([unrelated], "cocot").length, 1);
     assert.equal(engine([unrelated], "laitue").length, 1);
+  }
+});
+
+test("every title, ingredient, appliance and utensil finds its own recipe in both engines", () => {
+  for (const recipe of recipes) {
+    const labels = [recipe.name, recipe.appliance, ...recipe.ustensils,
+      ...recipe.ingredients.map(item => item.ingredient)];
+    for (const label of labels) {
+      const expected = searchFunctional(recipes, label);
+      assert(expected.includes(recipe), recipe.name + " · " + label);
+      assert.deepEqual(searchLoops(recipes, label), expected, label);
+    }
   }
 });

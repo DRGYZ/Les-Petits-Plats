@@ -227,7 +227,7 @@ async function check(page) {
   assert.equal(await page.locator('#dd-ingredients button[data-v]').count(), ingredientCount)
   await audit(page, 'Ingrédients')
   const ingredients = page.locator('#dd-ingredients input')
-  await ingredients.fill('poires')
+  await ingredients.fill('des poires')
   await page.locator('#dd-ingredients button[data-v="poires au jus"]').waitFor()
   assert.equal(await page.locator('#dd-ingredients button[data-v]').count(), 1)
   await ingredients.fill('poireaux')
