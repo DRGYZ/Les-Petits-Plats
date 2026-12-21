@@ -50,6 +50,11 @@ async function check(page) {
   await page.locator('[data-compare-remove]').click()
   assert.equal(new URL(page.url()).search, '')
   assert(await buttons.first().evaluate(el => el.matches(':focus')))
+  await page.goto(origin + '/?recettes=15,18,19')
+  await page.locator('.shopping summary').click()
+  const milk = page.locator('.shopping-items label').filter({ has: page.getByText('Lait', { exact: true }) })
+  assert.equal(await milk.count(), 1)
+  assert.equal(await milk.locator('b').innerText(), '2,1L')
 }
 
 async function run() {

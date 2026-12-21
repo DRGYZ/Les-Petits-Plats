@@ -112,7 +112,7 @@ test("shopping list adds before rounding and keeps incompatible units separate",
   const recipe = { servings: 3, ingredients: [
     { ingredient: "Sucre", quantity: 1, unit: "grammes" },
     { ingredient: "sucre", quantity: "1", unit: "g" },
-    { ingredient: "Sucre", quantity: 1, unit: "kg" },
+    { ingredient: "Sucre", quantity: 1, unit: "cuillère à soupe" },
     "Sel",
   ] };
   const rows = list([recipe], 1);
@@ -120,7 +120,7 @@ test("shopping list adds before rounding and keeps incompatible units separate",
   assert.equal(rows[0].name, "Sel");
   assert.equal(rows[0].amount, "");
   assert.equal(rows[1].amount, "0,67g");
-  assert.equal(rows[2].amount, "0,33kg");
+  assert.equal(rows[2].amount, "0,33 c. à s.");
   assert.equal(list([recipe, recipe], 0)[1].amount, "4g");
 });
 
@@ -169,4 +169,32 @@ test("shared menus accept three distinct catalogue IDs and bounded portions", ()
     assert.equal(menu("recettes=3&parts=" + parts).portions, 0);
   }
   assert.equal(menu("recettes=999&parts=6").portions, 0);
+});
+
+test("real shopping quantities combine milk volumes across three original units", () => {
+  const list = runInContext("shoppingList", context);
+  const items = list(recipes.filter(r => [15, 18, 19].includes(r.id)), 0);
+  const milk = items.filter(row => row.name === "Lait");
+  assert.equal(milk.length, 1);
+  assert.equal(milk[0].amount, "2,1L");
+  const totals = list([{ ingredients: [
+    { ingredient: "Pommes", quantity: 1, unit: "kg" },
+    { ingredient: "Pomme", quantity: 50, unit: "g" },
+    { ingredient: "Pommes de terre", quantity: 1, unit: "kg" },
+    { ingredient: "Pomme", quantity: 1 },
+  ] }], 0);
+  assert.equal(totals.length, 3);
+  assert.ok(totals.some(row => row.amount === "1,05kg"));
+});
+
+test("ingredient filters group known variants and normalize the French ligature", () => {
+  const facets = runInContext("collectFacets(recipes).ingredients", context);
+  assert.equal(facets.filter(([key]) => key.startsWith("banane")).length, 1);
+  for (const engine of [searchFunctional, searchLoops]) {
+    const eggs = resultIds(engine, "oeuf", selectFacets());
+    assert.ok(eggs.length > 0);
+    assert.deepEqual(resultIds(engine, "œuf", selectFacets()), eggs);
+    const bananas = resultIds(engine, "", selectFacets({ ingredients: ["Banane"] }));
+    assert.equal(bananas.length, facets.find(([key]) => key === "banane")[2]);
+  }
 });

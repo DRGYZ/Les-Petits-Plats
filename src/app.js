@@ -2,11 +2,23 @@
 function normalize(str = "") {
   return str
     .toLowerCase()
+    .replace(/œ/g, "oe")
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
     .replace(/[^\p{L}\p{N}\s]/gu, " ")
     .replace(/\s+/g, " ")
     .trim();
+}
+
+// Exact catalogue aliases only. "Pommes de terre" must stay distinct from "Pomme".
+const ingredientAliases = new Map([
+  ["bananes", "banane"], ["kiwis", "kiwi"], ["pommes", "pomme"],
+  ["coulis de tomates", "coulis de tomate"], ["huile d olives", "huile d olive"],
+]);
+
+function ingredientKey(label) {
+  const key = normalize(label);
+  return ingredientAliases.get(key) ?? key;
 }
 
 function tokenize(str) {
@@ -110,7 +122,7 @@ function getRecipeFacetSets(r) {
   const sets = {
     ingredients: new Set(
       (r.ingredients || []).map((x) =>
-        normalize(typeof x === "string" ? x : x.ingredient || "")
+        ingredientKey(typeof x === "string" ? x : x.ingredient || "")
       )
     ),
     appliances: r.appliance ? new Set([normalize(r.appliance)]) : new Set(),
@@ -175,7 +187,7 @@ function formatIngredientAmount(item, servings = 0, portions = 0) {
 }
 
 function isIngredientMatched(ingredientName) {
-  const normIng = normalize(ingredientName);
+  const normIng = ingredientKey(ingredientName);
   if (!normIng) return false;
   if (state.selected.ingredients.has(normIng)) return true;
 
@@ -439,7 +451,7 @@ function collectFacets(list) {
     const seenIng = new Set();
     (r.ingredients || []).forEach((x) => {
       const label = typeof x === "string" ? x : x.ingredient || "";
-      const norm = normalize(label);
+      const norm = ingredientKey(label);
       if (norm) {
         if (!ing.has(norm)) ing.set(norm, label);
         if (!seenIng.has(norm)) {
@@ -485,7 +497,7 @@ function collectFacets(list) {
 function renderQuickPantry() {
   if (!quickPantryEl) return;
   quickPantryEl.innerHTML = QUICK_INGREDIENTS.map((label) => {
-    const norm = normalize(label);
+    const norm = ingredientKey(label);
     const active = state.selected.ingredients.has(norm);
     return `
       <button
@@ -569,14 +581,12 @@ function renderFacetList(type, entries) {
   const list = root.querySelector(".dd-list");
   const badgeEl = document.getElementById(countBadgeId);
   const sel = state.selected[type];
-  const q = normalize(input?.value || "");
+  const q = type === "ingredients" ? ingredientKey(input?.value) : normalize(input?.value);
 
   const available = entries.filter(([norm]) => !sel.has(norm));
   if (badgeEl) badgeEl.textContent = String(available.length);
 
-  const shown = available.filter(([, label]) =>
-    q ? normalize(label).includes(q) : true
-  );
+  const shown = available.filter(([norm]) => !q || norm.includes(q));
 
   list.innerHTML = shown.length
     ? shown
@@ -633,7 +643,11 @@ function updateSearchStatus() {
   statusEl.textContent = "Recherche active dès 3 caractères, sans accents.";
 }
 
-// Combine only identical ingredients and units, before rounding for display.
+// Sum in grams or millilitres before rounding. Keep volume, mass, counts
+// and unknown amounts separate even if the ingredient names match.
+const metricUnits = new Map([
+  ["kg", ["g", 1000]], ["cl", ["ml", 10]], ["L", ["ml", 1000]],
+]);
 function shoppingList(selection, portions) {
   const groups = new Map();
   for (const recipe of selection) {
@@ -643,14 +657,19 @@ function shoppingList(selection, portions) {
       const unit = humanizeUnit(item.unit || item.unite);
       const raw = fmtQty(item.quantity).trim();
       const numeric = raw !== "" && Number.isFinite(Number(raw));
-      const key = JSON.stringify([normalize(name), unit, numeric ? null : raw]);
-      if (!groups.has(key)) groups.set(key, { name, unit, quantity: numeric ? 0 : raw });
-      if (numeric) groups.get(key).quantity += Number(raw) * factor;
+      const [base, multiplier] = numeric && metricUnits.has(unit) ? metricUnits.get(unit) : [unit, 1];
+      const key = JSON.stringify([ingredientKey(name), base, numeric ? null : raw]);
+      if (!groups.has(key)) groups.set(key, { name, unit: base, quantity: numeric ? 0 : raw });
+      if (numeric) groups.get(key).quantity += Number(raw) * multiplier * factor;
     }
   }
   return Array.from(groups.values(), ({ name, unit, quantity }) => {
-    const amount = formatIngredientAmount({ quantity, unit }, 1, 1);
-    return { name, amount, key: JSON.stringify([name, unit, quantity]) };
+    const largeUnit = unit === "g" ? "kg" : unit === "ml" ? "L" : null;
+    const display = largeUnit && quantity >= 1000 && Number.isInteger(quantity / 10)
+      ? { quantity: quantity / 1000, unit: largeUnit }
+      : { quantity, unit };
+    const amount = formatIngredientAmount(display, 1, 1);
+    return { name, amount, key: JSON.stringify([ingredientKey(name), unit, amount]) };
   }).sort((a, b) => a.name.localeCompare(b.name, "fr"));
 }
 

@@ -207,7 +207,7 @@ Ajoutez jusqu’à trois recettes au comparatif, puis choisissez de 1 à 12 pers
 
 Tests sans dépendance : `node --test`.
 
-La liste de courses regroupe les ingrédients de même nom et de même unité avant arrondi. Une ligne cochée reste cochée tant que sa quantité ne change pas. Les coches restent en mémoire uniquement pendant la visite.
+La liste de courses additionne les masses (g et kg) et les volumes (ml, cl et litres) avant arrondi. Elle distingue les pièces, les cuillères et les quantités non précisées. Quelques variantes du catalogue comme « Banane » et « Bananes » sont regroupées dans la liste et les filtres. Une ligne cochée reste cochée tant que sa quantité ne change pas. Les coches restent en mémoire uniquement pendant la visite.
 
 Au troisième choix, les autres boutons de comparaison sont désactivés pour éviter de remplacer une recette sans prévenir. Retirez une recette pour libérer une place. La lecture des étapes et les changements de sélection conservent les cartes déjà présentes.
 
