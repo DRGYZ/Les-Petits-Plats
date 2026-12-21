@@ -7,6 +7,16 @@ const root = path.resolve(__dirname, '..')
 
 async function check(page) {
   await page.goto(origin)
+  await page.keyboard.press('Tab')
+  await page.locator('.skip-link:focus').waitFor()
+  await page.keyboard.press('Enter')
+  await page.locator('main:focus').waitFor()
+  const pantry = page.locator('.pantry-pill').last()
+  for (const pressed of ['true', 'false']) {
+    await pantry.press('Space')
+    assert(await pantry.evaluate(el => el.matches(':focus')))
+    assert.equal(await pantry.getAttribute('aria-pressed'), pressed)
+  }
   await page.locator('#dd-ingredients summary').click()
   await page.locator('#dd-ingredients input').fill('choc')
   await page.keyboard.press('ArrowDown')

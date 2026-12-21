@@ -1612,3 +1612,28 @@ body {
 @media (max-height: 560px) {
   .controls-bar { position: relative; }
 }
+
+html:has(.compare-dock:not([hidden])) { scroll-padding-bottom: 6rem; }
+@media (min-height: 561px) {
+  html { scroll-padding-top: var(--controls-height, 0px); }
+}
+@media (min-height: 561px) and (max-width: 760px) {
+  html:has(.compare-panel:not([hidden])) { scroll-padding-top: 0; }
+}
+.pantry-pill:focus-visible { outline-offset: -3px; }
+
+.skip-link {
+  position: fixed;
+  z-index: 100;
+  top: 8px;
+  left: 8px;
+  transform: translateY(-150%);
+  padding: 12px 16px;
+  border: 2px solid white;
+  border-radius: 8px;
+  background: #14171c;
+  color: white;
+  font: inherit;
+  font-weight: 700;
+}
+.skip-link:focus { transform: none; }

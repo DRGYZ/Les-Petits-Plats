@@ -496,19 +496,22 @@ function collectFacets(list) {
 
 function renderQuickPantry() {
   if (!quickPantryEl) return;
-  quickPantryEl.innerHTML = QUICK_INGREDIENTS.map((label) => {
+  QUICK_INGREDIENTS.forEach((label, index) => {
     const norm = ingredientKey(label);
     const active = state.selected.ingredients.has(norm);
-    return `
-      <button
-        type="button"
-        class="pantry-pill${active ? " is-active" : ""}"
-        data-pantry-norm="${escapeHTML(norm)}"
-        aria-pressed="${active ? "true" : "false"}"
-      >
-        ${active ? "✓ " : "+ "}${escapeHTML(label)}
-      </button>`;
-  }).join("");
+    let button = quickPantryEl.children[index];
+    if (!button) {
+      button = document.createElement("button");
+      button.type = "button";
+      button.className = "pantry-pill";
+      button.dataset.pantryNorm = norm;
+      quickPantryEl.append(button);
+    }
+    if (button.getAttribute("aria-pressed") === String(active)) return;
+    button.classList.toggle("is-active", active);
+    button.setAttribute("aria-pressed", String(active));
+    button.textContent = (active ? "✓ " : "+ ") + label;
+  });
 }
 
 function renderActiveTags() {
@@ -527,6 +530,7 @@ function renderActiveTags() {
     )} » <button type="button" aria-label="Effacer la recherche">×</button>`;
     qChip.querySelector("button").addEventListener("click", () => {
       setSearchQuery("");
+      inputEl.focus();
     });
     host.appendChild(qChip);
     totalChips++;
@@ -549,6 +553,7 @@ function renderActiveTags() {
       chip.querySelector("button").addEventListener("click", () => {
         state.selected[type].delete(norm);
         applyAll(recipes);
+        (host.querySelector("button") || inputEl).focus();
       });
       host.appendChild(chip);
       totalChips++;
@@ -992,6 +997,14 @@ function init() {
     return;
   }
 
+  const bar = document.querySelector(".controls-bar");
+  if (bar && typeof ResizeObserver !== "undefined") {
+    new ResizeObserver(() => {
+      const height = bar.offsetHeight + 8;
+      document.documentElement.style.setProperty("--controls-height", height + "px");
+    }).observe(bar);
+  }
+
   // Prebuild search blobs and permanent facet label index
   recipes.forEach((r) => {
     BLOBS.set(r.id, buildBlob(r));
@@ -1139,11 +1152,17 @@ function init() {
   }
 
   if (resetAllBtn) {
-    resetAllBtn.addEventListener("click", () => resetAllFilters());
+    resetAllBtn.addEventListener("click", () => {
+      resetAllFilters();
+      inputEl.focus();
+    });
   }
 
   // Quick pantry chips (event delegation)
   if (quickPantryEl) {
+    quickPantryEl.addEventListener("focusin", ({ target }) => {
+      target.scrollIntoView({ block: "nearest", inline: "center" });
+    });
     quickPantryEl.addEventListener("click", (e) => {
       const btn = e.target.closest("[data-pantry-norm]");
       if (!btn) return;
