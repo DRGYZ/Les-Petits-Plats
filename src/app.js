@@ -514,6 +514,12 @@ function renderQuickPantry() {
   });
 }
 
+// Keep the full input for matching, but don't repeat a long paste across the UI.
+function queryLabel(query) {
+  const characters = Array.from(query);
+  return characters.length <= 48 ? query : characters.slice(0, 47).join("") + "…";
+}
+
 function renderActiveTags() {
   const host = document.getElementById("active-tags");
   if (!host) return;
@@ -526,7 +532,7 @@ function renderActiveTags() {
     const qChip = document.createElement("span");
     qChip.className = "tag-chip tag-chip--query";
     qChip.innerHTML = `<span class="tag-kind">Recherche</span> « ${escapeHTML(
-      trimmed
+      queryLabel(trimmed)
     )} » <button type="button" aria-label="Effacer la recherche">×</button>`;
     qChip.querySelector("button").addEventListener("click", () => {
       setSearchQuery("");
@@ -909,7 +915,7 @@ function renderEmptyState() {
   if (!emptyEl) return;
   const trimmed = state.query.trim();
   const titleText = trimmed.length >= 3
-    ? `Aucune recette pour « ${trimmed} »`
+    ? `Aucune recette pour « ${queryLabel(trimmed)} »`
     : "Aucune recette ne correspond à ces filtres";
   const options = buildRecoveryOptions();
 

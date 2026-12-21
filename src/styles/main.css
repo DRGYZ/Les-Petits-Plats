@@ -559,6 +559,7 @@ body {
 }
 
 .dd-panel-head {
+  overflow-wrap: anywhere;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -705,6 +706,7 @@ body {
 }
 
 .tags-active {
+  max-width: 100%;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -712,6 +714,8 @@ body {
 }
 
 .tag-chip {
+  max-width: 100%;
+  overflow-wrap: anywhere;
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -729,6 +733,7 @@ body {
 }
 
 .tag-kind {
+  white-space: nowrap;
   font-size: 10px;
   font-weight: 700;
   text-transform: uppercase;
@@ -1229,6 +1234,7 @@ body {
    EMPTY STATE & RECOVERY
 ========================= */
 .empty-state {
+  overflow-wrap: anywhere;
   max-width: 580px;
   margin: 24px auto 0;
   padding: 32px 24px;
@@ -1276,6 +1282,8 @@ body {
 }
 
 .recovery-btn {
+  max-width: 100%;
+  overflow-wrap: anywhere;
   border: 1px solid var(--border-strong);
   background: var(--bg-canvas);
   color: var(--ink);
