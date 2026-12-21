@@ -108,7 +108,7 @@ function formatIngredientAmount(item, servings = 0, portions = 0) {
   const number = Number(original);
   if (!Number.isFinite(number)) return [original, unit].filter(Boolean).join(" ");
   const value = portions > 0 && servings > 0 ? number * portions / servings : number;
-  if (metricLabels.has(unit)) return frenchQuantity.format(value) + unit;
+  if (metricLabels.has(unit)) return frenchQuantity.format(value) + "\u00a0" + unit;
   const label = countLabels.has(unit) && value < 2 ? unit.slice(0, -1) : unit;
   return [countAmount(value), label].filter(Boolean).join(" ");
 }

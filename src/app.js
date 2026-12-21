@@ -9,7 +9,7 @@ function debounce(fn, ms = 200) {
 
 function escapeHTML(str = "") {
   return String(str).replace(
-    /[&<>"'\/]/g,
+    /[&<>"'/]/g,
     (s) =>
       ({
         "&": "&amp;",

@@ -8,9 +8,9 @@ const recipes = runInContext("recipes", context);
 test("comparison scales from original quantities and preserves missing units", () => {
   const format = runInContext("formatIngredientAmount", context);
   const item = Object.freeze({ quantity: "0.5", unit: "g" });
-  assert.equal(format(item, 4, 2), "0,25g");
-  assert.equal(format(item, 4, 8), "1g");
-  assert.equal(format(item, 4, 0), "0,5g");
+  assert.equal(format(item, 4, 2), "0,25\u00a0g");
+  assert.equal(format(item, 4, 8), "1\u00a0g");
+  assert.equal(format(item, 4, 0), "0,5\u00a0g");
   assert.equal(format({ quantity: 1 }, 3, 1), "1/3");
   assert.equal(format({ unit: "g" }, 4, 2), "g");
   assert.equal(format("Sel", 4, 2), "");
@@ -28,9 +28,9 @@ test("shopping list adds before rounding and keeps incompatible units separate",
   assert.equal(rows.length, 3);
   assert.equal(rows[0].name, "Sel");
   assert.equal(rows[0].amount, "");
-  assert.equal(rows[1].amount, "0,67g");
+  assert.equal(rows[1].amount, "0,67\u00a0g");
   assert.equal(rows[2].amount, "1/3 c. à s.");
-  assert.equal(list([recipe, recipe], 0)[1].amount, "4g");
+  assert.equal(list([recipe, recipe], 0)[1].amount, "4\u00a0g");
 });
 
 test("shared menus accept three distinct catalogue IDs and bounded portions", () => {
@@ -55,7 +55,7 @@ test("real shopping quantities combine milk volumes across three original units"
   const items = list(recipes.filter(r => [15, 18, 19].includes(r.id)), 0);
   const milk = items.filter(row => row.name === "Lait");
   assert.equal(milk.length, 1);
-  assert.equal(milk[0].amount, "2,1L");
+  assert.equal(milk[0].amount, "2,1\u00a0L");
   const totals = list([{ ingredients: [
     { ingredient: "Pommes", quantity: 1, unit: "kg" },
     { ingredient: "Pomme", quantity: 50, unit: "g" },
@@ -63,7 +63,7 @@ test("real shopping quantities combine milk volumes across three original units"
     { ingredient: "Pomme", quantity: 1 },
   ] }], 0);
   assert.equal(totals.length, 3);
-  assert.ok(totals.some(row => row.amount === "1,05kg"));
+  assert.ok(totals.some(row => row.amount === "1,05\u00a0kg"));
 });
 
 test("shared menus keep the selection order after skipping duplicates and unknown recipes", () => {
@@ -80,7 +80,7 @@ test("shopping note excludes checked items and preserves adjusted totals", () =>
   const note = runInContext("shoppingNote", context);
   const checked = new Set([items.find(item => item.name === "Citron").key]);
   assert.equal(note(selection, 4, checked),
-    "Liste de courses · 4 pers.\nCrêpes\n\n☐ Lait — 400ml\n☐ Sel — à prévoir");
+    "Liste de courses · 4 pers.\nCrêpes\n\n☐ Lait — 400\u00a0ml\n☐ Sel — à prévoir");
 });
 
 test("countable ingredients use exact fractions and the French unit agrees", () => {
@@ -89,7 +89,7 @@ test("countable ingredients use exact fractions and the French unit agrees", () 
   assert.equal(format({ quantity: 3, unit: "boites" }, 2, 1), "1 1/2 boîte");
   assert.equal(format({ quantity: 4, unit: "gousses" }, 2, 1), "2 gousses");
   assert.equal(format({ quantity: 0.33 }), "0,33");
-  assert.equal(format({ quantity: 1, unit: "grammes" }, 3, 1), "0,33g");
+  assert.equal(format({ quantity: 1, unit: "grammes" }, 3, 1), "0,33\u00a0g");
   assert.equal(format({ quantity: "un peu" }), "un peu");
   const list = runInContext("shoppingList", context);
   const items = list([{ servings: 3, ingredients: [
@@ -103,8 +103,8 @@ test("scaled totals keep the original units of each recipe and follow menu order
   const list = runInContext("shoppingList", context);
   const items = list([19, 15, 18].map(id => recipes.find(r => r.id === id)), 8);
   const milk = items.find(row => row.name === "Lait");
-  assert.equal(milk.amount, "3,28L");
-  assert.deepEqual(Array.from(milk.sources, item => item.amount), ["2L", "480ml", "80cl"]);
+  assert.equal(milk.amount, "3,28\u00a0L");
+  assert.deepEqual(Array.from(milk.sources, item => item.amount), ["2\u00a0L", "480\u00a0ml", "80\u00a0cl"]);
   assert.equal(milk.sources[0].recipe, "Shake Banane Kiwi");
 });
 

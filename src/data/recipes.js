@@ -33,7 +33,7 @@ const recipes = [
     description:
       "Mettre les glaçons dans le blender. Ajouter le lait et la crème de coco, le jus de citron et le sucre. Mixer jusqu’à obtenir la consistance souhaitée.",
     appliance: "Blender",
-    ustensils: ["cuillère à Soupe", "verres", "presse citron"],
+    ustensils: ["cuillère à soupe", "verres", "presse-citron"],
   },
   {
     id: 2,
@@ -74,7 +74,7 @@ const recipes = [
     description:
       "Découper le thon en dés et le répartir dans un plat large et peu profond. Recouvrir de jus de citron vert et laisser mariner au réfrigérateur au moins 2 heures, éventuellement jusqu’au lendemain. Peler le concombre et le couper en fines rondelles. Épépiner et couper les tomates, puis râper la carotte. Dans un saladier, mélanger les légumes, le poisson et le jus de citron. Verser le lait de coco et, selon le goût, ajouter 1 à 2 cuillères à soupe de crème de coco pour 2 personnes.",
     appliance: "Saladier",
-    ustensils: ["presse citron"],
+    ustensils: ["presse-citron"],
   },
   {
     id: 3,
@@ -389,7 +389,7 @@ const recipes = [
     description:
       "Cuire les pommes de terre dans l’eau bouillante, les éplucher et les couper en rondelles. Faire dorer les oignons émincés dans du beurre. Ajouter le jambon fumé en morceaux et les pommes de terre. Saler, poivrer et cuire environ 10 minutes. Verser le vin blanc et cuire encore 5 minutes. Transférer dans un plat à gratin et recouvrir de reblochon coupé en tranches ou en deux dans l’épaisseur. Enfourner 25 minutes à environ 220 °C.",
     appliance: "Four",
-    ustensils: ["plat à gratin", "couteau", "Économe"],
+    ustensils: ["plat à gratin", "couteau", "économe"],
   },
   {
     id: 11,
@@ -654,7 +654,7 @@ const recipes = [
     description:
       "Couper les fraises en morceaux. Épépiner la pastèque et découper sa chair. Mettre les fruits dans le blender avec le jus de citron, les glaçons et quelques feuilles de menthe. Mixer et servir.",
     appliance: "Blender",
-    ustensils: ["verres", "couteau", "presse citron"],
+    ustensils: ["verres", "couteau", "presse-citron"],
   },
   {
     id: 18,
@@ -716,7 +716,7 @@ const recipes = [
     description:
       "Couper les fruits en morceaux. Ajouter le jus de citron, le lait et le sucre glace. Mixer et ajouter des glaçons si le lait n’est pas frais.",
     appliance: "Blender",
-    ustensils: ["couteau", "verres", "presse citron"],
+    ustensils: ["couteau", "verres", "presse-citron"],
   },
   {
     id: 20,
@@ -798,7 +798,7 @@ const recipes = [
     description:
       "Faire cuire la viande hachée dans une poêle. Dans une autre, faire revenir les oignons coupés en petits dés avec un peu de beurre. Verser le vin rouge et mélanger les oignons avec la viande. Cuire les spaghettis selon les indications du paquet. Ajouter le coulis de tomate à la viande puis, une fois les pâtes cuites, incorporer la crème fraîche. Servir.",
     appliance: "Casserole",
-    ustensils: ["Cuillère en bois", "louche", "couteau"],
+    ustensils: ["cuillère en bois", "louche", "couteau"],
   },
   {
     id: 22,
@@ -990,7 +990,7 @@ const recipes = [
     description:
       "Faire chauffer l’huile dans une cocotte-minute. Couper les légumes et les ajouter à l’huile chaude. Cuire 10 minutes en remuant, puis mixer et servir.",
     appliance: "Mixer",
-    ustensils: ["cocotte minute", "couteau"],
+    ustensils: ["cocotte-minute", "couteau"],
   },
   {
     id: 27,
@@ -1096,7 +1096,7 @@ const recipes = [
     description:
       "Mettre les pois chiches et l’ail dans le mixeur avec l’huile d’olive. Ajouter le jus de citron et du paprika selon le goût. Mixer.",
     appliance: "Mixer",
-    ustensils: ["cuillère en bois", "presse citron"],
+    ustensils: ["cuillère en bois", "presse-citron"],
   },
   {
     id: 30,
@@ -1161,7 +1161,7 @@ const recipes = [
     description:
       "Couper les carottes et les pommes de terre en cubes et les faire revenir dans du beurre. Ajouter les lardons et les faire dorer. Verser un grand verre d’eau pour 4 personnes. Ajouter les petits pois et les haricots verts précuits. Assaisonner de sel, de poivre, de thym et de laurier.",
     appliance: "Poêle",
-    ustensils: ["Couteau", "économe"],
+    ustensils: ["couteau", "économe"],
   },
   {
     id: 32,
@@ -1205,7 +1205,7 @@ const recipes = [
     description:
       "Beurrer les tranches de pain de mie. Entre deux tranches, disposer une tranche d’emmental, une de blanc de dinde puis une autre d’emmental. Mélanger le gruyère râpé avec le lait et la noix de muscade. Répartir sur les croque-monsieur et enfourner 10 minutes.",
     appliance: "Four",
-    ustensils: ["râpe à fromage", "cuillère à Soupe", "couteau"],
+    ustensils: ["râpe à fromage", "cuillère à soupe", "couteau"],
   },
   {
     id: 33,
@@ -1315,7 +1315,7 @@ const recipes = [
     description:
       "Éplucher les légumes et les couper en morceaux. Les cuire à la cocotte-minute environ 15 minutes. Mixer avec le beurre et la crème. Ajouter le cumin et la noix de muscade.",
     appliance: "Mixer",
-    ustensils: ["cocotte minute", "couteau", "cuillère en bois"],
+    ustensils: ["cocotte-minute", "couteau", "cuillère en bois"],
   },
   {
     id: 36,
@@ -1398,7 +1398,7 @@ const recipes = [
     description:
       "Couper les courgettes en deux dans la longueur et les évider. Faire revenir la chair dans l’huile d’olive. Ajouter l’oignon puis la viande hachée. Garnir les courgettes de farce et les napper de coulis de tomate. Enfourner 30 minutes et ajouter le fromage râpé avant la fin de la cuisson.",
     appliance: "Four",
-    ustensils: ["couteau", "cuillère en bois", "Poêle à frire"],
+    ustensils: ["couteau", "cuillère en bois", "poêle à frire"],
   },
   {
     id: 38,
@@ -1430,7 +1430,7 @@ const recipes = [
     description:
       "Fouetter les œufs avec le sucre et le lait. Tremper les tranches de pain dans le mélange. Cuire au four environ 10 minutes à 180 °C et servir.",
     appliance: "Four",
-    ustensils: ["fouet", "bol", "Cuillère à Soupe"],
+    ustensils: ["fouet", "bol", "cuillère à soupe"],
   },
   {
     id: 39,
@@ -1589,7 +1589,7 @@ const recipes = [
     description:
       "Préchauffer le four à 200 °C. Étaler la pâte et la placer dans un moule. Battre les œufs avec le sucre et incorporer le jus de citron et le beurre. Verser sur la pâte et enfourner 30 minutes.",
     appliance: "Four",
-    ustensils: ["rouleau à pâtisserie", "moule à tarte", "presse citron"],
+    ustensils: ["rouleau à pâtisserie", "moule à tarte", "presse-citron"],
   },
   {
     id: 44,
