@@ -140,3 +140,40 @@ function collectFacets(list) {
   }
   return result;
 }
+
+// Offer a correction only after an empty search. Keep both search engines
+// exact, and never silently rewrite what the visitor typed.
+function oneEditApart(left, right) {
+  if (left.length > right.length) return oneEditApart(right, left);
+  if (right.length - left.length > 1 || left === right) return false;
+  let i = 0;
+  while (left[i] === right[i]) i++;
+  if (left.length < right.length) return left.slice(i) === right.slice(i + 1);
+  if (left.slice(i + 1) === right.slice(i + 1)) return true;
+  return left[i] === right[i + 1] && left[i + 1] === right[i] &&
+    left.slice(i + 2) === right.slice(i + 2);
+}
+
+function suggestCorrection(catalogue, tokens, selected, maxMinutes) {
+  if (!tokens.length || tokens.length > 12 || tokens.some(word => word.length > 32)) return null;
+  const unknown = tokens.filter(word => !catalogue.some(recipe => getBlob(recipe).includes(word)));
+  if (unknown.length !== 1 || unknown[0].length < 4) return null;
+  const typo = unknown[0];
+  const rest = tokens.filter(word => word !== typo);
+  const candidates = new Set();
+  for (const recipe of runFilterPipeline(catalogue, "", selected, maxMinutes)) {
+    if (!rest.every(word => getBlob(recipe).includes(word))) continue;
+    const ingredients = [...getRecipeFacets(recipe).ingredients.keys()];
+    for (const label of [recipe.name, ...ingredients]) {
+      for (const word of tokenize(label)) {
+        if (word.length >= 4 && oneEditApart(typo, word)) candidates.add(word);
+      }
+    }
+  }
+  // An ambiguous spelling should not steer the cook to an arbitrary dish.
+  if (candidates.size !== 1) return null;
+  const [replacement] = candidates;
+  const query = tokens.map(word => word === typo ? replacement : word).join(" ");
+  const count = runFilterPipeline(catalogue, query, selected, maxMinutes).length;
+  return count ? { query, count } : null;
+}

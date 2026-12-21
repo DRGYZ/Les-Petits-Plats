@@ -170,3 +170,21 @@ test("known ingredient variants agree in search, card highlights and both engine
     Object.assign(state, old);
   }
 });
+
+test("empty searches can fix one misspelled ingredient without widening filters", () => {
+  const suggest = runInContext("suggestCorrection", context);
+  for (const engine of [searchFunctional, searchLoops]) {
+    setEngine(engine);
+    for (const word of ["pouelt", "poulett", "pouet", "pouletz", "poulat"]) {
+      const result = suggest(recipes, [word, "coco"], selectFacets({ ingredients: ["Lait de coco"] }), 0);
+      assert.equal(result?.query, "poulet coco");
+      assert.equal(result.count, 1);
+      assert.equal(suggest(recipes, [word, "coco"], selectFacets(), 15), null);
+    }
+    assert.equal(suggest(recipes, ["pouelt", "coco"], selectFacets({ appliances: ["Blender"] }), 0), null);
+    assert.equal(suggest(recipes, ["poulet", "coco"], selectFacets(), 0), null);
+    assert.equal(suggest(recipes, ["pouelt", "ccoo"], selectFacets(), 0), null);
+    assert.equal(suggest(recipes, ["x".repeat(10000)], selectFacets(), 0), null);
+    assert.equal(suggest([{ name: "Riz blanc et flanc" }], ["clanc"], selectFacets(), 0), null);
+  }
+});

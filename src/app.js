@@ -727,6 +727,12 @@ function buildRecoveryOptions() {
     });
   }
 
+  const correction = suggestCorrection(recipes, tokens, state.selected, state.maxMinutes);
+  if (correction) options.push({
+    label: `Essayer « ${correction.query} » (${correction.count})`,
+    run: () => setSearchQuery(correction.query),
+  });
+
   // Try dropping one word at a time, keeping the other criteria intact.
   // Limit work for long pasted queries and always leave space for a reset.
   if (tokens.length > 1 && tokens.length <= 12) {
