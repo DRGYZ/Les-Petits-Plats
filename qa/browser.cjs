@@ -200,6 +200,12 @@ async function check(page) {
   assert.equal(await page.locator('#portions').inputValue(), '8')
   assert.equal(await page.locator('.preparation:visible').count(), 1)
   const rejectPhoto = route => route.abort()
+  await page.route('**/previews/Recette01.webp', rejectPhoto)
+  await page.goto(origin + '/?recettes=1,3')
+  await page.waitForFunction(() => {
+    const first = document.querySelector('.compare-thumb')
+    return first?.currentSrc.endsWith('Recette01.jpg') && first.naturalWidth > 0
+  })
   await page.route('**/images/Recette01.jpg', rejectPhoto)
   await page.goto(origin + '/?recettes=1,3')
   await page.locator('#dish-1').waitFor()
@@ -208,8 +214,10 @@ async function check(page) {
   await page.goto(origin)
   await page.locator('.missing-photo').waitFor()
   await page.unroute('**/images/Recette01.jpg', rejectPhoto)
+  await page.unroute('**/previews/Recette01.webp', rejectPhoto)
   const lastPhoto = page.locator('.card-media img').last()
   assert.equal(await lastPhoto.getAttribute('src'), null)
+  assert.equal(await lastPhoto.getAttribute('srcset'), null)
   await lastPhoto.scrollIntoViewIfNeeded()
   await page.waitForFunction(() => document.querySelector('.card:last-child img')?.naturalWidth > 0)
   await page.evaluate(() => window.scrollTo(0, 0))

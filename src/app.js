@@ -133,7 +133,20 @@ function updateIngredients(card, recipe, tokens) {
 
 // Full-size recipe photos are the largest assets. Fetch them shortly before
 // they enter view, with native lazy loading as a fallback on older browsers.
+function photoSources(original) {
+  const preview = original.replace("/images/", "/previews/").replace(/\.jpg$/i, ".webp");
+  return `${preview} 480w, ${original} 800w`;
+}
+
+function useOriginal(photo) {
+  if (!photo.srcset || !photo.currentSrc.endsWith(".webp")) return false;
+  photo.removeAttribute("srcset");
+  return true;
+}
+
 function loadPhoto(photo) {
+  photo.sizes = "(max-width: 720px) calc(100vw - 24px), (max-width: 1100px) calc(47vw - 11px), min(31.33vw, 439px)";
+  photo.srcset = photoSources(photo.dataset.src);
   photo.src = photo.dataset.src;
   delete photo.dataset.src;
 }
@@ -227,12 +240,13 @@ function createCard(r, index) {
     </div>`;
   const photo = el.querySelector(".card-media img");
   photo.addEventListener("error", event => {
+    if (useOriginal(photo)) return;
     const fallback = document.createElement("span");
     fallback.className = "missing-photo";
     fallback.textContent = "Photo indisponible";
     event.target.replaceWith(fallback);
-  }, { once: true });
-  if (index === 0 || !nearbyPhotos) {
+  });
+  if ((index === 0 && !state.compareOpen) || !nearbyPhotos) {
     if (index > 0) photo.loading = "lazy";
     loadPhoto(photo);
   } else {
@@ -727,6 +741,8 @@ function renderComparison() {
                 <div class="compare-col-head">
                   <img
                     class="compare-thumb"
+                    sizes="64px"
+                    srcset="${photoSources(`public/assets/images/${escapeHTML(r.image)}`)}"
                     src="public/assets/images/${escapeHTML(r.image)}"
                     alt=""
                     width="128"
@@ -1301,7 +1317,7 @@ function init() {
 
   if (comparePanelEl) {
     comparePanelEl.addEventListener("error", event => {
-      if (event.target.matches(".compare-thumb")) event.target.remove();
+      if (event.target.matches(".compare-thumb") && !useOriginal(event.target)) event.target.remove();
     }, true);
     comparePanelEl.addEventListener("keydown", event => {
       if (event.key === "Escape" && event.target.tagName !== "SELECT") {

@@ -27,3 +27,12 @@ Chromium génère en mémoire des PDF A4 et Letter pour la liste et les trois fi
 Le test double aussi la taille de police racine et vérifie que les listes d’ingrédients du menu ne provoquent pas de défilement horizontal.
 
 Chaque moteur vérifie aussi un parcours tactile à 360 px. Pour exécuter ce parcours seul, lancez `node qa/browser.cjs webkit --touch` ou remplacez `webkit` par `chromium` ou `firefox`. Firefox simule les gestes sur une fenêtre de bureau. Chromium et WebKit utilisent la fenêtre mobile émulée. Les vérifications sur les moteurs de bureau ne couvrent pas les appareils mobiles réels. Sous Windows, WebKit ignore certains liens avec Tab. Le test place alors directement le focus sur ces liens.
+
+## Régénérer les aperçus
+
+Les cartes et les miniatures du menu proposent une version WebP de 480 pixels en plus du JPEG de 800 pixels. Les deux formats sont fournis. Après avoir remplacé une photo source dans `public/assets/images`, régénérez les aperçus depuis la racine du dépôt. Si vous utilisez déjà Playwright, ajoutez `sharp@0.35.4` à sa commande d’installation pour conserver les autres outils.
+
+```sh
+npm install --prefix qa --no-save --package-lock=false sharp@0.35.4
+node qa/previews.cjs
+```
