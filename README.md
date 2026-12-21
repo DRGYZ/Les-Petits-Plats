@@ -37,6 +37,8 @@ http://localhost:5500/index.html
 
 ## Préparer un menu pour quatre
 
+Dans le placard, chaque ingrédient indique combien de recettes restent compatibles avec la recherche en cours. Utilisez les flèches gauche et droite pour parcourir les ingrédients, puis Espace pour modifier la sélection.
+
 Ouvrez `index.html?recettes=1,3&parts=4` pour réunir la limonade de coco et le poulet coco réunionnais. Dépliez la liste de courses. Les deux recettes demandent au total 2 L de lait de coco. Cochez ce que vous avez déjà dans le placard.
 
 ![Deux recettes pour quatre personnes et leur liste de courses commune](docs/screenshots/menu.png)

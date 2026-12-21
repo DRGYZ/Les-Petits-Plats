@@ -306,8 +306,9 @@ function render(list) {
 }
 
 // ---- Facets + tags ----
-function renderQuickPantry() {
+function renderQuickPantry(ingredients) {
   if (!quickPantryEl) return;
+  const counts = new Map(ingredients.map(([key, , count]) => [key, count]));
   QUICK_INGREDIENTS.forEach((label, index) => {
     const norm = ingredientKey(label);
     const active = state.selected.ingredients.has(norm);
@@ -316,13 +317,17 @@ function renderQuickPantry() {
       button = document.createElement("button");
       button.type = "button";
       button.className = "pantry-pill";
+      button.tabIndex = index === 0 ? 0 : -1;
       button.dataset.pantryNorm = norm;
       quickPantryEl.append(button);
     }
-    if (button.getAttribute("aria-pressed") === String(active)) return;
+    const count = counts.get(norm) ?? 0;
+    const caption = (active ? "✓ " : "+ ") + label + " · " + count;
+    if (button.textContent === caption) return;
+    button.setAttribute("aria-label", label + ", " + count + (count > 1 ? " recettes" : " recette"));
     button.classList.toggle("is-active", active);
     button.setAttribute("aria-pressed", String(active));
-    button.textContent = (active ? "✓ " : "+ ") + label;
+    button.textContent = caption;
   });
 }
 
@@ -767,11 +772,11 @@ function applyAll(recipesArr) {
 
   if (perfEl) perfEl.textContent = `${elapsed.toFixed(2)} ms`;
   updateSearchStatus();
-  renderQuickPantry();
   renderComparison();
   render(filtered);
 
   const facets = collectFacets(filtered);
+  renderQuickPantry(facets.ingredients);
   renderFacetList("ingredients", facets.ingredients);
   renderFacetList("appliances", facets.appliances);
   renderFacetList("ustensils", facets.ustensils);
@@ -938,7 +943,19 @@ function init() {
   // Quick pantry chips (event delegation)
   if (quickPantryEl) {
     quickPantryEl.addEventListener("focusin", ({ target }) => {
-      target.scrollIntoView({ block: "nearest", inline: "center" });
+      for (const pill of quickPantryEl.children) pill.tabIndex = pill === target ? 0 : -1;
+      target.scrollIntoView({ block: "nearest", inline: "nearest" });
+    });
+    quickPantryEl.addEventListener("keydown", (event) => {
+      const { target, key } = event;
+      let next;
+      if (key === "Home") next = quickPantryEl.firstElementChild;
+      if (key === "End") next = quickPantryEl.lastElementChild;
+      if (key === "ArrowRight") next = target.nextElementSibling || quickPantryEl.firstElementChild;
+      if (key === "ArrowLeft") next = target.previousElementSibling || quickPantryEl.lastElementChild;
+      if (!next) return;
+      event.preventDefault();
+      next.focus();
     });
     quickPantryEl.addEventListener("click", (e) => {
       const btn = e.target.closest("[data-pantry-norm]");
