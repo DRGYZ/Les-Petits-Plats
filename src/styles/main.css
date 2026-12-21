@@ -1742,3 +1742,10 @@ html:has(.compare-dock:not([hidden])) { scroll-padding-bottom: 6rem; }
     text-underline-offset: .2em;
   }
 }
+
+body:not(.no-recipes) .startup-message,
+.no-recipes :is(.hero-search-col, .controls-bar, .pantry-row, .algo-switch, .skip-link) {
+  display: none;
+}
+.startup-message { color: white; }
+.startup-message button { margin-top: 1rem; }

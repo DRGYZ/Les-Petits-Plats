@@ -6,7 +6,7 @@
     <title>Les Petits Plats — Atelier Ardoise &amp; Citron</title>
     <link rel="stylesheet" href="src/styles/main.css" />
   </head>
-  <body>
+  <body class="no-recipes">
     <a class="skip-link" href="#results">Aller aux résultats</a>
     <header class="hero">
       <img
@@ -73,6 +73,11 @@
             </p>
           </div>
 
+          <div class="startup-message">
+            <noscript>Activez JavaScript pour chercher une recette ou ouvrir un menu.</noscript>
+            <p role="alert" hidden>Les recettes sont indisponibles. Vérifiez votre connexion.</p>
+            <button type="button" class="card-expand-btn" hidden>Recharger la page</button>
+          </div>
           <div class="hero-search-col">
             <form class="hero-search" role="search">
               <label for="main-search" class="sr-only">Rechercher des recettes</label>
@@ -278,6 +283,23 @@
       </div>
     </div>
 
+    <script>
+      // Detect a missing deferred script without depending on the app itself.
+      document.body.classList.remove("no-recipes");
+      document.addEventListener("DOMContentLoaded", () => {
+        if (typeof recipes !== "undefined" && Array.isArray(recipes) &&
+            typeof runFilterPipeline === "function" && typeof shoppingList === "function" &&
+            typeof init === "function") {
+          init();
+          return;
+        }
+        document.body.classList.add("no-recipes");
+        document.querySelector(".startup-message p").hidden = false;
+        const reload = document.querySelector(".startup-message button");
+        reload.hidden = false;
+        reload.onclick = () => location.reload();
+      });
+    </script>
     <script src="src/data/recipes.js" defer></script>
     <script src="src/search.js" defer></script>
     <script src="src/menu.js" defer></script>

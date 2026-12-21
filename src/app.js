@@ -761,14 +761,6 @@ function applyAll(recipesArr) {
 
 // ---- Init ----
 function init() {
-  if (typeof recipes === "undefined" || !Array.isArray(recipes)) {
-    if (emptyEl) {
-      emptyEl.hidden = false;
-      emptyEl.textContent = "Les données n’ont pas été chargées.";
-    }
-    return;
-  }
-
   const bar = document.querySelector(".controls-bar");
   if (bar && typeof ResizeObserver !== "undefined") {
     new ResizeObserver(() => {
@@ -1052,5 +1044,3 @@ function init() {
     });
   }
 }
-
-document.addEventListener("DOMContentLoaded", init);

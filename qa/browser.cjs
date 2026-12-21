@@ -8,6 +8,16 @@ const origin = 'http://localhost'
 const root = path.resolve(__dirname, '..')
 
 async function check(page) {
+  const shared = origin + '/?recettes=3,1&parts=4'
+  await page.route('**/src/menu.js', route => route.fulfill({ status: 503 }))
+  await page.goto(shared)
+  await page.unroute('**/src/menu.js')
+  await page.locator('.startup-message button').waitFor()
+  assert(await page.locator('#main-search').isHidden())
+  await page.getByRole('button', { name: 'Recharger la page' }).click()
+  await page.locator('#portions').waitFor()
+  assert.equal(await page.locator('#portions').inputValue(), '4')
+  assert.equal(page.url(), shared)
   await page.route('**/images/Recette01.jpg', route => route.abort(), { times: 1 })
   await page.goto(origin)
   await page.locator('.missing-photo').waitFor()
