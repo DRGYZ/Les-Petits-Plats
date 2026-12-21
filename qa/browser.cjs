@@ -216,6 +216,15 @@ async function check(page) {
   await page.locator('.missing-photo').waitFor()
   await page.unroute('**/images/Recette01.jpg', rejectPhoto)
   await page.unroute('**/previews/Recette01.webp', rejectPhoto)
+  await page.route('**/images/Recette01.jpg', rejectPhoto)
+  await page.goto(origin)
+  // Force the large candidate, even on a standard-density test screen.
+  await page.locator('.card-media img').first().evaluate(photo => { photo.sizes = '900px' })
+  await page.waitForFunction(() => {
+    const photo = document.querySelector('.card-media img')
+    return photo && !photo.srcset && photo.currentSrc.endsWith('Recette01.webp') && photo.naturalWidth > 0
+  })
+  await page.unroute('**/images/Recette01.jpg', rejectPhoto)
   const lastPhoto = page.locator('.card-media img').last()
   assert.equal(await lastPhoto.getAttribute('src'), null)
   assert.equal(await lastPhoto.getAttribute('srcset'), null)

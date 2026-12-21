@@ -134,13 +134,18 @@ function updateIngredients(card, recipe, tokens) {
 
 // Full-size recipe photos are the largest assets. Fetch them shortly before
 // they enter view, with native lazy loading as a fallback on older browsers.
-function photoSources(original) {
-  const preview = original.replace("/images/", "/previews/").replace(/\.jpg$/i, ".webp");
-  return `${preview} 480w, ${original} 800w`;
+function previewPath(original) {
+  return original.replace("/images/", "/previews/").replace(/\.jpg$/i, ".webp");
 }
 
-function useOriginal(photo) {
-  if (!photo.srcset || !photo.currentSrc.endsWith(".webp")) return false;
+function photoSources(original) {
+  return `${previewPath(original)} 480w, ${original} 800w`;
+}
+
+function tryAlternatePhoto(photo) {
+  if (!photo.srcset) return false;
+  // A dense display can request the JPEG first. Try the other file just once.
+  if (!photo.currentSrc.endsWith(".webp")) photo.src = previewPath(photo.src);
   photo.removeAttribute("srcset");
   return true;
 }
@@ -241,7 +246,7 @@ function createCard(r, index) {
     </div>`;
   const photo = el.querySelector(".card-media img");
   photo.addEventListener("error", event => {
-    if (useOriginal(photo)) return;
+    if (tryAlternatePhoto(photo)) return;
     const fallback = document.createElement("span");
     fallback.className = "missing-photo";
     fallback.textContent = "Photo indisponible";
@@ -1323,7 +1328,7 @@ function init() {
 
   if (comparePanelEl) {
     comparePanelEl.addEventListener("error", event => {
-      if (event.target.matches(".compare-thumb") && !useOriginal(event.target)) event.target.remove();
+      if (event.target.matches(".compare-thumb") && !tryAlternatePhoto(event.target)) event.target.remove();
     }, true);
     comparePanelEl.addEventListener("keydown", event => {
       if (event.key === "Escape" && event.target.tagName !== "SELECT") {
