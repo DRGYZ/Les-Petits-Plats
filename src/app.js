@@ -656,13 +656,13 @@ function renderComparison() {
   comparePanelEl.hidden = false;
   comparePanelEl.innerHTML = `
     <div class="compare-panel-header">
-      <div>
-        <span class="compare-pill">Comparatif (${count}/3)</span>
-        <h2 class="compare-heading" id="menu-title">${compareRecipes.map(recipe => escapeHTML(recipe.name)).join(" · ")}</h2>
-      </div>
+      <h2 class="compare-pill">Comparatif (${count}/3)</h2>
       <button type="button" class="compare-close-btn" data-compare-action="close">
         Fermer ×
       </button>
+      <nav class="compare-heading" id="menu-title" aria-label="Aller à une recette du menu">${compareRecipes.map(recipe =>
+        `<button type="button" data-menu-jump="dish-${recipe.id}" id="jump-${recipe.id}">${escapeHTML(recipe.name)}</button>`
+      ).join(" ")}</nav>
     </div>
     <div class="portion-bar">
       <label>Portions par plat
@@ -704,7 +704,7 @@ function renderComparison() {
                     height="112"
                   />
                   <div>
-                    <h3 class="compare-col-title">${escapeHTML(r.name)}</h3>
+                    <h3 tabindex="-1" id="dish-${r.id}" class="compare-col-title">${escapeHTML(r.name)}</h3>
                     <div class="compare-specs">
                       <span class="compare-time">${durationLabel(r)}</span>
                       <span class="compare-servings">Pour ${state.portions || r.servings} pers.</span>
@@ -772,6 +772,7 @@ function renderComparison() {
                     </label>
                   </li>`).join("")}
                 </ol>
+                <button type="button" class="menu-return" data-menu-jump="jump-${r.id}">Retour au menu ↑</button>
               </div>
             </div>`;
         })
@@ -1385,6 +1386,13 @@ function init() {
         }
         updateShoppingStatus(list);
         reset.scrollIntoView({ block: "nearest", behavior: "instant" });
+        return;
+      }
+      const jump = e.target.closest("[data-menu-jump]");
+      if (jump) {
+        const target = document.getElementById(jump.dataset.menuJump);
+        target.focus({ preventScroll: true });
+        (target.closest(".compare-col") || comparePanelEl).scrollIntoView({ block: "start" });
         return;
       }
       const closeBtn = e.target.closest('[data-compare-action="close"]');
