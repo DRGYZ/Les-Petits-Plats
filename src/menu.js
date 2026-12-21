@@ -27,7 +27,7 @@ function fmtQty(q) {
 const frenchQuantity = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 2 });
 
 const metricLabels = new Set(["g", "kg", "ml", "cl", "L"]);
-const countLabels = new Set(["sachets", "tranches", "tiges", "verres", "boîtes", "tasses",
+const countLabels = new Set(["citrons", "sachets", "tranches", "tiges", "verres", "boîtes", "tasses",
   "gousses", "pincées", "feuilles", "barquettes"]);
 
 // A third of a spoon is easier to measure than 0.33. Only substitute an

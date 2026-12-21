@@ -13,6 +13,7 @@ const recipes = [
       {
         ingredient: "Jus de citron",
         quantity: 2,
+        unit: "citrons",
       },
       {
         ingredient: "Crème de coco",
@@ -30,7 +31,7 @@ const recipes = [
     ],
     time: 10,
     description:
-      "Mettre les glaçons dans le blender. Ajouter le lait et la crème de coco, le jus de 2 citrons et le sucre. Mixer jusqu’à obtenir la consistance souhaitée.",
+      "Mettre les glaçons dans le blender. Ajouter le lait et la crème de coco, le jus de citron et le sucre. Mixer jusqu’à obtenir la consistance souhaitée.",
     appliance: "Blender",
     ustensils: ["cuillère à Soupe", "verres", "presse citron"],
   },
@@ -71,7 +72,7 @@ const recipes = [
     ],
     time: 60,
     description:
-      "Découper le thon en dés et le répartir dans un plat large et peu profond. Recouvrir de jus de citron vert et laisser mariner au réfrigérateur au moins 2 heures, éventuellement jusqu’au lendemain. Peler le concombre et le couper en fines rondelles. Épépiner et couper les tomates, puis râper la carotte. Dans un saladier, mélanger les légumes, le poisson et le jus de citron. Verser le lait de coco et, selon le goût, ajouter 1 à 2 cuillères à soupe de crème de coco.",
+      "Découper le thon en dés et le répartir dans un plat large et peu profond. Recouvrir de jus de citron vert et laisser mariner au réfrigérateur au moins 2 heures, éventuellement jusqu’au lendemain. Peler le concombre et le couper en fines rondelles. Épépiner et couper les tomates, puis râper la carotte. Dans un saladier, mélanger les légumes, le poisson et le jus de citron. Verser le lait de coco et, selon le goût, ajouter 1 à 2 cuillères à soupe de crème de coco pour 2 personnes.",
     appliance: "Saladier",
     ustensils: ["presse citron"],
   },
@@ -538,7 +539,7 @@ const recipes = [
     ],
     time: 100,
     description:
-      "Mélanger la farine et les œufs. Faire fondre 25 g de beurre et les incorporer à la pâte. Saler et laisser reposer 1 heure. Cuire les galettes et les laisser refroidir. Faire chauffer les saucisses avec du beurre et l’oignon. Rouler les saucisses dans les galettes avec une partie du fromage. Répartir le reste du fromage sur les galettes et enfourner 20 minutes.",
+      "Mélanger la farine et les œufs. Faire fondre un tiers du beurre et l’incorporer à la pâte. Saler et laisser reposer 1 heure. Cuire les galettes et les laisser refroidir. Faire chauffer les saucisses avec le reste du beurre et l’oignon. Rouler les saucisses dans les galettes avec une partie du fromage. Répartir le reste du fromage sur les galettes et enfourner 20 minutes.",
     appliance: "Four",
     ustensils: ["poêle à frire", "couteau"],
   },
@@ -651,7 +652,7 @@ const recipes = [
     ],
     time: 15,
     description:
-      "Couper les fraises en morceaux. Épépiner la pastèque et découper sa chair. Mettre les fruits dans le blender avec une cuillère à soupe de jus de citron, les glaçons et quelques feuilles de menthe. Mixer et servir.",
+      "Couper les fraises en morceaux. Épépiner la pastèque et découper sa chair. Mettre les fruits dans le blender avec le jus de citron, les glaçons et quelques feuilles de menthe. Mixer et servir.",
     appliance: "Blender",
     ustensils: ["verres", "couteau", "presse citron"],
   },
@@ -1023,7 +1024,7 @@ const recipes = [
     ],
     time: 15,
     description:
-      "Faire fondre l’oseille dans le beurre demi-sel. Verser un litre d’eau, ajouter les vermicelles et laisser cuire. Retirer du feu et attendre 5 minutes avant d’incorporer le jaune d’œuf et la crème fraîche.",
+      "Faire fondre l’oseille dans le beurre demi-sel. Verser 25 cl d’eau par personne, ajouter les vermicelles et laisser cuire. Retirer du feu et attendre 5 minutes avant d’incorporer le jaune d’œuf et la crème fraîche.",
     appliance: "Casserole",
     ustensils: ["couteau", "cuillère en bois"],
   },
@@ -1060,7 +1061,7 @@ const recipes = [
     ],
     time: 80,
     description:
-      "Émincer les blancs de poireaux et les faire revenir dans 25 g de beurre. Ajouter les pommes de terre en morceaux et l’eau. Laisser mijoter 45 minutes. Faire chauffer l’oseille avec le reste du beurre et l’incorporer à la soupe. Mixer et ajouter la crème.",
+      "Émincer les blancs de poireaux et les faire revenir dans la moitié du beurre. Ajouter les pommes de terre en morceaux et l’eau. Laisser mijoter 45 minutes. Faire chauffer l’oseille avec le reste du beurre et l’incorporer à la soupe. Mixer et ajouter la crème.",
     appliance: "Mixer",
     ustensils: ["casserole", "couteau"],
   },
@@ -1093,7 +1094,7 @@ const recipes = [
     ],
     time: 30,
     description:
-      "Mettre les pois chiches et l’ail dans le mixeur avec l’huile d’olive. Ajouter le jus des 2 citrons et du paprika selon le goût. Mixer.",
+      "Mettre les pois chiches et l’ail dans le mixeur avec l’huile d’olive. Ajouter le jus de citron et du paprika selon le goût. Mixer.",
     appliance: "Mixer",
     ustensils: ["cuillère en bois", "presse citron"],
   },
@@ -1158,7 +1159,7 @@ const recipes = [
     ],
     time: 60,
     description:
-      "Couper les carottes et les pommes de terre en cubes et les faire revenir dans du beurre. Ajouter les lardons et les faire dorer. Verser un grand verre d’eau. Ajouter les petits pois et les haricots verts précuits. Assaisonner de sel, de poivre, de thym et de laurier.",
+      "Couper les carottes et les pommes de terre en cubes et les faire revenir dans du beurre. Ajouter les lardons et les faire dorer. Verser un grand verre d’eau pour 4 personnes. Ajouter les petits pois et les haricots verts précuits. Assaisonner de sel, de poivre, de thym et de laurier.",
     appliance: "Poêle",
     ustensils: ["Couteau", "économe"],
   },
@@ -1395,7 +1396,7 @@ const recipes = [
     ],
     time: 60,
     description:
-      "Couper les courgettes en deux dans la longueur et les évider. Faire revenir la chair dans 25 cl d’huile d’olive. Ajouter l’oignon puis la viande hachée. Garnir les courgettes de farce et les napper de coulis de tomate. Enfourner 30 minutes et ajouter le fromage râpé avant la fin de la cuisson.",
+      "Couper les courgettes en deux dans la longueur et les évider. Faire revenir la chair dans l’huile d’olive. Ajouter l’oignon puis la viande hachée. Garnir les courgettes de farce et les napper de coulis de tomate. Enfourner 30 minutes et ajouter le fromage râpé avant la fin de la cuisson.",
     appliance: "Four",
     ustensils: ["couteau", "cuillère en bois", "Poêle à frire"],
   },
@@ -1700,7 +1701,7 @@ const recipes = [
     ],
     time: 60,
     description:
-      "Mélanger la farine, le sucre, les œufs et le sucre vanillé. Verser le lait petit à petit puis ajouter un petit verre de rhum. Verser la pâte dans un plat beurré et y répartir les pruneaux. Cuire 45 minutes à 200 °C.",
+      "Mélanger la farine, le sucre, les œufs et le sucre vanillé. Verser le lait petit à petit puis ajouter un petit verre de rhum pour 6 personnes. Verser la pâte dans un plat beurré et y répartir les pruneaux. Cuire 45 minutes à 200 °C.",
     appliance: "Four",
     ustensils: ["fouet", "moule", "verres"],
   },

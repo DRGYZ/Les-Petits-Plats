@@ -122,3 +122,12 @@ test("pantry reminders follow dishes and checks without changing the portion tot
   assert.match(text, /À vérifier pour Pâtes carbonara · Jaune d’œuf/);
   assert.doesNotMatch(text, /Rhum/);
 });
+
+test("lemonade measures juice by whole lemons separately from spoonfuls", () => {
+  const list = runInContext("shoppingList", context);
+  const rows = list(recipes.filter(r => [1, 17].includes(r.id)), 3)
+    .filter(row => row.name === "Jus de citron");
+  assert.equal(rows.length, 2);
+  assert.equal(rows[0].amount, "6 citrons");
+  assert.equal(rows[1].amount, "1/2 c. à s.");
+});
