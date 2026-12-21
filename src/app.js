@@ -179,7 +179,7 @@ function createCard(r, index) {
         aria-label="Comparer · ${title}"
         aria-pressed="${isCompared ? "true" : "false"}"
       >
-        ${isCompared ? "✓ Comparé" : "+ Comparer"}
+        ${isCompared ? "✓ Comparer" : "+ Comparer"}
       </button>
     </div>
 
@@ -267,7 +267,7 @@ function refreshComparison() {
     button.classList.toggle("is-active", selected);
     button.closest(".card").classList.toggle("is-compared", selected);
     button.setAttribute("aria-pressed", String(selected));
-    button.textContent = selected ? "✓ Comparé" : "+ Comparer";
+    button.textContent = selected ? "✓ Comparer" : "+ Comparer";
   }
   renderComparison();
 }
@@ -1176,10 +1176,12 @@ function init() {
       const remBtn = e.target.closest("[data-compare-remove]");
       if (remBtn) {
         const id = Number(remBtn.getAttribute("data-compare-remove"));
+        const index = [...state.compareIds].indexOf(id);
         state.compareIds.delete(id);
         if (state.compareIds.size === 0) state.compareOpen = false;
         refreshComparison();
-        const next = comparePanelEl.querySelector("[data-compare-remove]")
+        const remaining = comparePanelEl.querySelectorAll("[data-compare-remove]");
+        const next = remaining[index] || remaining[index - 1]
           || cardsEl.querySelector(`[data-compare-id="${id}"]`) || inputEl;
         next?.focus();
         return;

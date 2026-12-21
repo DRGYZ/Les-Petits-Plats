@@ -221,6 +221,10 @@ async function check(page) {
   })
   await page.locator('#portions').selectOption('5')
   assert.match(await page.locator('#menu-link').inputValue(), /parts=5$/)
+  await page.locator('[data-compare-remove="18"]').click()
+  await page.locator('[data-compare-remove="19"]:focus').waitFor()
+  await page.locator('[data-compare-remove="19"]').press('Enter')
+  await page.locator('[data-compare-remove="15"]:focus').waitFor()
   await page.locator('#duration').selectOption('15')
   assert.equal(await page.locator('.card').count(), 10)
 }
@@ -234,6 +238,8 @@ async function checkTouch(page) {
     card.querySelector('.card-media-badges').getBoundingClientRect().right <=
     card.querySelector('.card-compare-btn').getBoundingClientRect().left)))
   await compare.tap()
+  assert.equal(await compare.innerText(), '✓ Comparer')
+  assert((await compare.getAttribute('aria-label')).startsWith('Comparer '))
   await page.locator('#compare-dock-open').tap()
   await page.locator('.shopping summary').tap()
   await page.locator('.shopping-items label').first().tap()
