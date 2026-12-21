@@ -42,7 +42,13 @@ async function check(page) {
   assert.match(await page.locator('.shopping summary').innerText(), /4 \/ 5/)
   await page.locator('#portions').selectOption('2')
   assert.match(await page.locator('.compare-ings').innerText(), /800ml/)
+  assert.match(page.url(), /recettes=1&parts=2/)
+  await page.reload()
+  assert.equal(await page.locator('#portions').inputValue(), '2')
+  assert.match(await page.locator('.compare-ings').innerText(), /800ml/)
+  assert.equal(await page.locator('[data-shop]:checked').count(), 0)
   await page.locator('[data-compare-remove]').click()
+  assert.equal(new URL(page.url()).search, '')
   assert(await buttons.first().evaluate(el => el.matches(':focus')))
 }
 

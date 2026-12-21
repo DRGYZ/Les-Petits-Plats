@@ -1585,7 +1585,7 @@ body {
 @media (max-width: 760px) {
   .tags-active { max-height: 18dvh; overflow-y: auto; }
   .dropdown .dd-list { max-height: min(240px, 36dvh); }
-  .compare-panel { scroll-margin-top: 132px; }
+
 }
 
 .results-toolbar { flex-wrap: wrap; }
@@ -1603,4 +1603,12 @@ body {
   .results-toolbar { gap: 6px; }
   .duration-filter select { font-size: 12px; padding: 5px 6px; }
   .compare-toggle-btn { order: 2; }
+}
+
+/* Keep the shopping list and the focused field clear of the filter bar. */
+@media (max-width: 760px) {
+  body:has(.compare-panel:not([hidden])) .controls-bar { position: relative; }
+}
+@media (max-height: 560px) {
+  .controls-bar { position: relative; }
 }

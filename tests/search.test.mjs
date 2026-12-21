@@ -158,3 +158,15 @@ test("recovery can remove a leading typo while preserving the time limit", () =>
   }
   state.maxMinutes = 0;
 });
+
+test("shared menus accept three distinct catalogue IDs and bounded portions", () => {
+  const parse = runInContext("readComparison", context);
+  const menu = query => parse(new URLSearchParams(query), recipes);
+  const result = menu("recettes=1,1,999,2,3,4&parts=12");
+  assert.deepEqual([...result.ids], [1, 2, 3]);
+  assert.equal(result.portions, 12);
+  for (const parts of ["0", "13", "1.5", "1e1", ""]) {
+    assert.equal(menu("recettes=3&parts=" + parts).portions, 0);
+  }
+  assert.equal(menu("recettes=999&parts=6").portions, 0);
+});

@@ -297,8 +297,35 @@ function createCard(r, index) {
   return el;
 }
 
+// A shared comparison includes only catalogue IDs and portion count.
+// Shopping progress and free-text searches stay on the current page.
+function readComparison(params, catalogue) {
+  const valid = new Set(catalogue.map(recipe => recipe.id));
+  const ids = new Set();
+  for (const token of (params.get("recettes") || "").split(",")) {
+    if (/^[1-9]\d*$/.test(token) && valid.has(Number(token))) ids.add(Number(token));
+    if (ids.size === 3) break;
+  }
+  const parts = params.get("parts");
+  return { ids, portions: ids.size && /^(?:[1-9]|1[0-2])$/.test(parts) ? Number(parts) : 0 };
+}
+
+function syncComparisonLink() {
+  const url = new URL(location.href);
+  if (state.compareIds.size) url.searchParams.set("recettes", [...state.compareIds].join(","));
+  else url.searchParams.delete("recettes");
+  if (state.compareIds.size && state.portions) url.searchParams.set("parts", state.portions);
+  else url.searchParams.delete("parts");
+  if (url.href !== location.href) history.replaceState(history.state, "", url);
+}
+
 // These interactions do not change search results. Keep image elements and focus intact.
 function refreshComparison() {
+  if (!state.compareIds.size) {
+    state.portions = 0;
+    state.shoppingOpen = false;
+  }
+  syncComparisonLink();
   for (const button of cardsEl.querySelectorAll("[data-compare-id]")) {
     const selected = state.compareIds.has(Number(button.dataset.compareId));
     button.disabled = !selected && state.compareIds.size >= 3;
@@ -695,6 +722,7 @@ function renderComparison() {
           ).join("")}
         </select>
       </label>
+      <span>Partagez le menu et les portions en copiant l’adresse.</span>
       <span role="status">${state.portions
         ? `Ingrédients ajustés pour ${state.portions} pers. (arrondis). Étapes et temps d’origine.`
         : "Choisissez le même nombre de parts pour toutes les recettes."}</span>
@@ -956,7 +984,15 @@ function init() {
   allFacets.appliances.forEach(([n, l]) => FACET_LABELS.appliances.set(n, l));
   allFacets.ustensils.forEach(([n, l]) => FACET_LABELS.ustensils.set(n, l));
 
+  const shared = readComparison(new URLSearchParams(location.search), recipes);
+  state.compareIds = shared.ids;
+  state.portions = shared.portions;
+  state.compareOpen = shared.ids.size > 0;
   applyAll(recipes);
+  if (state.compareOpen) {
+    document.getElementById("portions")?.focus({ preventScroll: true });
+    comparePanelEl.scrollIntoView({ block: "start" });
+  }
 
   durationEl.addEventListener("change", () => {
     state.maxMinutes = Number(durationEl.value);
@@ -1171,6 +1207,7 @@ function init() {
       }
       if (event.target.id !== "portions") return;
       state.portions = Number(event.target.value);
+      syncComparisonLink();
       renderComparison();
       document.getElementById("portions").focus({ preventScroll: true });
     });
