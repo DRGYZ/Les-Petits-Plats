@@ -45,6 +45,8 @@ Au troisième choix, les autres boutons de comparaison sont désactivés pour é
 
 « Imprimer les fiches recettes » prépare une page par plat, avec le matériel, les ingrédients et la préparation complète. Si vous avez changé les portions, suivez les quantités de la liste. Une indication rappelle le nombre de personnes prévu dans le texte d’origine.
 
+Fermez le panneau avec « Fermer » ou Échap pour retrouver la dernière recette ajoutée encore visible. Si vos filtres les masquent toutes, le focus rejoint le bouton du comparatif.
+
 Les colonnes, les liens et les fiches imprimées suivent l’ordre de sélection. Retirer puis ajouter une recette la place en dernier.
 
 ### Partager un menu

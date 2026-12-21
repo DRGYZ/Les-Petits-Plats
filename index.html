@@ -225,6 +225,8 @@
             </label>
             <button
               id="compare-toggle-btn"
+              aria-controls="compare-panel"
+              aria-expanded="false"
               type="button"
               class="compare-toggle-btn"
               hidden
@@ -268,7 +270,7 @@
       <div class="compare-dock-inner">
         <span id="compare-dock-label" class="compare-dock-label"></span>
         <div class="compare-dock-actions">
-          <button id="compare-dock-open" type="button" class="compare-dock-btn">
+          <button id="compare-dock-open" aria-controls="compare-panel" type="button" class="compare-dock-btn">
             Ouvrir le comparatif
           </button>
           <button

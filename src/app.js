@@ -467,6 +467,7 @@ function renderComparison() {
 
   if (compareToggleBtn) {
     compareToggleBtn.hidden = count === 0;
+    compareToggleBtn.setAttribute("aria-expanded", String(state.compareOpen && count > 0));
     compareToggleBtn.textContent = state.compareOpen
       ? `Masquer comparatif (${count}/3)`
       : `Comparer (${count}/3)`;
@@ -782,7 +783,7 @@ function init() {
   state.compareOpen = shared.ids.size > 0;
   applyAll(recipes);
   if (state.compareOpen) {
-    document.getElementById("portions")?.focus({ preventScroll: true });
+    document.getElementById("portions").focus({ preventScroll: true });
     comparePanelEl.scrollIntoView({ block: "start" });
   }
 
@@ -950,33 +951,50 @@ function init() {
     });
   }
 
-  // Comparison toggle & panel actions
-  if (compareToggleBtn) {
-    compareToggleBtn.addEventListener("click", () => {
-      state.compareOpen = !state.compareOpen;
-      renderComparison();
-    });
+  // Both entry points reveal the panel above the grid. Return to the last
+  // selected card still visible under the current filters, or to the toolbar.
+  function selectedCard() {
+    for (const id of [...state.compareIds].reverse()) {
+      const button = cardsEl.querySelector(`[data-compare-id="${id}"]`);
+      if (button) return button;
+    }
   }
 
-  if (compareDockOpenBtn) {
-    compareDockOpenBtn.addEventListener("click", () => {
-      state.compareOpen = true;
-      renderComparison();
-      document.getElementById("portions")?.focus({ preventScroll: true });
-      comparePanelEl?.scrollIntoView({ behavior: "instant", block: "start" });
-    });
+  function openComparison() {
+    state.compareOpen = true;
+    renderComparison();
+    document.getElementById("portions").focus({ preventScroll: true });
+    comparePanelEl.scrollIntoView({ block: "start" });
   }
 
-  if (compareDockClearBtn) {
-    compareDockClearBtn.addEventListener("click", () => {
-      state.compareIds.clear();
-      state.compareOpen = false;
-      refreshComparison();
-      cardsEl.querySelector("[data-compare-id]")?.focus();
-    });
+  function closeComparison() {
+    state.compareOpen = false;
+    renderComparison();
+    const target = selectedCard() || compareToggleBtn;
+    target.focus({ preventScroll: true });
+    target.scrollIntoView({ block: "center" });
   }
+
+  compareToggleBtn.addEventListener("click", () => {
+    if (state.compareOpen) closeComparison();
+    else openComparison();
+  });
+  compareDockOpenBtn.addEventListener("click", openComparison);
+  compareDockClearBtn.addEventListener("click", () => {
+    const target = selectedCard() || inputEl;
+    state.compareIds.clear();
+    state.compareOpen = false;
+    refreshComparison();
+    target.focus();
+  });
 
   if (comparePanelEl) {
+    comparePanelEl.addEventListener("keydown", event => {
+      if (event.key === "Escape" && event.target.tagName !== "SELECT") {
+        event.preventDefault();
+        closeComparison();
+      }
+    });
     comparePanelEl.addEventListener("toggle", (event) => {
       if (event.target.matches(".shopping")) state.shoppingOpen = event.target.open;
     }, true);
@@ -1019,9 +1037,7 @@ function init() {
       }
       const closeBtn = e.target.closest('[data-compare-action="close"]');
       if (closeBtn) {
-        state.compareOpen = false;
-        renderComparison();
-        compareDockOpenBtn?.focus();
+        closeComparison();
         return;
       }
       const remBtn = e.target.closest("[data-compare-remove]");
