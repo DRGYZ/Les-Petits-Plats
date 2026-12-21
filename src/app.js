@@ -83,6 +83,7 @@ const state = {
   showSources: false,
   onlyMissing: false,
   checkedItems: new Set(),
+  completedSteps: new Map(),
   clearedItems: null,
   expandedIds: new Set(),
 };
@@ -575,6 +576,10 @@ function updateShoppingStatus(list) {
   list.querySelector("[role=status]").textContent = `${remaining} / ${total} à prendre`;
 }
 
+function stepCount(done, total) {
+  return done === total ? "Toutes les étapes sont cochées" : done + " / " + total + " étapes cochées";
+}
+
 function renderComparison() {
   // Undo belongs to the current list and portions only.
   state.clearedItems = null;
@@ -598,6 +603,9 @@ function renderComparison() {
   }
 
   if (!comparePanelEl) return;
+  for (const id of state.completedSteps.keys()) {
+    if (!state.compareIds.has(id)) state.completedSteps.delete(id);
+  }
   // A closed panel can still lose a recipe. Drop stale checks now, even
   // if the same recipe is added again before the panel reopens.
   const items = shoppingList(compareRecipes, state.portions);
@@ -649,6 +657,8 @@ function renderComparison() {
         .map((r) => {
           const ings = r.ingredients || [];
           const isExp = state.expandedIds.has(r.id);
+          const steps = r.description.split(/(?<=[.!?])\s+(?=\p{Lu})/u);
+          const completed = state.completedSteps.get(r.id) ?? new Set();
           return `
             <div class="compare-col">
               <div>
@@ -717,12 +727,17 @@ function renderComparison() {
               </div>
               <div class="preparation" id="preparation-${r.id}" ${isExp ? "" : "hidden"}>
                 <h4>Préparation</h4>
+                <span class="step-count" role="status">${stepCount(completed.size, steps.length)}</span>
                 ${state.portions && state.portions !== r.servings
                   ? `<p>Utilisez les quantités de la liste pour ${state.portions} pers. Les étapes d’origine sont prévues pour ${r.servings} pers.</p>`
                   : ""}
                 <ol class="card-description is-expanded">
-                  ${r.description.split(/(?<=[.!?])\s+(?=\p{Lu})/u)
-                    .map(step => `<li>${escapeHTML(step)}</li>`).join("")}
+                  ${steps.map((step, index) => `<li>
+                    <label>
+                      <input type="checkbox" autocomplete="off" data-recipe="${r.id}" data-step="${index}" ${completed.has(index) ? "checked" : ""}>
+                      <span>${escapeHTML(step)}</span>
+                    </label>
+                  </li>`).join("")}
                 </ol>
               </div>
             </div>`;
@@ -1215,6 +1230,18 @@ function init() {
       if (event.target.matches(".shopping")) state.shoppingOpen = event.target.open;
     }, true);
     comparePanelEl.addEventListener("change", (event) => {
+      if (event.target.matches("[data-step]")) {
+        const input = event.target;
+        const id = Number(input.dataset.recipe);
+        const index = Number(input.dataset.step);
+        const completed = state.completedSteps.get(id) ?? new Set();
+        if (input.checked) completed.add(index);
+        else completed.delete(index);
+        state.completedSteps.set(id, completed);
+        const panel = input.closest(".preparation");
+        panel.querySelector(".step-count").textContent = stepCount(completed.size, panel.querySelectorAll("li").length);
+        return;
+      }
       if (event.target.matches("[data-shop-sources]")) {
         state.showSources = event.target.checked;
         return;

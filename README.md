@@ -49,6 +49,8 @@ Les fiches du comparatif présentent la préparation en étapes numérotées, au
 
 Dans le placard, chaque ingrédient indique combien de recettes restent compatibles avec la recherche en cours. Utilisez les flèches gauche et droite pour parcourir les ingrédients, puis Espace pour modifier la sélection.
 
+Dans « Lire la recette » du comparatif, cochez les étapes terminées. Chaque plat suit sa propre progression. Replier la recette ou ajuster les portions conserve les coches. Retirer le plat ou recharger la page les efface. Les liens partagés et les fiches imprimées restent vierges.
+
 Ouvrez `index.html?recettes=1,3&parts=4` pour réunir la limonade de coco et le poulet coco réunionnais. Dépliez la liste de courses. Les deux recettes demandent au total 2 L de lait de coco. Cochez ce que vous avez déjà dans le placard.
 
 ![Deux recettes pour quatre personnes et leur liste de courses commune](docs/screenshots/menu.png)

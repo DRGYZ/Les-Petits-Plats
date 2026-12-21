@@ -1774,6 +1774,24 @@ html:has(.compare-dock:not([hidden])) { scroll-padding-bottom: 6rem; }
 }
 .shopping .card-expand-btn:disabled { opacity: .6; cursor: default; text-decoration: none; }
 .shopping-menu { display: none; }
+.step-count { font-size: .85rem; font-weight: 600; color: var(--basil); }
+
+@media screen {
+  .preparation label {
+    display: flex;
+    align-items: flex-start;
+    gap: .6rem;
+    cursor: pointer;
+    min-height: 44px;
+    padding-block: .4rem;
+  }
+  .preparation input { flex-shrink: 0; width: 18px; height: 18px; margin: .15rem 0 0; accent-color: var(--basil); }
+  .preparation input:checked + span { color: var(--basil); text-decoration: line-through; }
+}
+@media print {
+  .preparation :is(input, .step-count) { display: none; }
+}
+
 .preparation h4 { margin: 1rem 0 .4rem; }
 .preparation p { margin: .4rem 0; }
 .preparation ol { padding-left: 1.6rem; list-style: decimal; }
