@@ -518,33 +518,24 @@ function renderFacetList(type, entries) {
   list.innerHTML = shown.length
     ? shown
         .map(
-          ([norm, label, count]) =>
-            `<li data-v="${escapeHTML(norm)}" role="option" tabindex="0" title="${escapeHTML(
+          ([norm, label, count], index) =>
+            `<li><button type="button" data-v="${escapeHTML(norm)}" tabindex="${index ? -1 : 0}" title="${escapeHTML(
               label
-            )}"><span>${escapeHTML(label)}</span><span class="dd-item-count">${count}</span></li>`
+            )}"><span>${escapeHTML(label)}</span><span class="dd-item-count">${count}</span></button></li>`
         )
         .join("")
     : `<li class="dd-empty">Aucune option restante</li>`;
 
-  list.querySelectorAll("li[data-v]").forEach((li) => {
-    li.addEventListener("click", () => {
-      const norm = li.getAttribute("data-v");
-      sel.add(norm);
-      if (input) input.value = "";
-      root.removeAttribute("open");
-      applyAll(recipes);
-    });
-    li.addEventListener("keydown", (e) => {
-      if (e.key === "Enter" || e.key === " ") {
-        e.preventDefault();
-        li.click();
-      }
-    });
-  });
-
-  if (input) {
-    input.oninput = debounce(() => renderFacetList(type, entries), 150);
-  }
+  list.onclick = (event) => {
+    const option = event.target.closest("button[data-v]");
+    if (!option) return;
+    sel.add(option.dataset.v);
+    input.value = "";
+    root.open = false;
+    applyAll(recipes);
+    root.querySelector("summary").focus();
+  };
+  input.oninput = () => renderFacetList(type, entries);
 }
 
 // ---- Search status + Empty recovery + Compare ----
@@ -952,6 +943,29 @@ function init() {
 
     const ddInput = dropdown.querySelector(".dd-search");
     const ddClear = dropdown.querySelector(".dd-clear");
+    dropdown.addEventListener("keydown", (event) => {
+      if (!dropdown.open) return;
+      if (event.key === "Escape") {
+        event.preventDefault();
+        dropdown.open = false;
+        dropdown.querySelector("summary").focus();
+        return;
+      }
+      const options = [...dropdown.querySelectorAll("button[data-v]")];
+      if (!options.length) return;
+      const current = options.indexOf(event.target);
+      if (current < 0 && (event.target !== ddInput || !["ArrowDown", "ArrowUp"].includes(event.key))) return;
+      const next = {
+        ArrowDown: (current + 1) % options.length,
+        ArrowUp: current <= 0 ? options.length - 1 : current - 1,
+        Home: 0,
+        End: options.length - 1,
+      }[event.key];
+      if (!Number.isInteger(next)) return;
+      event.preventDefault();
+      for (const [index, option] of options.entries()) option.tabIndex = index === next ? 0 : -1;
+      options[next].focus();
+    });
     if (ddInput && ddClear) {
       ddClear.addEventListener("click", () => {
         ddInput.value = "";

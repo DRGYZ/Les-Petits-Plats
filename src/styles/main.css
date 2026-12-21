@@ -623,7 +623,12 @@ body {
   overflow-y: auto;
 }
 
-.dd-list li {
+.dd-list button {
+  width: 100%;
+  border: none;
+  background: transparent;
+  text-align: left;
+  font: inherit;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -636,10 +641,10 @@ body {
   cursor: pointer;
 }
 
-.dd-list li:hover,
-.dd-list li:focus {
+.dd-list button:hover,
+.dd-list button:focus {
   background: var(--citron-soft);
-  outline: none;
+  outline-offset: -2px;
 }
 
 .dd-item-count {
@@ -1217,7 +1222,7 @@ body {
 .card-id {
   font-family: var(--font-mono);
   font-size: 11px;
-  color: #94a3b8;
+  color: var(--ink-muted);
 }
 
 /* =========================
@@ -1399,7 +1404,12 @@ body {
   }
 
   .algo-label {
-    display: none;
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 
   .hero-title {
