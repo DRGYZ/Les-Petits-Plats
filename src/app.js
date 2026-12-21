@@ -771,7 +771,7 @@ function renderEmptyState() {
       const idx = Number(btn.getAttribute("data-recovery-idx"));
       if (!options[idx]) return;
       options[idx].run();
-      if (document.activeElement === document.body) inputEl.focus();
+      if (document.activeElement !== durationEl) inputEl.focus();
     });
   });
 }

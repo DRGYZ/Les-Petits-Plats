@@ -230,6 +230,16 @@ node qa/browser.cjs
 
 Si Chromium est déjà installé, définissez `CHROMIUM_PATH` avec le chemin de son exécutable et ignorez la commande d’installation du navigateur.
 
+Pour exécuter le même parcours dans Firefox ou WebKit, installez les moteurs souhaités après Playwright.
+
+```sh
+node qa/node_modules/playwright-core/cli.js install firefox webkit
+node qa/browser.cjs firefox
+node qa/browser.cjs webkit
+```
+
+Le test utilise les fichiers locaux. Les vérifications sur les moteurs de bureau ne couvrent pas les appareils mobiles réels. Sous Windows, WebKit ignore certains liens avec Tab. Le test place alors directement le focus sur ces liens.
+
 Les deux moteurs acceptent une durée maximale inclusive de 15, 30, 45 ou 60 minutes. Les deux fiches sans durée connue restent visibles dans « Toute durée ». Les suggestions de recherche tiennent compte de la limite active.
 
 ### Partager un menu

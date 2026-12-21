@@ -1,13 +1,19 @@
 const assert = require('node:assert/strict')
 const path = require('node:path')
-const { chromium } = require('playwright-core')
+const engine = process.argv[2] ?? 'chromium'
+assert(['chromium', 'firefox', 'webkit'].includes(engine), 'Unknown browser engine')
+const browserType = require('playwright-core')[engine]
 
 const origin = 'http://localhost'
 const root = path.resolve(__dirname, '..')
 
 async function check(page) {
   await page.goto(origin)
-  await page.keyboard.press('Tab')
+  const skip = page.locator('.skip-link')
+  await skip.waitFor({ state: 'attached' })
+  // WebKit on Windows omits anchors from the default Tab sequence.
+  if (engine === 'webkit') await skip.focus()
+  else await page.keyboard.press('Tab')
   await page.locator('.skip-link:focus').waitFor()
   await page.keyboard.press('Enter')
   await page.locator('main:focus').waitFor()
@@ -29,7 +35,7 @@ async function check(page) {
   await page.locator('#main-search').press('Enter')
   await page.locator('.recovery-btn').filter({ hasText: 'citron' }).click()
   assert.equal(await page.locator('#duration').inputValue(), '15')
-  assert(await page.locator('#main-search').evaluate(el => el.matches(':focus')))
+  await page.locator('#main-search:focus').waitFor()
   await page.emulateMedia({ forcedColors: 'active' })
   assert.equal(await page.locator('.is-hit .ingredient-name').first().evaluate(el => getComputedStyle(el).textDecorationLine), 'underline')
   await page.emulateMedia({ forcedColors: 'none' })
@@ -82,8 +88,8 @@ async function check(page) {
 }
 
 async function run() {
-  const browser = await chromium.launch({
-    executablePath: process.env.CHROMIUM_PATH,
+  const browser = await browserType.launch({
+    executablePath: engine === 'chromium' ? process.env.CHROMIUM_PATH : undefined,
   })
   try {
     for (const width of [320, 1366]) {
@@ -104,7 +110,7 @@ async function run() {
       assert.deepEqual(errors, [])
       assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
       await page.close()
-      console.log(width + 'px OK')
+      console.log(engine, width + 'px OK')
     }
   } finally {
     await browser.close()
