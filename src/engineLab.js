@@ -60,6 +60,8 @@ function setupEngineLab(trigger, state, submitQuery) {
 
   trigger.addEventListener("click", () => {
     submitQuery();
+    // A pointer click in WebKit does not always focus the opener.
+    trigger.focus({ preventScroll: true });
     dialog.showModal();
     measure();
   });

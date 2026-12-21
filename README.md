@@ -6,9 +6,9 @@ Application front-end réalisée en **JavaScript vanilla** dans le cadre du proj
 
 Le catalogue et les filtres fonctionnent dès que les recettes sont chargées, même si le module de mesure est encore en cours de téléchargement.
 
-Le projet compare **deux implémentations de la même recherche** sur un jeu de 50 recettes. Dans la démo, le sélecteur **Moteur JS** permet de changer d’implémentation en conservant la requête et les filtres actifs.
+Le projet compare **deux implémentations de la même recherche** sur un jeu de 50 recettes. Dans la démo, le sélecteur **Moteur du catalogue** dans le **Labo** permet de changer d’implémentation en conservant la requête et les filtres actifs.
 
-Cliquez sur le temps de filtrage pour ouvrir « Deux moteurs, une recherche ». Les deux moteurs utilisent la même requête et les mêmes filtres, sans changer l’affichage du catalogue. Si le texte est trop court, l’atelier propose « coco ». Il vérifie d’abord les identifiants et leur ordre, puis alterne le premier moteur de chaque série. La médiane de huit séries limite l’effet des fluctuations. Chaque série comporte 100 essais par moteur, moins pour les longues saisies. Ces mesures locales, hors rendu, ne désignent pas de gagnant universel.
+Cliquez sur **Labo** pour ouvrir « Deux moteurs, une recherche ». Les deux moteurs utilisent la même requête et les mêmes filtres, sans changer l’affichage du catalogue. Si le texte est trop court, l’atelier propose « coco ». Il vérifie d’abord les identifiants et leur ordre, puis alterne le premier moteur de chaque série. La médiane de huit séries limite l’effet des fluctuations. Chaque série comporte 100 essais par moteur, moins pour les longues saisies. Ces mesures locales, hors rendu, ne désignent pas de gagnant universel.
 
 Dans la liste de courses, cochez ce que vous avez déjà. « Télécharger le reste » crée un fichier texte avec les plats, les portions et les ingrédients encore à acheter. Les cases cochées restent privées.
 
@@ -174,7 +174,7 @@ Node.js 20 ou supérieur suffit pour lancer ce contrôle depuis la racine du dé
 
 Les deux moteurs et le calcul des filtres partagent un index dans `src/search.js`. Chaque recette est indexée une seule fois. Pour modifier une recette, remplacez son objet afin de renouveler son index. Plusieurs variantes du même ingrédient dans une recette comptent pour une seule correspondance.
 
-L’indicateur **Filtrage** affiche la durée d’une seule exécution de la recherche et des filtres sélectionnés. L’index est préparé au chargement. Le calcul des options de filtres et des suggestions, le rendu des cartes et le délai de saisie sont hors mesure. Le navigateur, le cache et l’échauffement du moteur JavaScript peuvent faire varier la valeur affichée.
+Sur les écrans de plus de 410 px, le bouton **Labo** affiche la durée d’une seule exécution de la recherche et des filtres sélectionnés. L’index est préparé au chargement. Le calcul des options de filtres et des suggestions, le rendu des cartes et le délai de saisie sont hors mesure. Le navigateur, le cache et l’échauffement du moteur JavaScript peuvent faire varier la valeur affichée.
 
 Pour comparer les deux moteurs avec les données actuelles, lancez `node benchmark.mjs`. Le script vérifie les identifiants dans l’ordre pour six requêtes, prépare l’index et échauffe chaque moteur. Il alterne leur ordre de passage sur 20 séries de 1 200 recherches, puis affiche la médiane des temps moyens par requête. Seule la recherche principale est chronométrée. Le contexte JavaScript isolé de Node et le matériel influencent ces mesures. Elles ne prédisent pas le délai d’affichage dans un navigateur.
 

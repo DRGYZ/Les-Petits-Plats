@@ -171,48 +171,40 @@ body {
   text-transform: uppercase;
 }
 
-.hero-tools {
+.algo-switch, .branch-links {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
+  gap: 6px 12px;
 }
-
 .algo-switch {
+  margin-top: 20px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border-strong);
+  font-weight: 700;
+}
+.algo-select {
+  color: var(--ink);
+  background: var(--bg-card);
+  min-height: 44px;
+  max-width: 100%;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  padding-inline: 8px;
+  font: 600 .85rem var(--font-mono);
+}
+.branch-links a {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  padding: 4px 10px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-}
-
-.algo-label {
-  font-size: 11px;
-  font-weight: 600;
-  color: #cbd5e1;
-}
-
-.algo-select {
-  background: transparent;
-  border: 0;
-  color: var(--citron);
-  font-family: var(--font-mono);
-  font-size: 12px;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.algo-select option {
-  background: var(--bg-workbench);
-  color: #ffffff;
+  min-height: 44px;
+  color: var(--basil);
+  text-underline-offset: 3px;
 }
 
 .perf-badge {
   cursor: pointer;
   border: 1px solid currentColor;
-  min-height: 28px;
+  min-height: 44px;
   white-space: nowrap;
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
@@ -222,6 +214,10 @@ body {
   border-radius: 6px;
   background: rgba(16, 185, 129, 0.16);
   color: #6ee7b7;
+}
+
+@media (max-width: 410px) {
+  .lab-time { display: none; }
 }
 
 #engine-lab {
@@ -262,28 +258,6 @@ body {
 #engine-lab dd { color: var(--citron); margin: 0; }
 #lab-status { font-weight: 700; }
 #lab-method { color: var(--ink-muted); font-size: .82rem; }
-
-.branch-links {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.branch-link {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  color: #cbd5e1;
-  text-decoration: none;
-  padding: 4px 8px;
-  border-radius: 6px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  transition: background 0.15s ease, color 0.15s ease;
-}
-
-.branch-link:hover {
-  background: rgba(255, 255, 255, 0.12);
-  color: #ffffff;
-}
 
 .hero-workbench {
   display: grid;
@@ -1485,20 +1459,6 @@ body {
     gap: 12px;
   }
 
-  .branch-links {
-    display: none;
-  }
-
-  .algo-switch { flex-wrap: wrap; }
-  .perf-badge > span:first-child, .algo-label {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-
   .hero-title {
     font-size: 20px;
   }
@@ -1854,7 +1814,7 @@ html:has(.compare-dock:not([hidden])) { scroll-padding-bottom: 6rem; }
 }
 
 body:not(.no-recipes) .startup-message,
-.no-recipes :is(.hero-search-col, .controls-bar, .pantry-row, .algo-switch, .skip-link) {
+.no-recipes :is(.hero-search-col, .controls-bar, .pantry-row, .perf-badge, .skip-link) {
   display: none;
 }
 .startup-message { color: white; }

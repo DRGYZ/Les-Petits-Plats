@@ -29,38 +29,10 @@
             <span class="logo-wordmark">LES PETITS PLATS</span>
           </a>
 
-          <div class="hero-tools">
-            <div class="algo-switch">
-              <label for="impl" class="algo-label">Moteur JS</label>
-              <select autocomplete="off" id="impl" class="algo-select">
-                <option value="functional">searchFunctional</option>
-                <option value="loops">searchLoops</option>
-              </select>
-              <button type="button" id="search-perf" class="perf-badge" hidden aria-haspopup="dialog"
-                aria-label="Comparer les moteurs de recherche" aria-describedby="elapsed" title="Comparer les moteurs de recherche">
-                <span>Comparer · </span><span id="elapsed">…</span> ↗
-              </button>
-            </div>
-
-            <nav class="branch-links" aria-label="Branches des moteurs de recherche">
-              <a
-                href="https://github.com/DRGYZ/Les-Petits-Plats/tree/search-functional"
-                target="_blank"
-                rel="noopener noreferrer"
-                class="branch-link"
-              >
-                search-functional
-              </a>
-              <a
-                href="https://github.com/DRGYZ/Les-Petits-Plats/tree/search-loops"
-                target="_blank"
-                rel="noopener noreferrer"
-                class="branch-link"
-              >
-                search-loops
-              </a>
-            </nav>
-          </div>
+          <button type="button" id="search-perf" class="perf-badge" hidden aria-haspopup="dialog"
+            aria-label="Labo · Comparer les moteurs de recherche" aria-describedby="elapsed">
+            Labo<span class="lab-time"> · <span id="elapsed">…</span></span> ↗
+          </button>
         </div>
 
         <div class="hero-workbench">
@@ -277,9 +249,22 @@
         <div><dt>searchLoops</dt><dd id="lab-loops">—</dd></div>
       </dl>
       <p role="status" id="lab-status"></p>
+      <button type="button" id="lab-repeat">Mesurer à nouveau</button>
+      <div class="algo-switch">
+        <label for="impl">Moteur du catalogue</label>
+        <select autocomplete="off" id="impl" class="algo-select">
+          <option value="functional">searchFunctional</option>
+          <option value="loops">searchLoops</option>
+        </select>
+      </div>
       <p>Le premier moteur combine <code>filter</code> et <code>every</code>. Le second parcourt les mêmes recettes avec des boucles <code>for</code>.</p>
       <p id="lab-method"></p>
-      <button type="button" id="lab-repeat">Mesurer à nouveau</button>
+      <nav class="branch-links" aria-label="Code des moteurs sur GitHub">
+        <a href="https://github.com/DRGYZ/Les-Petits-Plats/tree/search-functional"
+          target="_blank" rel="noopener noreferrer">Code · filter ↗</a>
+        <a href="https://github.com/DRGYZ/Les-Petits-Plats/tree/search-loops"
+          target="_blank" rel="noopener noreferrer">Code · for ↗</a>
+      </nav>
     </dialog>
 
     <div id="compare-dock" class="compare-dock" hidden>
