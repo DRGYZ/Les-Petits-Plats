@@ -10,8 +10,8 @@ test("comparison scales from original quantities and preserves missing units", (
   const item = Object.freeze({ quantity: "0.5", unit: "g" });
   assert.equal(format(item, 4, 2), "0,25g");
   assert.equal(format(item, 4, 8), "1g");
-  assert.equal(format(item, 4, 0), "0.5g");
-  assert.equal(format({ quantity: 1 }, 3, 1), "0,33");
+  assert.equal(format(item, 4, 0), "0,5g");
+  assert.equal(format({ quantity: 1 }, 3, 1), "1/3");
   assert.equal(format({ unit: "g" }, 4, 2), "g");
   assert.equal(format("Sel", 4, 2), "");
 });
@@ -29,7 +29,7 @@ test("shopping list adds before rounding and keeps incompatible units separate",
   assert.equal(rows[0].name, "Sel");
   assert.equal(rows[0].amount, "");
   assert.equal(rows[1].amount, "0,67g");
-  assert.equal(rows[2].amount, "0,33 c. à s.");
+  assert.equal(rows[2].amount, "1/3 c. à s.");
   assert.equal(list([recipe, recipe], 0)[1].amount, "4g");
 });
 
@@ -76,4 +76,20 @@ test("shopping note excludes checked items and preserves adjusted totals", () =>
   const checked = new Set([items.find(item => item.name === "Citron").key]);
   assert.equal(note(selection, 4, checked),
     "Liste de courses · 4 pers.\nCrêpes\n\n☐ Lait — 400ml\n☐ Sel — à prévoir");
+});
+
+test("countable ingredients use exact fractions and the French unit agrees", () => {
+  const format = runInContext("formatIngredientAmount", context);
+  assert.equal(format({ quantity: "0.5", unit: "tasses" }), "1/2 tasse");
+  assert.equal(format({ quantity: 3, unit: "boites" }, 2, 1), "1 1/2 boîte");
+  assert.equal(format({ quantity: 4, unit: "gousses" }, 2, 1), "2 gousses");
+  assert.equal(format({ quantity: 0.33 }), "0,33");
+  assert.equal(format({ quantity: 1, unit: "grammes" }, 3, 1), "0,33g");
+  assert.equal(format({ quantity: "un peu" }), "un peu");
+  const list = runInContext("shoppingList", context);
+  const items = list([{ servings: 3, ingredients: [
+    { ingredient: "Ail", quantity: 1, unit: "gousses" },
+    { ingredient: "Ail", quantity: 1, unit: "gousses" },
+  ] }], 1);
+  assert.equal(items[0].amount, "2/3 gousse");
 });

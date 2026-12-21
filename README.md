@@ -43,7 +43,7 @@ Ouvrez `index.html?recettes=1,3&parts=4` pour réunir la limonade de coco et le 
 
 ![Deux recettes pour quatre personnes et leur liste de courses commune](docs/screenshots/menu.png)
 
-Ajoutez jusqu’à trois recettes au comparatif, puis choisissez de 1 à 12 personnes. Les quantités numériques sont recalculées depuis la recette de base et arrondies à deux décimales. Les étapes, les temps de cuisson et les quantités non renseignées restent inchangés. Sélectionnez « Chaque recette originale » pour revenir aux valeurs initiales.
+Ajoutez jusqu’à trois recettes au comparatif, puis choisissez de 1 à 12 personnes. Les quantités sont recalculées depuis la recette de base. Les pièces et les cuillères affichent les fractions courantes exactes, par exemple 1/3 ou 1 1/2. Les mesures métriques et les autres quantités sont arrondies à deux décimales. Les étapes, les temps de cuisson et les quantités non renseignées restent inchangés. Sélectionnez « Chaque recette originale » pour revenir aux valeurs initiales.
 
 La liste de courses additionne les masses (g et kg) et les volumes (ml, cl et litres) avant arrondi. Elle distingue les pièces, les cuillères et les quantités non précisées. Quelques variantes du catalogue comme « Banane » et « Bananes » sont regroupées dans la liste et les filtres. Une ligne cochée reste cochée tant que sa quantité ne change pas. Les coches restent en mémoire uniquement pendant la visite.
 

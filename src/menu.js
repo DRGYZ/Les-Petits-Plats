@@ -15,13 +15,9 @@ function humanizeUnit(unit) {
     "cuillere a soupe": "c. à s.",
     "cuilleres a cafe": "c. à c.",
     "cuillere a cafe": "c. à c.",
-    sachets: "sachet(s)",
-    tranches: "tranche(s)",
-    tiges: "tige(s)",
-    verres: "verre(s)",
-    boites: "boîte(s)",
+    boites: "boîtes",
   };
-  return map[u] || unit;
+  return Object.hasOwn(map, u) ? map[u] : unit;
 }
 
 function fmtQty(q) {
@@ -30,22 +26,35 @@ function fmtQty(q) {
 
 const frenchQuantity = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 2 });
 
+const metricLabels = new Set(["g", "kg", "ml", "cl", "L"]);
+const countLabels = new Set(["sachets", "tranches", "tiges", "verres", "boîtes", "tasses",
+  "gousses", "pincées", "feuilles", "barquettes"]);
+
+// A third of a spoon is easier to measure than 0.33. Only substitute an
+// exact fraction, leaving approximate quantities and metric units decimal.
+function countAmount(value) {
+  const whole = Math.floor(value);
+  for (const denominator of [2, 3, 4, 6, 8]) {
+    const numerator = (value - whole) * denominator;
+    const rounded = Math.round(numerator);
+    if (rounded > 0 && rounded < denominator && Math.abs(rounded - numerator) < 1e-9) {
+      return (whole ? whole + " " : "") + rounded + "/" + denominator;
+    }
+  }
+  return frenchQuantity.format(value);
+}
+
 function formatIngredientAmount(item, servings = 0, portions = 0) {
   if (!item || typeof item === "string") return "";
-
-  const original = fmtQty(item.quantity);
-  const number = Number(original);
-  const qty = portions > 0 && servings > 0 && original && Number.isFinite(number)
-    ? frenchQuantity.format(number * portions / servings)
-    : original;
+  const original = fmtQty(item.quantity).trim();
   const unit = humanizeUnit(item.unit || item.unite);
-  if (!qty && !unit) return "";
-  if (!qty) return unit;
-  if (!unit) return qty;
-
-  return ["g", "kg", "ml", "cl", "L"].includes(unit)
-    ? `${qty}${unit}`
-    : `${qty} ${unit}`;
+  if (!original) return unit;
+  const number = Number(original);
+  if (!Number.isFinite(number)) return [original, unit].filter(Boolean).join(" ");
+  const value = portions > 0 && servings > 0 ? number * portions / servings : number;
+  if (metricLabels.has(unit)) return frenchQuantity.format(value) + unit;
+  const label = countLabels.has(unit) && value < 2 ? unit.slice(0, -1) : unit;
+  return [countAmount(value), label].filter(Boolean).join(" ");
 }
 
 // A shared comparison includes only catalogue IDs and portion count.
