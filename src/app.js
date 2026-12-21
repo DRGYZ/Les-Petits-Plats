@@ -1043,21 +1043,26 @@ function init() {
     }
   });
 
+  function submitQuery() {
+    const next = inputEl.value;
+    if (state.query === next) return;
+    const wasActive = state.query.trim().length >= 3;
+    state.query = next;
+    if (!wasActive && next.trim().length < 3) {
+      updateSearchStatus();
+      return;
+    }
+    applyAll(recipes);
+  }
+
   // Main search wiring
   if (inputEl) {
-    inputEl.addEventListener(
-      "input",
-      debounce(() => {
-        state.query = inputEl.value;
-        applyAll(recipes);
-      }, 200)
-    );
+    inputEl.addEventListener("input", debounce(submitQuery, 200));
 
     inputEl.addEventListener("keydown", (e) => {
       if (e.key === "Enter") {
         e.preventDefault();
-        state.query = inputEl.value;
-        applyAll(recipes);
+        submitQuery();
       }
     });
 
@@ -1080,10 +1085,9 @@ function init() {
     heroBtn.addEventListener("click", (e) => {
       e.preventDefault();
       if (inputEl) {
-        state.query = inputEl.value;
+        submitQuery();
         inputEl.focus();
       }
-      applyAll(recipes);
     });
   }
 
