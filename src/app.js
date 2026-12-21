@@ -617,7 +617,7 @@ function renderComparison() {
     <div class="compare-panel-header">
       <div>
         <span class="compare-pill">Comparatif (${count}/3)</span>
-        <h2 class="compare-heading">Temps, matériel et ingrédients côte à côte</h2>
+        <h2 class="compare-heading" id="menu-title">${compareRecipes.map(recipe => escapeHTML(recipe.name)).join(" · ")}</h2>
       </div>
       <button type="button" class="compare-close-btn" data-compare-action="close">
         Fermer ×
@@ -625,7 +625,7 @@ function renderComparison() {
     </div>
     <div class="portion-bar">
       <label>Portions par plat
-        <select id="portions" autocomplete="off">
+        <select id="portions" autocomplete="off" aria-describedby="menu-title">
           <option value="0">D’origine</option>
           ${Array.from({ length: 12 }, (_, i) =>
             `<option value="${i + 1}" ${state.portions === i + 1 ? "selected" : ""}>${i + 1} pers.</option>`
@@ -969,7 +969,7 @@ function init() {
     // ResizeObserver first runs after the initial scroll to a shared menu.
     if (bar) measureControls();
     const portions = document.getElementById("portions");
-    if (shared.notice) portions.setAttribute("aria-describedby", notice.id);
+    if (shared.notice) portions.setAttribute("aria-describedby", notice.id + " menu-title");
     portions.focus({ preventScroll: true });
     (shared.notice ? notice : comparePanelEl).scrollIntoView({ block: "start" });
   }

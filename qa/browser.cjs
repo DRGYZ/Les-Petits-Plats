@@ -82,6 +82,7 @@ async function check(page) {
   await page.getByRole('button', { name: 'Recharger la page' }).click()
   await page.locator('#portions').waitFor()
   assert.equal(await page.locator('#portions').inputValue(), '4')
+  assert.equal(await page.locator('#menu-title').textContent(), 'Poulet coco réunionnais · Limonade de Coco')
   assert.equal(page.url(), shared)
   await page.goto(shared + '&source=extra#cards')
   await page.locator('#portions').selectOption('6')
