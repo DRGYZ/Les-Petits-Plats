@@ -845,6 +845,7 @@ body {
 }
 
 .compare-panel {
+  overflow-wrap: anywhere;
   margin-bottom: 24px;
   padding: 20px;
   border-radius: var(--radius-lg);
@@ -1609,7 +1610,7 @@ body {
   color: var(--ink);
   font-size: .9rem;
 }
-.portion-bar label { font-weight: 700; }
+.portion-bar label { min-width: 0; max-width: 100%; font-weight: 700; }
 .menu-share { min-width: 0; }
 .menu-share summary { cursor: pointer; font-weight: 700; padding-block: .6rem; }
 .menu-share input { display: block; width: 100%; margin-top: .5rem; }
@@ -1680,6 +1681,19 @@ body {
   .shopping-sources strong { text-align: right; font-variant-numeric: tabular-nums; }
 }
 .shopping-items b { margin-left: auto; text-align: right; }
+
+@media screen and (max-width: 30rem) {
+  .portion-bar, .shopping { padding: .75rem .5rem; }
+  .portion-bar > label, .portion-bar select { width: 100%; }
+  .shopping-items label {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: .1rem .5rem;
+    padding-block: .4rem;
+  }
+  .shopping-items input { grid-row: span 2; }
+  .shopping-items b { grid-column: 2; margin-left: 0; text-align: left; }
+}
 
 .card-compare-btn:disabled {
   background: var(--bg-subtle);

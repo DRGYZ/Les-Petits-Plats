@@ -619,9 +619,9 @@ function renderComparison() {
       </button>
     </div>
     <div class="portion-bar">
-      <label>Quantités pour
+      <label>Portions par plat
         <select id="portions" autocomplete="off">
-          <option value="0">Chaque recette originale</option>
+          <option value="0">D’origine</option>
           ${Array.from({ length: 12 }, (_, i) =>
             `<option value="${i + 1}" ${state.portions === i + 1 ? "selected" : ""}>${i + 1} pers.</option>`
           ).join("")}
