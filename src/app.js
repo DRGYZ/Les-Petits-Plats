@@ -230,13 +230,18 @@ function createCard(r, index) {
   return el;
 }
 
-function syncComparisonLink() {
-  const url = new URL(location.href);
+function menuUrl(url) {
   if (state.compareIds.size) url.searchParams.set("recettes", [...state.compareIds].join(","));
   else url.searchParams.delete("recettes");
   if (state.compareIds.size && state.portions) url.searchParams.set("parts", state.portions);
   else url.searchParams.delete("parts");
-  if (url.href !== location.href) history.replaceState(history.state, "", url);
+  return url;
+}
+
+function syncComparisonLink() {
+  const url = menuUrl(new URL(location.href));
+  if (url.href === location.href || url.protocol === "file:") return;
+  history.replaceState(history.state, "", url);
 }
 
 // These interactions do not change search results. Keep image elements and focus intact.
@@ -547,7 +552,12 @@ function renderComparison() {
           ).join("")}
         </select>
       </label>
-      <span>Partagez le menu et les portions en copiant l’adresse.</span>
+      <details class="menu-share">
+        <summary>Partager le menu</summary>
+        <label>Lien à copier · recettes et portions uniquement
+          <input id="menu-link" type="text" readonly />
+        </label>
+      </details>
       <span role="status">${state.portions
         ? `Ingrédients ajustés pour ${state.portions} pers. (arrondis). Étapes et temps d’origine.`
         : "Choisissez le même nombre de parts pour toutes les recettes."}</span>
@@ -637,6 +647,19 @@ function renderComparison() {
         })
         .join("")}
     </div>`;
+  const link = document.getElementById("menu-link");
+  const clean = new URL(location.href);
+  clean.search = clean.hash = "";
+  const shared = menuUrl(clean);
+  // A file URL can contain the name of the local account and private folders.
+  link.value = shared.protocol === "file:" ? "index.html" + shared.search : shared.href;
+  function selectLink() {
+    requestAnimationFrame(() => {
+      if (document.activeElement === link) link.select();
+    });
+  }
+  link.addEventListener("focus", selectLink);
+  link.addEventListener("click", selectLink);
 }
 
 function buildRecoveryOptions() {

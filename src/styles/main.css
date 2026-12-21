@@ -1563,6 +1563,10 @@ body {
   font-size: .9rem;
 }
 .portion-bar label { font-weight: 700; }
+.menu-share { min-width: 0; }
+.menu-share summary { cursor: pointer; font-weight: 700; padding-block: .6rem; }
+.menu-share input { display: block; width: 100%; margin-top: .5rem; }
+.menu-share input,
 .portion-bar select {
   font: inherit;
   color: inherit;

@@ -18,6 +18,16 @@ async function check(page) {
   await page.locator('#portions').waitFor()
   assert.equal(await page.locator('#portions').inputValue(), '4')
   assert.equal(page.url(), shared)
+  await page.goto(shared + '&source=extra#cards')
+  await page.locator('#portions').selectOption('6')
+  await page.locator('.menu-share summary').click()
+  const menuLink = page.locator('#menu-link')
+  await menuLink.click()
+  assert.equal(await menuLink.inputValue(), origin + '/?recettes=3%2C1&parts=6')
+  await page.waitForFunction(() => {
+    const field = document.querySelector('#menu-link')
+    return field.selectionStart === 0 && field.selectionEnd === field.value.length
+  })
   await page.route('**/images/Recette01.jpg', route => route.abort(), { times: 1 })
   await page.goto(origin)
   await page.locator('.missing-photo').waitFor()
