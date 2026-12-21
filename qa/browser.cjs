@@ -67,6 +67,23 @@ async function check(page) {
   await page.locator('#duration').selectOption('15')
   await page.locator('#impl').selectOption('loops')
   assert.equal(await page.locator('.card').count(), 10)
+  await page.locator('[data-pantry-norm="lait de coco"]').click()
+  const matching = await page.locator('.card').count()
+  assert(matching > 0 && matching < 10)
+  await page.locator('#main-search').fill('private-query')
+  await page.locator('#main-search').press('Enter')
+  assert(!await page.evaluate(() => JSON.stringify(history.state).includes('private-query')))
+  await page.goto(origin + '/?visit=other')
+  assert.equal(await page.locator('.card').count(), 50)
+  await page.goBack()
+  await page.locator('[data-pantry-norm="lait de coco"][aria-pressed=true]').waitFor()
+  assert.equal(await page.locator('#impl').inputValue(), 'loops')
+  assert.equal(await page.locator('#duration').inputValue(), '15')
+  await page.locator('#main-search').fill('')
+  await page.locator('#main-search').press('Enter')
+  assert.equal(await page.locator('.card').count(), matching)
+  await page.locator('[data-pantry-norm="lait de coco"]').click()
+  assert.equal(await page.locator('.card').count(), 10)
   await page.locator('#main-search').fill('xyzzy citron')
   await page.locator('#main-search').press('Enter')
   await page.locator('.recovery-btn').filter({ hasText: 'citron' }).click()
@@ -185,6 +202,13 @@ async function check(page) {
   await page.emulateMedia({ media: 'screen' })
   assert(await page.locator('.shopping-items').isVisible())
   assert.equal(await page.locator('.preparation:visible').count(), 0)
+  await page.evaluate(() => {
+    history.replaceState = () => { throw new DOMException('Denied', 'SecurityError') }
+  })
+  await page.locator('#portions').selectOption('5')
+  assert.match(await page.locator('#menu-link').inputValue(), /parts=5$/)
+  await page.locator('#duration').selectOption('15')
+  assert.equal(await page.locator('.card').count(), 10)
 }
 
 async function checkTouch(page) {

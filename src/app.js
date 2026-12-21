@@ -238,10 +238,20 @@ function menuUrl(url) {
   return url;
 }
 
+// Some embedded pages restrict history changes, and rapid changes can hit a
+// browser limit. Filtering and the explicit sharing field work independently.
+function updateHistory(next, address = location.href) {
+  try {
+    history.replaceState(next, "", address);
+  } catch (error) {
+    if (error.name !== "SecurityError") throw error;
+  }
+}
+
 function syncComparisonLink() {
   const url = menuUrl(new URL(location.href));
   if (url.href === location.href || url.protocol === "file:") return;
-  history.replaceState(history.state, "", url);
+  updateHistory(history.state, url);
 }
 
 // These interactions do not change search results. Keep image elements and focus intact.
@@ -485,7 +495,7 @@ function shoppingMarkup(selection, items) {
     <div class="shopping-items">
       ${items.map(({ name, key, amount }) => `
         <label>
-          <input type="checkbox" data-shop="${escapeHTML(key)}" ${state.checkedItems.has(key) ? "checked" : ""}>
+          <input type="checkbox" autocomplete="off" data-shop="${escapeHTML(key)}" ${state.checkedItems.has(key) ? "checked" : ""}>
           <span>${escapeHTML(name)}</span>
           <b>${escapeHTML(amount || "à prévoir")}</b>
         </label>`).join("")}
@@ -545,7 +555,7 @@ function renderComparison() {
     </div>
     <div class="portion-bar">
       <label>Quantités pour
-        <select id="portions">
+        <select id="portions" autocomplete="off">
           <option value="0">Chaque recette originale</option>
           ${Array.from({ length: 12 }, (_, i) =>
             `<option value="${i + 1}" ${state.portions === i + 1 ? "selected" : ""}>${i + 1} pers.</option>`
@@ -787,8 +797,42 @@ function resetAllFilters(opts = {}) {
   setSearchQuery(opts.keepQuery || "");
 }
 
-function applyAll(recipesArr) {
+// Keep catalogue choices on this history entry, separate from a shared menu.
+// Free text and shopping checks never go into the URL or history state.
+function restoreFilters() {
+  const saved = history.state?.catalogue;
+  if (!saved) return;
+  SEARCH_IMPL = saved.loops === true ? searchLoops : searchFunctional;
+  if ([...durationEl.options].some(option => option.value === String(saved.minutes))) {
+    state.maxMinutes = Number(saved.minutes);
+  }
+  for (const type of facetTypes) {
+    const keys = saved[type];
+    if (Array.isArray(keys)) {
+      state.selected[type] = new Set(keys.filter(key => FACET_LABELS[type].has(key)));
+    }
+  }
+}
+
+function syncControls() {
   durationEl.value = String(state.maxMinutes);
+  implEl.value = SEARCH_IMPL === searchLoops ? "loops" : "functional";
+}
+
+function rememberFilters() {
+  if (!history.state?.catalogue && !state.maxMinutes && SEARCH_IMPL === searchFunctional &&
+      facetTypes.every(type => !state.selected[type].size)) return;
+  const catalogue = { loops: SEARCH_IMPL === searchLoops, minutes: state.maxMinutes };
+  for (const type of facetTypes) catalogue[type] = [...state.selected[type]];
+  // A text search also re-renders the cards. Leave history alone while typing.
+  if (JSON.stringify(history.state?.catalogue) !== JSON.stringify(catalogue)) {
+    updateHistory({ ...history.state, catalogue });
+  }
+}
+
+function applyAll(recipesArr) {
+  syncControls();
+  rememberFilters();
   const t0 = performance.now();
   const filtered = runFilterPipeline(recipesArr, state.query, state.selected, state.maxMinutes);
   const elapsed = performance.now() - t0;
@@ -832,6 +876,8 @@ function init() {
     FACET_LABELS[type] = new Map(allFacets[type]);
   }
 
+  restoreFilters();
+  window.addEventListener("pageshow", () => setTimeout(syncControls, 0));
   const shared = readComparison(new URLSearchParams(location.search), recipes);
   state.compareIds = shared.ids;
   state.portions = shared.portions;
