@@ -523,14 +523,14 @@ function shoppingMarkup(selection, items) {
       Voir les quantités par recette
     </label>` : ""}
     <div class="shopping-items">
-      ${items.map(({ name, key, amount, sources }) => `
-        <div class="shopping-row">
+      ${items.map(({ name, key, amount, sources, dish }) => `
+        <div class="shopping-row${dish ? " shopping-extra" : ""}">
           <label>
             <input type="checkbox" autocomplete="off" data-shop="${escapeHTML(key)}" ${state.checkedItems.has(key) ? "checked" : ""}>
-            <span>${escapeHTML(name)}</span>
-            <b>${escapeHTML(amount || "à prévoir")}</b>
+            <span>${escapeHTML(dish ? "À vérifier pour " + dish : name)}</span>
+            <b>${escapeHTML(dish ? name : amount || "à prévoir")}</b>
           </label>
-          ${selection.length > 1 ? `<ul class="shopping-sources" aria-label="${escapeHTML(name)} par recette">
+          ${sources && selection.length > 1 ? `<ul class="shopping-sources" aria-label="${escapeHTML(name)} par recette">
             ${sources.map(source => `<li>
                 <span>${escapeHTML(source.recipe)}</span>
                 ${sources.length > 1 ? `<strong>${escapeHTML(source.amount || "à prévoir")}</strong>` : ""}
@@ -538,7 +538,7 @@ function shoppingMarkup(selection, items) {
           </ul>` : ""}
         </div>`).join("")}
     </div>
-    <p class="shopping-complete">Tout est prêt pour ce menu.</p>
+    <p class="shopping-complete">Tout est coché pour ce menu.</p>
     <button type="button" class="card-expand-btn" data-shop-print>Imprimer la liste</button>
     <button type="button" class="card-expand-btn" data-shop-save ${remaining ? "" : "disabled"}>
       Télécharger le reste (.txt)

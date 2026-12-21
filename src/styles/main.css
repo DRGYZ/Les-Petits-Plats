@@ -1681,6 +1681,15 @@ body {
   .shopping-sources strong { text-align: right; font-variant-numeric: tabular-nums; }
 }
 .shopping-items b { margin-left: auto; text-align: right; }
+.shopping-items .shopping-extra label {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: .1rem .5rem;
+  padding-block: .4rem;
+}
+.shopping-extra input { grid-row: span 2; }
+.shopping-extra b { grid-column: 2; margin-left: 0; text-align: left; }
+.shopping-extra span { font-size: .9em; }
 
 @media screen and (max-width: 30rem) {
   .portion-bar, .shopping { padding: .75rem .5rem; }

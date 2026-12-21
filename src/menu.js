@@ -108,7 +108,7 @@ function shoppingList(selection, portions) {
       });
     }
   }
-  return Array.from(groups.values(), ({ name, unit, quantity, sources }) => {
+  const totals = Array.from(groups.values(), ({ name, unit, quantity, sources }) => {
     const largeUnit = unit === "g" ? "kg" : unit === "ml" ? "L" : null;
     const display = largeUnit && quantity >= 1000 && Number.isInteger(quantity / 10)
       ? { quantity: quantity / 1000, unit: largeUnit }
@@ -116,6 +116,18 @@ function shoppingList(selection, portions) {
     const amount = formatIngredientAmount(display, 1, 1);
     return { name, amount, sources, key: JSON.stringify([ingredientKey(name), unit, amount]) };
   }).sort((a, b) => a.name.localeCompare(b.name, "fr"));
+
+  // Steps sometimes mention items missing from the measured ingredients.
+  // Keep each reminder separate so it can never inflate a computed total.
+  for (const recipe of selection) {
+    if (!recipe.pantry) continue;
+    totals.push({
+      key: JSON.stringify(["pantry", recipe.id, portions]),
+      name: recipe.pantry,
+      dish: recipe.name,
+    });
+  }
+  return totals;
 }
 
 // The link and the printed sheets follow the order chosen by the cook.
@@ -130,6 +142,8 @@ function shoppingNote(selection, portions, checked) {
     "Liste de courses · " + (portions ? portions + " pers." : "quantités d’origine"),
     selection.map(recipe => recipe.name).join(" · "),
     "",
-    ...remaining.map(item => "☐ " + item.name + " — " + (item.amount || "à prévoir")),
+    ...remaining.map(item => item.dish
+      ? "☐ À vérifier pour " + item.dish + " · " + item.name
+      : "☐ " + item.name + " — " + (item.amount || "à prévoir")),
   ].join("\n");
 }

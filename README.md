@@ -45,7 +45,7 @@ http://127.0.0.1:5500/index.html
 
 ## Préparer un menu pour quatre
 
-Les fiches du comparatif présentent la préparation en étapes numérotées, aussi sur papier. Les textes des 50 recettes ont été relus et les fins coupées des tartelettes et de la salade de mâche complétées à partir des ingrédients indiqués. Les numéros, durées et quantités du jeu de données sont conservés. Les listes de courses reprennent les ingrédients déclarés. Vérifiez aussi les accompagnements et les assaisonnements mentionnés dans les étapes.
+Les fiches du comparatif présentent la préparation en étapes numérotées, aussi sur papier. Les textes des 50 recettes ont été relus et les fins coupées des tartelettes et de la salade de mâche complétées à partir des ingrédients indiqués. Les numéros, durées et quantités du jeu de données sont conservés. Les listes de courses additionnent les ingrédients déclarés. Pour 20 plats, une ligne « À vérifier » rappelle les produits mentionnés uniquement dans les étapes, comme le jaune d’œuf de la carbonara. Elle précise aussi les accompagnements facultatifs. Ces rappels sont cochables, imprimables et inclus dans le texte à télécharger sans modifier les quantités calculées. L’eau de cuisson est omise.
 
 Dans le placard, chaque ingrédient indique combien de recettes restent compatibles avec la recherche en cours. Utilisez les flèches gauche et droite pour parcourir les ingrédients, puis Espace pour modifier la sélection.
 

@@ -36,6 +36,7 @@ const recipes = [
   },
   {
     id: 2,
+    pantry: "Crème de coco (facultative)",
     wait: { minutes: 120, note: "Marinade au frais pendant au moins 2 h." },
     image: "Recette02.jpg",
     name: "Poisson Cru à la tahitienne",
@@ -76,6 +77,7 @@ const recipes = [
   },
   {
     id: 3,
+    pantry: "Sel, poivre et riz pour servir",
     image: "Recette03.jpg",
     name: "Poulet coco réunionnais",
     servings: 4,
@@ -116,6 +118,7 @@ const recipes = [
   },
   {
     id: 4,
+    pantry: "Cornichons ou olives (facultatifs)",
     image: "Recette04.jpg",
     name: "Salade de riz",
     servings: 4,
@@ -274,6 +277,7 @@ const recipes = [
   },
   {
     id: 8,
+    pantry: "Glace (facultative)",
     image: "Recette08.jpg",
     name: "Brownie",
     servings: 10,
@@ -350,6 +354,7 @@ const recipes = [
   },
   {
     id: 10,
+    pantry: "Beurre, sel et poivre",
     image: "Recette10.jpg",
     name: "Tartiflette",
     servings: 4,
@@ -460,6 +465,7 @@ const recipes = [
   },
   {
     id: 13,
+    pantry: "Sel et poivre",
     image: "Recette13.jpg",
     name: "Salade de mâche et pommes de terre",
     servings: 2,
@@ -497,6 +503,7 @@ const recipes = [
   },
   {
     id: 14,
+    pantry: "Sel",
     image: "Recette14.jpg",
     name: "Galette Bretonne Saucisse et Fromage à raclette",
     servings: 2,
@@ -712,6 +719,7 @@ const recipes = [
   },
   {
     id: 20,
+    pantry: "Jaune d’œuf",
     image: "Recette20.jpg",
     name: "Pâtes carbonara",
     servings: 5,
@@ -750,6 +758,7 @@ const recipes = [
   },
   {
     id: 21,
+    pantry: "Beurre",
     image: "Recette21.jpg",
     name: "Spaghettis à la bolognaise",
     servings: 4,
@@ -792,6 +801,7 @@ const recipes = [
   },
   {
     id: 22,
+    pantry: "Glace ou crème dessert pour servir",
     image: "Recette22.jpg",
     name: "Fondant au chocolat",
     servings: 4,
@@ -829,6 +839,7 @@ const recipes = [
   },
   {
     id: 23,
+    pantry: "Sel et poivre",
     image: "Recette23.jpg",
     name: "Quiche lorraine",
     servings: 4,
@@ -1088,6 +1099,7 @@ const recipes = [
   },
   {
     id: 30,
+    pantry: "Sel et poivre",
     image: "Recette30.jpg",
     name: "Purée de pois cassés",
     servings: 4,
@@ -1115,6 +1127,7 @@ const recipes = [
   },
   {
     id: 31,
+    pantry: "Beurre, sel, poivre, thym et laurier",
     image: "Recette31.jpg",
     name: "Jardinière de légumes",
     servings: 4,
@@ -1151,6 +1164,7 @@ const recipes = [
   },
   {
     id: 32,
+    pantry: "Beurre pour le pain",
     image: "Recette32.jpg",
     name: "Croque Monsieur à la dinde",
     servings: 4,
@@ -1194,6 +1208,7 @@ const recipes = [
   },
   {
     id: 33,
+    pantry: "Sel et poivre",
     image: "Recette33.jpg",
     name: "Sandwich au saumon fumé",
     servings: 4,
@@ -1231,6 +1246,7 @@ const recipes = [
   },
   {
     id: 34,
+    pantry: "Sel et poivre",
     image: "Recette34.jpg",
     name: "Purée de patate douce",
     servings: 4,
@@ -1302,6 +1318,7 @@ const recipes = [
   },
   {
     id: 36,
+    pantry: "Sel, poivre et noix de muscade",
     image: "Recette36.jpg",
     name: "Lasagne Courgettes et Chèvre",
     servings: 2,
@@ -1448,6 +1465,7 @@ const recipes = [
   },
   {
     id: 40,
+    pantry: "Glaçons et menthe pour servir",
     image: "Recette40.jpg",
     name: "Limonade",
     servings: 4,
@@ -1612,6 +1630,7 @@ const recipes = [
   },
   {
     id: 45,
+    pantry: "Essence de vanille (facultative)",
     image: "Recette45.jpg",
     name: "Crème pâtissière",
     servings: 8,
@@ -1644,6 +1663,7 @@ const recipes = [
   },
   {
     id: 46,
+    pantry: "Rhum et beurre pour le plat",
     image: "Recette46.jpg",
     name: "Far breton",
     servings: 6,

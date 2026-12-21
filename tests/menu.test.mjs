@@ -107,3 +107,18 @@ test("scaled totals keep the original units of each recipe and follow menu order
   assert.deepEqual(Array.from(milk.sources, item => item.amount), ["2L", "480ml", "80cl"]);
   assert.equal(milk.sources[0].recipe, "Shake Banane Kiwi");
 });
+
+test("pantry reminders follow dishes and checks without changing the portion totals", () => {
+  const list = runInContext("shoppingList", context);
+  const note = runInContext("shoppingNote", context);
+  const menu = [20, 46, 8].map(id => recipes.find(r => r.id === id));
+  const rows = list(menu, 8);
+  const extras = rows.filter(row => row.dish);
+  assert.deepEqual(Array.from(extras, row => row.name),
+    ["Jaune d’œuf", "Rhum et beurre pour le plat", "Glace (facultative)"]);
+  assert.deepEqual(rows.filter(row => !row.dish), list(menu.map(r => ({ ...r, pantry: null })), 8));
+  assert.notEqual(extras[0].key, list(menu, 2).find(row => row.dish).key);
+  const text = note(menu, 8, new Set([extras[1].key]));
+  assert.match(text, /À vérifier pour Pâtes carbonara · Jaune d’œuf/);
+  assert.doesNotMatch(text, /Rhum/);
+});
