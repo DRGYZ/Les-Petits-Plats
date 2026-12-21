@@ -57,6 +57,17 @@ const QUICK_INGREDIENTS = [
 ];
 
 // ---- State ----
+// The three conflicting times describe less than the required wait alone.
+// Avoid guessing a total when some preparation may overlap the wait.
+function durationLabel(recipe) {
+  if (recipe.wait) return `> ${recipe.wait.minutes / 60} h`;
+  return recipe.time ? `${recipe.time} min` : "Durée inconnue";
+}
+
+function planningNote(recipe) {
+  return recipe.wait ? `<p class="planning-note">${escapeHTML(recipe.wait.note)}</p>` : "";
+}
+
 const state = {
   selected: {
     ingredients: new Set(),
@@ -148,7 +159,7 @@ function createCard(r, index) {
   const isCompared = state.compareIds.has(r.id);
   const limitReached = !isCompared && state.compareIds.size >= 3;
   const isExpanded = state.expandedIds.has(r.id);
-  const timeText = r.time ? `${r.time} min` : "Durée inconnue";
+  const timeText = durationLabel(r);
   const servingsText = `${r.servings || 1} pers.`;
   const ustensilsText = Array.isArray(r.ustensils) && r.ustensils.length
     ? r.ustensils.join(", ")
@@ -191,6 +202,7 @@ function createCard(r, index) {
         <span class="card-servings">${escapeHTML(servingsText)}</span>
       </div>
 
+      ${planningNote(r)}
       <div class="match-badge" hidden></div>
 
       <div class="card-reading">
@@ -634,11 +646,12 @@ function renderComparison() {
                   <div>
                     <h3 class="compare-col-title">${escapeHTML(r.name)}</h3>
                     <div class="compare-specs">
-                      <span class="compare-time">${r.time ? `${r.time} min` : "Durée inconnue"}</span>
+                      <span class="compare-time">${durationLabel(r)}</span>
                       <span class="compare-servings">Pour ${state.portions || r.servings} pers.</span>
                     </div>
                   </div>
                 </div>
+                ${planningNote(r)}
                 <div class="compare-equip">
                   <div>
                     <span class="compare-equip-label">Appareil</span>

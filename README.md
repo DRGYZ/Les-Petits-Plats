@@ -108,7 +108,7 @@ Pour emporter la liste, ouvrez « Liste de courses » et choisissez « Imprimer 
 
 Un **debounce** est appliqué aux champs de recherche afin d’éviter des recalculs inutiles lors de la saisie utilisateur.
 
-Les deux moteurs acceptent une durée maximale inclusive de 15, 30, 45 ou 60 minutes. Les deux fiches sans durée connue restent visibles dans « Toute durée ». Les suggestions de recherche tiennent compte de la limite active.
+Les deux moteurs acceptent une durée maximale inclusive de 15, 30, 45 ou 60 minutes. Pour le poisson à la tahitienne, la charlotte aux poires et la mousse au citron, l’attente indiquée dans les étapes dépasse la durée de la fiche. Le catalogue garde les données d’origine, affiche un minimum avec le motif de l’attente et écarte ces plats des filtres jusqu’à une heure. Les deux fiches sans durée connue restent visibles dans « Toute durée ». Les suggestions de recherche tiennent compte de la limite active.
 
 ## Objectifs du projet
 

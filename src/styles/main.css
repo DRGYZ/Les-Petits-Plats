@@ -942,6 +942,13 @@ body {
   margin-top: 6px;
 }
 
+.planning-note {
+  font-size: .95rem;
+  font-weight: 600;
+  line-height: 1.4;
+  margin: .5rem 0;
+}
+
 .compare-time {
   font-family: var(--font-mono);
   font-size: 11px;

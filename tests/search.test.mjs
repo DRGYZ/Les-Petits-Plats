@@ -91,7 +91,7 @@ test("time caps include the boundary, exclude unknown durations and preserve bot
     const ids = limit => Array.from(runFilterPipeline(fixtures, "riz", selectFacets(), limit), row => row.id);
     assert.deepEqual(ids(15), [1002]);
     assert.deepEqual(ids(0), [1001, 1002, 1003]);
-    assert.equal(runFilterPipeline(recipes, "", selectFacets(), 15).length, 10);
+    assert.equal(runFilterPipeline(recipes, "", selectFacets(), 15).length, 9);
   }
 });
 
@@ -189,5 +189,16 @@ test("empty searches can fix one misspelled ingredient without widening filters"
     assert.equal(suggest(recipes, ["pouelt", "ccoo"], selectFacets(), 0), null);
     assert.equal(suggest(recipes, ["x".repeat(10000)], selectFacets(), 0), null);
     assert.equal(suggest([{ name: "Riz blanc et flanc" }], ["clanc"], selectFacets(), 0), null);
+  }
+});
+
+test("shortlists account for mandatory waiting even when the source time is shorter", () => {
+  for (const engine of [searchFunctional, searchLoops]) {
+    const ids = limit => Array.from(runFilterPipeline(recipes, "", selectFacets(), limit, engine), r => r.id);
+    for (const id of [2, 42, 47]) {
+      assert.ok(ids(0).includes(id));
+      assert.ok(!ids(60).includes(id));
+    }
+    assert.ok(ids(60).includes(8));
   }
 });

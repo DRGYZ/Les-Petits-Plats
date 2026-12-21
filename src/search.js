@@ -115,7 +115,7 @@ function runFilterPipeline(recipesArr, query, selectedObj, maxMinutes = 0, engin
   const trimmed = (query || "").trim();
   const base = trimmed.length >= 3 ? engine(recipesArr, trimmed) : recipesArr;
   return base.filter((r) =>
-    (!maxMinutes || (r.time > 0 && r.time <= maxMinutes)) && matchesTagSelection(r, selectedObj)
+    (!maxMinutes || (r.time > 0 && r.time <= maxMinutes && (!r.wait || r.wait.minutes < maxMinutes))) && matchesTagSelection(r, selectedObj)
   );
 }
 

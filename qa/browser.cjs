@@ -155,6 +155,7 @@ async function check(page) {
   await page.locator('#dd-ingredients button[data-v]').nth(ingredientCount - 1).waitFor()
   await page.locator('#dd-ingredients input').press('Escape')
   await page.locator('#duration').selectOption('15')
+  assert.equal(await page.locator('[data-compare-id="47"]').count(), 0)
   const reduced = Number(await page.locator('#count-ingredients').innerText())
   assert(reduced > 0 && reduced < ingredientCount)
   assert.equal(await page.locator('#dd-ingredients button[data-v]').count(), 0)
@@ -163,10 +164,10 @@ async function check(page) {
   assert.equal(await page.locator('#dd-ingredients button[data-v]').count(), reduced)
   await page.locator('#dd-ingredients input').press('Escape')
   await page.locator('#impl').selectOption('loops')
-  assert.equal(await page.locator('.card').count(), 10)
+  assert.equal(await page.locator('.card').count(), 9)
   await page.locator('[data-pantry-norm="lait de coco"]').click()
   const matching = await page.locator('.card').count()
-  assert(matching > 0 && matching < 10)
+  assert(matching > 0 && matching < 9)
   await page.locator('#main-search').fill('private-query')
   await page.locator('#main-search').press('Enter')
   assert(!await page.evaluate(() => JSON.stringify(history.state).includes('private-query')))
@@ -180,7 +181,7 @@ async function check(page) {
   await page.locator('#main-search').press('Enter')
   assert.equal(await page.locator('.card').count(), matching)
   await page.locator('[data-pantry-norm="lait de coco"]').click()
-  assert.equal(await page.locator('.card').count(), 10)
+  assert.equal(await page.locator('.card').count(), 9)
   await page.locator('#search-perf').click()
   await page.getByText('Même recette pour les deux moteurs.').waitFor()
   assert.match(await page.locator('#lab-query').innerText(), /Exemple.*coco/)
@@ -355,7 +356,7 @@ async function check(page) {
   await page.locator('[data-compare-remove="19"]').press('Enter')
   await page.locator('[data-compare-remove="15"]:focus').waitFor()
   await page.locator('#duration').selectOption('15')
-  assert.equal(await page.locator('.card').count(), 10)
+  assert.equal(await page.locator('.card').count(), 9)
 }
 
 async function checkTouch(page) {

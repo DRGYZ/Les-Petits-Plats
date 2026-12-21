@@ -36,6 +36,7 @@ const recipes = [
   },
   {
     id: 2,
+    wait: { minutes: 120, note: "Marinade au frais pendant au moins 2 h." },
     image: "Recette02.jpg",
     name: "Poisson Cru à la tahitienne",
     servings: 2,
@@ -1506,6 +1507,7 @@ const recipes = [
   },
   {
     id: 42,
+    wait: { minutes: 120, note: "Préparer la mousse au moins 2 h à l’avance." },
     image: "Recette42.jpg",
     name: "Charlotte aux poires",
     servings: 3,
@@ -1684,6 +1686,7 @@ const recipes = [
   },
   {
     id: 47,
+    wait: { minutes: 60, note: "Prévoir 1 h au congélateur après la préparation." },
     image: "Recette47.jpg",
     name: "Mousse au citron",
     servings: 6,
