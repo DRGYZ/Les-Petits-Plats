@@ -671,7 +671,7 @@ function renderComparison() {
                   <img
                     class="compare-thumb"
                     src="public/assets/images/${escapeHTML(r.image)}"
-                    alt="${escapeHTML(r.name)}"
+                    alt=""
                     width="128"
                     height="112"
                   />
@@ -1256,6 +1256,9 @@ function init() {
   });
 
   if (comparePanelEl) {
+    comparePanelEl.addEventListener("error", event => {
+      if (event.target.matches(".compare-thumb")) event.target.remove();
+    }, true);
     comparePanelEl.addEventListener("keydown", event => {
       if (event.key === "Escape" && event.target.tagName !== "SELECT") {
         event.preventDefault();
