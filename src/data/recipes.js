@@ -1436,7 +1436,8 @@ const recipes = [
     id: 39,
     image: "Recette39.jpg",
     name: "Crumble aux pommes",
-    servings: 40,
+    servings: 4,
+    servingNote: "Base estimée à 4 personnes pour 2 pommes. La fiche initiale indiquait 40 personnes.",
     ingredients: [
       {
         ingredient: "Pomme",

@@ -260,6 +260,18 @@ body:has(#kitchen[open]) { overflow: hidden; }
 }
 #step-done { width: 22px; height: 22px; flex-shrink: 0; accent-color: var(--basil); }
 #kitchen summary { padding-block: 12px; border-top: 1px solid var(--border-strong); font-weight: 700; cursor: pointer; }
+#solo-portion-label { flex-wrap: wrap; justify-content: space-between; }
+#solo-portions {
+  font: inherit;
+  font-size: max(1rem, 16px);
+  max-width: 100%;
+  min-height: 44px;
+  padding-inline: 8px;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  color: var(--ink);
+  background: white;
+}
 #kitchen .compare-ings { font-size: 1rem; }
 #engine-lab .lab-kicker { color: var(--basil); font: 700 .8rem var(--font-mono); }
 #engine-lab dl { background: var(--bg-workbench); color: white; border-radius: 12px; padding: 6px 16px; }

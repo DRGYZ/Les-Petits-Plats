@@ -5,6 +5,17 @@ import { context } from "./load-app.mjs";
 
 const recipes = runInContext("recipes", context);
 
+test("the crumble shows its estimated yield and scales consistently in the kitchen and shopping list", () => {
+  runInContext("Object.assign(state, emptyMenu())", context);
+  const crumble = recipes.find(recipe => recipe.id === 39);
+  const cook = runInContext("cookingRecipe", context);
+  const shopping = runInContext("shoppingList", context);
+  assert.equal(cook(39).portions, 4);
+  assert.match(cook(39).amounts, /estimée à 4 personnes.*40 personnes/);
+  assert.match(cook(39, 2).amounts, /50\u00a0g/);
+  assert.equal(shopping([crumble], 2).find(item => item.name === "Farine").amount, "50\u00a0g");
+});
+
 test("comparison scales from original quantities and preserves missing units", () => {
   const format = runInContext("formatIngredientAmount", context);
   const item = Object.freeze({ quantity: "0.5", unit: "g" });

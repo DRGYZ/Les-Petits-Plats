@@ -64,7 +64,8 @@ function durationLabel(recipe) {
 }
 
 function planningNote(recipe) {
-  return recipe.wait ? `<p class="planning-note">${escapeHTML(recipe.wait.note)}</p>` : "";
+  return [recipe.wait?.note, recipe.servingNote].filter(Boolean)
+    .map(note => `<p class="planning-note">${escapeHTML(note)}</p>`).join("");
 }
 
 // ---- State ----
@@ -628,7 +629,7 @@ function ingredientList(r, portions) {
 function preparationNotes(r, portions) {
   return `${r.pantry ? `<p><strong>À vérifier</strong> · ${escapeHTML(r.pantry)}</p>` : ""}
   ${portions && portions !== r.servings
-    ? `<p>Utilisez les quantités de la liste pour ${portions} pers. Les étapes d’origine sont prévues pour ${r.servings} pers.</p>`
+    ? `<p>Utilisez les quantités de la liste pour ${portions} pers. Les quantités de base correspondent à ${r.servings} pers.</p>`
     : ""}`;
 }
 
@@ -650,12 +651,19 @@ function markStep(id, index, checked) {
   return completed;
 }
 
-function cookingRecipe(id) {
+function portionOptions(selected) {
+  return Array.from({ length: Math.max(12, selected) }, (_, i) =>
+    `<option value="${i + 1}" ${selected === i + 1 ? "selected" : ""}>${i + 1} pers.</option>`
+  ).join("");
+}
+
+function cookingRecipe(id, soloPortions) {
   const recipe = recipes.find(item => item.id === id);
   const inMenu = state.compareIds.has(id);
-  const portions = (inMenu && state.portions) || recipe.servings;
+  const portions = (inMenu ? state.portions : soloPortions) || recipe.servings;
   return {
     id,
+    inMenu,
     name: recipe.name,
     portions,
     steps: recipeSteps(recipe),
@@ -712,9 +720,7 @@ function renderComparison() {
       <label>Portions par plat
         <select id="portions" autocomplete="off" aria-describedby="menu-title">
           <option value="0">D’origine</option>
-          ${Array.from({ length: 12 }, (_, i) =>
-            `<option value="${i + 1}" ${state.portions === i + 1 ? "selected" : ""}>${i + 1} pers.</option>`
-          ).join("")}
+          ${portionOptions(state.portions)}
         </select>
       </label>
       <details class="menu-share" ${sharing ? "open" : ""}>

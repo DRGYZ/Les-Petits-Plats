@@ -5,8 +5,21 @@
   const previous = dialog.querySelector("#previous-step");
   const next = dialog.querySelector("#next-step");
   const done = dialog.querySelector("#step-done");
+  const portions = dialog.querySelector("#solo-portions");
+  const servingsByDish = new Map();
   let dish;
   let index = 0;
+
+  function showAmounts(id) {
+    dish = cookingRecipe(id, servingsByDish.get(id));
+    dialog.querySelector("summary").textContent = `Ingrédients · Pour ${dish.portions} pers.`;
+    dialog.querySelector("#dish-amounts").innerHTML = dish.amounts;
+  }
+
+  portions.addEventListener("change", () => {
+    servingsByDish.set(dish.id, Number(portions.value));
+    showAmounts(dish.id);
+  });
 
   function showStep(position) {
     if (position < 0 || position >= dish.steps.length) return;
@@ -32,6 +45,7 @@
   previous.addEventListener("click", () => showStep(index - 1));
   next.addEventListener("click", () => showStep(index + 1));
   dialog.addEventListener("keydown", event => {
+    if (event.target === portions) return;
     if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
     if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
       event.preventDefault();
@@ -50,11 +64,11 @@
   document.addEventListener("click", event => {
     const opener = event.target.closest("[data-cook], [data-cook-card]");
     if (!opener) return;
-    dish = cookingRecipe(Number(opener.dataset.cook || opener.dataset.cookCard));
+    showAmounts(Number(opener.dataset.cook || opener.dataset.cookCard));
     dialog.querySelector("#dish-name").textContent = dish.name;
-    dialog.querySelector("summary").textContent = `Ingrédients · Pour ${dish.portions} pers.`;
     dialog.querySelector("details").open = false;
-    dialog.querySelector("#dish-amounts").innerHTML = dish.amounts;
+    portions.parentElement.hidden = dish.inMenu;
+    if (!dish.inMenu) portions.innerHTML = portionOptions(dish.portions);
     showStep(Math.max(0, dish.steps.findIndex((_, i) => !dish.completed.has(i))));
     opener.focus({ preventScroll: true });
     dialog.showModal();

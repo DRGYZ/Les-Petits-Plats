@@ -37,11 +37,11 @@ Sélectionnez Poulet, Lait de coco, Tomate et Chocolat dans les raccourcis. Aucu
 
 Sélectionnez le nom d’un plat en haut du menu pour rejoindre sa fiche, même si la liste de courses est ouverte. « Retour au menu » après la dernière étape ramène au même nom, sans perdre les étapes cochées.
 
-Ouvrez « Mode cuisine » directement sur une carte ou dans la préparation du menu pour lire une étape à la fois. Hors menu, la recette conserve ses portions d’origine, même si trois autres plats sont déjà sélectionnés. Ajouter ce plat au menu y transfère les étapes cochées. Les flèches gauche et droite permettent de relire la recette sans modifier les coches. « Étape terminée » met aussi à jour la fiche. Rouvrez ce mode pour reprendre à la première étape non cochée. Les quantités pour le nombre de personnes choisi sont sous « Ingrédients ».
+Ouvrez « Mode cuisine » directement sur une carte ou dans la préparation du menu pour lire une étape à la fois. Hors menu, ouvrez « Ingrédients » et choisissez de 1 à 12 personnes. Ce réglage reste propre à la recette pour cette visite, même si trois autres plats sont déjà sélectionnés. Ajouter ce plat au menu y transfère les étapes cochées et applique les portions du menu. Les flèches gauche et droite permettent de relire la recette sans modifier les coches. « Étape terminée » met aussi à jour la fiche. Rouvrez ce mode pour reprendre à la première étape non cochée. Les quantités pour le nombre de personnes choisi sont sous « Ingrédients ».
 
 ![Mode cuisine du poulet coco pour huit](screenshots/cuisine.png)
 
-Les fiches du comparatif présentent la préparation en étapes numérotées, aussi sur papier. Les textes des 50 recettes ont été relus et les fins coupées des tartelettes et de la salade de mâche complétées à partir des ingrédients indiqués. Les numéros, durées et quantités du jeu de données sont conservés. Les listes de courses additionnent les ingrédients déclarés. Pour 20 plats, une ligne « À vérifier » rappelle les produits mentionnés uniquement dans les étapes, comme le jaune d’œuf de la carbonara. Elle précise aussi les accompagnements facultatifs. Ces rappels sont cochables, imprimables et inclus dans le texte à télécharger sans modifier les quantités calculées. L’eau de cuisson est omise.
+Les fiches du comparatif présentent la préparation en étapes numérotées, aussi sur papier. Les textes des 50 recettes ont été relus et les fins coupées des tartelettes et de la salade de mâche complétées à partir des ingrédients indiqués. Les numéros, durées et quantités des ingrédients sont conservés. Pour le crumble aux pommes (nº 39), la fiche indiquait 40 personnes pour 2 pommes et 100 g de farine. La démo signale une estimation de 4 personnes comme base de calcul. Les listes de courses additionnent les ingrédients déclarés. Pour 20 plats, une ligne « À vérifier » rappelle les produits mentionnés uniquement dans les étapes, comme le jaune d’œuf de la carbonara. Elle précise aussi les accompagnements facultatifs. Ces rappels sont cochables, imprimables et inclus dans le texte à télécharger sans modifier les quantités calculées. L’eau de cuisson est omise.
 
 Dans le placard, chaque ingrédient indique combien de recettes restent compatibles avec la recherche en cours. Utilisez les flèches gauche et droite pour parcourir les ingrédients, puis Espace pour modifier la sélection.
 
@@ -49,7 +49,7 @@ Dans « Lire la recette » du comparatif, cochez les étapes terminées. Chaque 
 
 Ouvrez `index.html?recettes=1,3&parts=4` pour réunir la limonade de coco et le poulet coco réunionnais. Dépliez la liste de courses. Les deux recettes demandent au total 2 L de lait de coco. Cochez ce que vous avez déjà dans le placard.
 
-Ajoutez jusqu’à trois recettes au comparatif, puis choisissez de 1 à 12 personnes. Les quantités sont recalculées depuis la recette de base. Les consignes précisent les proportions quand un ingrédient est utilisé en plusieurs fois, comme le beurre des galettes. La limonade compte le jus en citrons pressés, d’après sa préparation, et le smoothie à la fraise en cuillères. Les pièces et les cuillères affichent les fractions courantes exactes, par exemple 1/3 ou 1 1/2. Les mesures métriques et les autres quantités sont arrondies à deux décimales. Les étapes, les temps de cuisson et les quantités non renseignées restent inchangés. Sélectionnez « Chaque recette originale » pour revenir aux valeurs initiales.
+Ajoutez jusqu’à trois recettes au comparatif, puis choisissez de 1 à 12 personnes. Les quantités sont recalculées depuis la recette de base. Les consignes précisent les proportions quand un ingrédient est utilisé en plusieurs fois, comme le beurre des galettes. La limonade compte le jus en citrons pressés, d’après sa préparation, et le smoothie à la fraise en cuillères. Les pièces et les cuillères affichent les fractions courantes exactes, par exemple 1/3 ou 1 1/2. Les mesures métriques et les autres quantités sont arrondies à deux décimales. Les étapes, les temps de cuisson et les quantités non renseignées restent inchangés. Sélectionnez « D’origine » pour revenir aux valeurs initiales.
 
 La liste de courses additionne les masses (g et kg) et les volumes (ml, cl et litres) avant arrondi. Elle distingue les pièces, les cuillères et les quantités non précisées. Quelques variantes du catalogue comme « Banane » et « Bananes » sont regroupées dans la liste et les filtres. Une ligne cochée reste cochée tant que sa quantité ne change pas. Les coches restent en mémoire uniquement pendant la visite.
 
@@ -187,16 +187,6 @@ Les scripts du dossier `src/` partagent le même jeu de données dans `data/reci
 
 ## Note sur les images
 
-Dans certaines archives partagées, le dossier des images peut être retiré afin d’alléger le poids du projet.
-
-Dans ce cas :
-
-- l'application se lance correctement
-- les fonctionnalités JavaScript restent testables
-- les visuels des cartes et de la section hero ne s'affichent pas tant que les images ne sont pas replacées dans :
-
-```
-public/assets/images
-```
+Les cartes proposent les aperçus WebP de 480 pixels dans `public/assets/previews` et les originaux JPEG de 800 pixels dans `public/assets/images`. Si un aperçu manque, le navigateur essaie l’original. Si aucune photo ne charge, la recette reste consultable. La [procédure de régénération](../qa/README.md) est facultative.
 
 La police de titre Fraunces est servie localement au format WOFF2 (@fontsource-variable/fraunces@5.3.2, [licence SIL OFL](../public/assets/fonts/fraunces-OFL.txt)).
