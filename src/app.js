@@ -439,13 +439,19 @@ function renderFacetList(type, entries) {
   document.getElementById("count-" + type).textContent = String(available.length);
 
   // The counts are always visible. Only build option buttons for an open list.
+  let renderedQuery;
   function showOptions() {
     if (!root.open) {
       // A reopened list must not briefly offer choices from an older search.
+      renderedQuery = undefined;
       list.replaceChildren();
       return;
     }
     const q = type === "ingredients" ? ingredientKey(input.value) : normalize(input.value);
+    // A delayed toggle can follow input in the same frame. Keep the
+    // focused button when this list already shows the current query.
+    if (renderedQuery === q) return;
+    renderedQuery = q;
     const terms = tokenize(q);
     const shown = available.filter(([norm]) => {
       if (type !== "ingredients") return norm.includes(q);
@@ -1029,8 +1035,11 @@ function init() {
 
     const ddInput = dropdown.querySelector(".dd-search");
     const ddClear = dropdown.querySelector(".dd-clear");
+    dropdown.addEventListener("focusout", (event) => {
+      if (event.relatedTarget && !dropdown.contains(event.relatedTarget)) dropdown.open = false;
+    });
     dropdown.addEventListener("keydown", (event) => {
-      if (!dropdown.open || event.altKey || event.ctrlKey || event.metaKey) return;
+      if (!dropdown.open || event.isComposing || event.shiftKey || event.altKey || event.ctrlKey || event.metaKey) return;
       if (event.key === "Escape") {
         event.preventDefault();
         dropdown.open = false;
@@ -1068,7 +1077,7 @@ function init() {
   });
 
   document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape") {
+    if (!e.isComposing && e.key === "Escape") {
       dropdowns.forEach((d) => d.removeAttribute("open"));
     }
   });
@@ -1137,7 +1146,7 @@ function init() {
       target.scrollIntoView({ block: "nearest", inline: "nearest" });
     });
     quickPantryEl.addEventListener("keydown", (event) => {
-      if (event.altKey || event.ctrlKey || event.metaKey) return;
+      if (event.isComposing || event.shiftKey || event.altKey || event.ctrlKey || event.metaKey) return;
       const { target, key } = event;
       let next;
       if (key === "Home") next = quickPantryEl.firstElementChild;

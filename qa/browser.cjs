@@ -214,9 +214,12 @@ async function check(page) {
     return document.querySelectorAll('.card').length
   }), 3)
   await page.locator('#dd-ingredients button[data-v]').first().waitFor()
+  await page.locator('#dd-ingredients input').press('Shift+ArrowDown')
+  assert(await page.locator('#dd-ingredients input:focus').count())
   await page.locator('#dd-ingredients input').press('ArrowDown')
   await page.locator('#dd-ingredients button[data-v]:focus').waitFor()
-  await page.keyboard.press('Escape')
+  await page.keyboard.press('Tab')
+  assert.equal(await page.locator('#dd-ingredients[open]').count(), 0)
   await page.locator('.logo').click()
   const ingredientCount = Number(await page.locator('#count-ingredients').innerText())
   await page.locator('#dd-ingredients summary').click()
