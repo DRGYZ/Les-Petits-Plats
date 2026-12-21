@@ -677,6 +677,28 @@ function cookingRecipe(id, soloPortions) {
   };
 }
 
+// A portion change should not replace the active native select or cause
+// the browser to reload the photos, recipe steps and sharing controls.
+function renderAmounts(selection, items) {
+  comparePanelEl.querySelector(".portion-bar [role=status]").textContent = state.portions
+        ? `Ingrédients ajustés pour ${state.portions} pers. (arrondis). Étapes et temps d’origine.`
+        : "Choisissez le même nombre de parts pour toutes les recettes.";
+  comparePanelEl.querySelector(".shopping").outerHTML = shoppingMarkup(selection, items);
+  selection.forEach(recipe => {
+    const column = document.getElementById("dish-" + recipe.id).closest(".compare-col");
+    column.querySelector(".compare-servings").textContent = `Pour ${state.portions || recipe.servings} pers.`;
+    column.querySelector(".compare-ings").outerHTML = ingredientList(recipe, state.portions);
+    column.querySelector(".portion-notes").innerHTML = preparationNotes(recipe, state.portions);
+  });
+  highlightMenu();
+  const link = document.getElementById("menu-link");
+  const clean = new URL(location.href);
+  clean.search = clean.hash = "";
+  const shared = menuUrl(clean);
+  // A file URL can contain the name of the local account and private folders.
+  link.value = shared.protocol === "file:" ? "index.html" + shared.search : shared.href;
+}
+
 function renderComparison() {
   rememberMenuView();
   const compareRecipes = selectedRecipes(recipes, state.compareIds);
@@ -734,12 +756,10 @@ function renderComparison() {
           <input id="menu-link" type="text" readonly />
         </label>
       </details>
-      <span role="status">${state.portions
-        ? `Ingrédients ajustés pour ${state.portions} pers. (arrondis). Étapes et temps d’origine.`
-        : "Choisissez le même nombre de parts pour toutes les recettes."}</span>
+      <span role="status"></span>
       <button type="button" class="card-expand-btn" data-menu-print>Imprimer les fiches recettes</button>
     </div>
-    ${shoppingMarkup(compareRecipes, items)}
+    <details class="shopping"></details>
     <div class="compare-grid">
       ${compareRecipes
         .map((r) => {
@@ -763,7 +783,7 @@ function renderComparison() {
                     <h3 tabindex="-1" id="dish-${r.id}" class="compare-col-title">${escapeHTML(r.name)}</h3>
                     <div class="compare-specs">
                       <span class="compare-time">${durationLabel(r)}</span>
-                      <span class="compare-servings">Pour ${state.portions || r.servings} pers.</span>
+                      <span class="compare-servings"></span>
                     </div>
                   </div>
                 </div>
@@ -782,7 +802,7 @@ function renderComparison() {
                     )}</span>
                   </div>
                 </div>
-                ${ingredientList(r, state.portions)}
+                <ul class="compare-ings"></ul>
               </div>
               <div class="compare-col-foot">
                 <button
@@ -807,7 +827,7 @@ function renderComparison() {
               <div class="preparation" id="preparation-${r.id}" ${isExp ? "" : "hidden"}>
                 <h4>Préparation</h4>
                 <button type="button" class="card-expand-btn" data-cook="${r.id}" aria-haspopup="dialog">Mode cuisine</button>
-                ${preparationNotes(r, state.portions)}
+                <div class="portion-notes"></div>
                 <span class="step-count" role="status">${stepCount(completed.size, steps.length)}</span>
                 <ol class="card-description is-expanded">
                   ${steps.map((step, index) => `<li>
@@ -823,13 +843,8 @@ function renderComparison() {
         })
         .join("")}
     </div>`;
-  highlightMenu();
+  renderAmounts(compareRecipes, items);
   const link = document.getElementById("menu-link");
-  const clean = new URL(location.href);
-  clean.search = clean.hash = "";
-  const shared = menuUrl(clean);
-  // A file URL can contain the name of the local account and private folders.
-  link.value = shared.protocol === "file:" ? "index.html" + shared.search : shared.href;
   function selectLink() {
     requestAnimationFrame(() => {
       if (document.activeElement === link) link.select();
@@ -1379,8 +1394,8 @@ function init() {
       state.clearedItems = null;
       state.portions = Number(event.target.value);
       syncComparisonLink();
-      renderComparison();
-      document.getElementById("portions").focus({ preventScroll: true });
+      const selection = selectedRecipes(recipes, state.compareIds);
+      renderAmounts(selection, menuItems(state, selection));
     });
     comparePanelEl.addEventListener("click", (e) => {
       if (e.target.closest("[data-menu-print]")) {

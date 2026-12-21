@@ -158,7 +158,16 @@ async function check(page) {
   assert(await steps.first().isChecked())
   assert(await expand.evaluate(el => document.getElementById(el.getAttribute('aria-controls')).getBoundingClientRect().top >= el.getBoundingClientRect().bottom))
   assert(await retainedMenu.evaluate(field => field.isConnected && field.closest('details').open))
-  await page.locator('#portions').selectOption('8')
+  const portionControl = page.locator('#portions')
+  const retainedPortions = await portionControl.elementHandle()
+  const retainedStep = await steps.first().elementHandle()
+  const retainedThumb = await page.locator('.compare-thumb').first().elementHandle()
+  await portionControl.focus()
+  await portionControl.selectOption('8')
+  assert(await retainedPortions.evaluate(node => node === document.activeElement))
+  for (const handle of [retainedStep, retainedThumb, retainedMenu]) {
+    assert(await handle.evaluate(node => node.isConnected))
+  }
   assert(await menuLink.isVisible())
   assert(await steps.first().isChecked())
   assert(!await steps.nth(1).isChecked())
