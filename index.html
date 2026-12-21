@@ -38,9 +38,8 @@
               <span
                 id="search-perf"
                 class="perf-badge"
-                aria-live="polite"
                 title="Calcul de la recherche et des filtres, hors rendu"
-              >Filtrage · …</span>
+              ><span>Filtrage · </span><span id="elapsed">…</span></span>
             </div>
 
             <nav class="branch-links" aria-label="Branches des moteurs de recherche">
@@ -75,7 +74,7 @@
           </div>
 
           <div class="hero-search-col">
-            <form class="hero-search" role="search" onsubmit="return false;">
+            <form class="hero-search" role="search">
               <label for="main-search" class="sr-only">Rechercher des recettes</label>
               <div class="search-wrapper">
                 <input
@@ -83,7 +82,7 @@
                   class="hero-input"
                   type="search"
                   autocomplete="off"
-                  placeholder="Rechercher un plat, un ingrédient (ex : poulet coco)…"
+                  placeholder="Plat ou ingrédient…"
                 />
                 <button
                   class="hero-clear"
@@ -92,7 +91,7 @@
                 >
                   ×
                 </button>
-                <button class="hero-btn" type="button" aria-label="Rechercher">
+                <button class="hero-btn" type="submit" aria-label="Rechercher">
                   <svg
                     xmlns="http://www.w3.org/2000/svg"
                     viewBox="0 0 24 24"

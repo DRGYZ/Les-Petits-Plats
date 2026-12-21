@@ -31,7 +31,7 @@ const emptyEl = document.getElementById("empty");
 const countEl = document.getElementById("results-count");
 const inputEl = document.getElementById("main-search");
 const implEl = document.getElementById("impl");
-const perfEl = document.getElementById("search-perf");
+const perfEl = document.getElementById("elapsed");
 const statusEl = document.getElementById("search-status");
 const quickPantryEl = document.getElementById("quick-pantry");
 const activeTagsRowEl = document.getElementById("active-tags-row");
@@ -43,7 +43,6 @@ const compareDockLabelEl = document.getElementById("compare-dock-label");
 const compareDockOpenBtn = document.getElementById("compare-dock-open");
 const compareDockClearBtn = document.getElementById("compare-dock-clear");
 const logoEl = document.querySelector(".logo");
-const heroBtn = document.querySelector(".hero-btn");
 const heroClear = document.querySelector(".hero-clear");
 
 const QUICK_INGREDIENTS = [
@@ -189,7 +188,6 @@ function createCard(r, index, tokens) {
         height="533"
         loading="${loadingAttr}"
         decoding="async"
-        onerror="this.style.display='none'"
       />
       <div class="card-media-badges">
         ${timeText ? `<span class="time-badge">${escapeHTML(timeText)}</span>` : ""}
@@ -248,6 +246,12 @@ function createCard(r, index, tokens) {
         <span class="card-id">#${pad2(r.id)}</span>
       </div>
     </div>`;
+  el.querySelector(".card-media img").addEventListener("error", event => {
+    const fallback = document.createElement("span");
+    fallback.className = "missing-photo";
+    fallback.textContent = "Photo indisponible";
+    event.target.replaceWith(fallback);
+  }, { once: true });
   return el;
 }
 
@@ -800,7 +804,7 @@ function applyAll(recipesArr) {
   const filtered = runFilterPipeline(recipesArr, state.query, state.selected, state.maxMinutes);
   const elapsed = performance.now() - t0;
 
-  if (perfEl) perfEl.textContent = `Filtrage · ${elapsed.toFixed(2)} ms`;
+  if (perfEl) perfEl.textContent = `${elapsed.toFixed(2)} ms`;
   updateSearchStatus();
   renderQuickPantry();
   renderComparison();
@@ -943,11 +947,10 @@ function init() {
   if (inputEl) {
     inputEl.addEventListener("input", debounce(submitQuery, 200));
 
-    inputEl.addEventListener("keydown", (e) => {
-      if (e.key === "Enter") {
-        e.preventDefault();
-        submitQuery();
-      }
+    inputEl.form.addEventListener("submit", event => {
+      event.preventDefault();
+      submitQuery();
+      inputEl.focus();
     });
 
     const toggleClear = () => {
@@ -962,16 +965,6 @@ function init() {
     heroClear.addEventListener("click", () => {
       setSearchQuery("");
       inputEl.focus();
-    });
-  }
-
-  if (heroBtn) {
-    heroBtn.addEventListener("click", (e) => {
-      e.preventDefault();
-      if (inputEl) {
-        submitQuery();
-        inputEl.focus();
-      }
     });
   }
 

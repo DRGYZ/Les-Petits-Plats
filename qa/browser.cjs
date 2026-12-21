@@ -8,7 +8,9 @@ const origin = 'http://localhost'
 const root = path.resolve(__dirname, '..')
 
 async function check(page) {
+  await page.route('**/images/Recette01.jpg', route => route.abort(), { times: 1 })
   await page.goto(origin)
+  await page.locator('.missing-photo').waitFor()
   const skip = page.locator('.skip-link')
   await skip.waitFor({ state: 'attached' })
   // WebKit on Windows omits anchors from the default Tab sequence.

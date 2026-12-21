@@ -247,3 +247,5 @@ Les deux moteurs acceptent une durée maximale inclusive de 15, 30, 45 ou 60 min
 Ajoutez jusqu’à trois recettes au comparatif et ajustez les portions. Copiez l’adresse de la page pour rouvrir le menu, par exemple `?recettes=1,3&parts=4`. Le lien conserve les recettes et le nombre de personnes. Les recherches, les filtres et les cases cochées de la liste de courses restent sur la page en cours.
 
 Pour emporter la liste, ouvrez « Liste de courses » et choisissez « Imprimer la liste ». Les recettes, les portions et les ingrédients cochés figurent sur la feuille. Les cartes de résultats sont masquées.
+
+Les polices variables Plus Jakarta Sans, JetBrains Mono proviennent de Fontsource 5.3.1 (sous-ensemble latin). Les fichiers WOFF2 et leurs licences SIL OFL 1.1 sont dans `public/assets/fonts/`. Le navigateur charge les polices depuis le site.
