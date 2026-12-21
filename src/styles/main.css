@@ -1,4 +1,11 @@
 @font-face {
+  font-family: Fraunces;
+  src: url("../../public/assets/fonts/fraunces-latin-wght-normal.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+@font-face {
   font-family: "Plus Jakarta Sans";
   src: url("../../public/assets/fonts/plus-jakarta-sans-latin-wght-normal.woff2") format("woff2");
   font-weight: 200 800;
@@ -16,20 +23,20 @@
    DIRECTION A: ATELIER ARDOISE & CITRON
 ========================= */
 :root {
-  --bg-canvas: #f6f7f4;
-  --bg-workbench: #11171a;
+  --bg-canvas: #faf7ee;
+  --bg-workbench: #14392f;
   --bg-workbench-2: #1a2328;
   --bg-card: #ffffff;
   --bg-subtle: #f1f4ef;
 
-  --ink: #0f172a;
-  --ink-body: #334155;
+  --ink: #14392f;
+  --ink-body: #394b42;
   --ink-muted: #5b6675;
 
-  --citron: #facc15;
+  --citron: #ffcf36;
   --citron-hover: #eab308;
   --citron-soft: #fef9c3;
-  --citron-ink: #11171a;
+  --citron-ink: #14392f;
 
   --basil: #15803d;
   --basil-bg: #ecfdf5;
@@ -104,28 +111,20 @@ body {
   padding: 18px 0 20px;
 }
 
-/* Keep the decorative photograph off small screens, where the search
-   controls cover almost all of it. */
-@media (min-width: 761px) {
-  .hero::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    background: url("../../public/assets/images/hero.jpg") center / cover;
-    opacity: 0.24;
-    pointer-events: none;
-  }
+.hero-copy {
+  --art-width: clamp(120px, 16vw, 244px);
+  position: relative;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  padding-right: var(--art-width);
 }
 
-.hero-scrim {
+.hero-copy::after {
+  content: "";
   position: absolute;
-  inset: 0;
-  background: linear-gradient(
-    95deg,
-    rgba(17, 23, 26, 0.98) 0%,
-    rgba(17, 23, 26, 0.88) 55%,
-    rgba(17, 23, 26, 0.62) 100%
-  );
+  inset: -12px 0 -12px auto;
+  width: var(--art-width);
+  background: url("../../public/assets/citrons.svg") right center / contain no-repeat;
   pointer-events: none;
 }
 
@@ -154,25 +153,9 @@ body {
   text-decoration: none;
 }
 
-.logo-monogram {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 30px;
-  height: 30px;
-  border-radius: var(--radius-sm);
-  background: var(--citron);
-  color: var(--citron-ink);
-  font-weight: 900;
-  font-size: 13px;
-  letter-spacing: -0.02em;
-}
-
 .logo-wordmark {
-  font-weight: 800;
-  font-size: 14px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  font: 750 1.4rem/1.1 Fraunces, Georgia, serif;
+  letter-spacing: -.04em;
 }
 
 .algo-switch, .branch-links {
@@ -312,24 +295,25 @@ body:has(#kitchen[open]) { overflow: hidden; }
 
 .hero-workbench {
   display: grid;
-  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-  align-items: end;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  align-items: center;
   gap: 24px;
 }
 
 .hero-title {
   margin: 0;
-  font-size: clamp(22px, 2.4vw, 30px);
-  font-weight: 800;
-  line-height: 1.15;
-  letter-spacing: -0.02em;
-  color: #ffffff;
+  font: 650 clamp(2.15rem, 3.75vw, 3.8rem)/1.02 Fraunces, Georgia, serif;
+  letter-spacing: -.045em;
+  color: #fff9e9;
 }
+.hero-title em { color: var(--citron); }
+#dish-name, .compare-col-title { font-family: Fraunces, Georgia, serif; }
+
 
 .hero-subtitle {
   margin: 6px 0 0;
   font-size: 14px;
-  color: #cbd5e1;
+  color: #e0eadf;
 }
 
 .hero-search-col {
@@ -440,7 +424,7 @@ body:has(#kitchen[open]) { overflow: hidden; }
   gap: 8px;
   min-height: 20px;
   font-size: 12px;
-  color: #cbd5e1;
+  color: #e0eadf;
 }
 
 .search-status--warn {
@@ -478,7 +462,7 @@ body:has(#kitchen[open]) { overflow: hidden; }
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: #cbd5e1;
+  color: #e0eadf;
 }
 
 .pantry-toggle { display: none; }
@@ -1258,9 +1242,8 @@ body:has(#kitchen[open]) { overflow: hidden; }
 
 .card-title {
   margin: 0;
-  font-size: 17px;
-  font-weight: 800;
-  line-height: 1.28;
+  font: 650 1.35rem/1.12 Fraunces, Georgia, serif;
+  letter-spacing: -.025em;
   color: var(--ink);
 }
 
@@ -1537,7 +1520,7 @@ body:has(#kitchen[open]) { overflow: hidden; }
   border: 0;
   border-radius: var(--radius-sm);
   background: rgba(255, 255, 255, 0.1);
-  color: #cbd5e1;
+  color: #e0eadf;
   width: 30px;
   height: 30px;
   font-size: 16px;
@@ -1578,9 +1561,10 @@ body:has(#kitchen[open]) { overflow: hidden; }
     gap: 12px;
   }
 
-  .hero-title {
-    font-size: 20px;
-  }
+  .hero-title { font-size: clamp(1.7rem, 7vw, 2.2rem); }
+  .hero-copy { --art-width: 28%; }
+  .hero-copy::after { inset-block: 0; }
+  .logo-wordmark { font-size: 1.2rem; }
 
   .hero-subtitle {
     font-size: 12.5px;
@@ -1973,7 +1957,8 @@ html:not(.no-recipes) .startup-message,
 
 #menu-notice {
   color: var(--ink);
-  scroll-margin-top: 1rem;
+  /* Leave room for a line of heading reflow while the local fonts load. */
+  scroll-margin-top: 3.5rem;
   margin: 0 0 1rem;
   padding: .8rem 1rem;
   border-left: 4px solid var(--citron);

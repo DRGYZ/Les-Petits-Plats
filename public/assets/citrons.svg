@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 310 160">
+  <defs>
+    <g id="leaf">
+      <path d="M0 0Q-32-66-103-36Q-74 13 0 0Z" fill="#90be82"/>
+      <path d="M0 0Q-34-18-85-31M-29-12l-8-16m-9 10-17 6m6-10-10-11" stroke="#154136" stroke-width="2" fill="none"/>
+    </g>
+    <path id="segment" d="M-1-8Q0-4-5-7L-29-32Q-35-42-9-47Q-2-48-2-42Z"/>
+  </defs>
+  <use href="#leaf" transform="translate(154 78) rotate(-17)"/>
+  <use href="#leaf" transform="translate(150 65) rotate(23) scale(.8)"/>
+  <use href="#leaf" transform="translate(215 83) scale(-1 1) rotate(24) scale(.85)"/>
+  <use href="#leaf" transform="translate(246 100) rotate(165) scale(.55)"/>
+  <path d="M74 71C78 57 89 65 98 57C133 25 182 41 185 72C183 99 154 137 100 118C76 108 88 93 74 87Q65 78 74 71" fill="#ffcc25"/>
+  <path d="M94 78q10-17 27-19" fill="none" stroke="#fff4c2" stroke-width="5" stroke-linecap="round"/>
+  <path d="M115 108l6 1m5-9 3 1m-21 1 1-1m28 7 3-2" stroke="#bc6f0b" fill="none" stroke-width="3" stroke-linecap="round"/>
+  <use href="#leaf" transform="translate(90 104) rotate(-48) scale(.8)"/>
+  <g transform="translate(195 91) rotate(12)">
+    <circle r="59" fill="#ffcb22" stroke="#154136" stroke-width="3"/>
+    <circle r="52" fill="#fff5c8"/>
+    <g fill="#f3a322">
+      <use href="#segment"/><use href="#segment" transform="rotate(45)"/>
+      <use href="#segment" transform="rotate(90)"/><use href="#segment" transform="rotate(135)"/>
+      <use href="#segment" transform="rotate(180)"/><use href="#segment" transform="rotate(225)"/>
+      <use href="#segment" transform="rotate(270)"/><use href="#segment" transform="rotate(315)"/>
+    </g>
+    <path d="M-10-39l3 13m-11-9 6 10m45 6-14 6m20 1-6 2m-5 38-9-9m-28 15 3-14m-29-3 16-8" stroke="#ffd966" stroke-width="3" stroke-linecap="round"/>
+  </g>
+  <path d="M48 51l-9-13m-9 17-11-4m240 83 11 8m-19 0 3 8M194 16l2-11" stroke="#fff0b6" stroke-width="3" stroke-linecap="round"/>
+</svg>

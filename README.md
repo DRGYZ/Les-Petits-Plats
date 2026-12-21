@@ -4,6 +4,8 @@ Application front-end réalisée en **JavaScript vanilla** dans le cadre du proj
 
 [Voir la démo sur GitHub Pages](https://drgyz.github.io/Les-Petits-Plats/) · [Guide détaillé](docs/guide.md) · [Tests navigateur](qa/README.md)
 
+![Recherche par ingrédient et premières recettes du catalogue](docs/screenshots/accueil.jpg)
+
 ## Lancer le projet
 
 Depuis la racine du dépôt, lancez un serveur local. Le catalogue fonctionne sans installation npm ni compilation.

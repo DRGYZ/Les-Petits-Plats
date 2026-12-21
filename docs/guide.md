@@ -198,3 +198,5 @@ Dans ce cas :
 ```
 public/assets/images
 ```
+
+La police de titre Fraunces est servie localement au format WOFF2 (@fontsource-variable/fraunces@5.3.2, [licence SIL OFL](../public/assets/fonts/fraunces-OFL.txt)).
