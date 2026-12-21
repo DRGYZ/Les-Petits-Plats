@@ -1,0 +1,68 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { runInContext } from "node:vm";
+import { context } from "./load-app.mjs";
+
+const recipes = runInContext("recipes", context);
+
+test("comparison scales from original quantities and preserves missing units", () => {
+  const format = runInContext("formatIngredientAmount", context);
+  const item = Object.freeze({ quantity: "0.5", unit: "g" });
+  assert.equal(format(item, 4, 2), "0,25g");
+  assert.equal(format(item, 4, 8), "1g");
+  assert.equal(format(item, 4, 0), "0.5g");
+  assert.equal(format({ quantity: 1 }, 3, 1), "0,33");
+  assert.equal(format({ unit: "g" }, 4, 2), "g");
+  assert.equal(format("Sel", 4, 2), "");
+});
+
+test("shopping list adds before rounding and keeps incompatible units separate", () => {
+  const list = runInContext("shoppingList", context);
+  const recipe = { servings: 3, ingredients: [
+    { ingredient: "Sucre", quantity: 1, unit: "grammes" },
+    { ingredient: "sucre", quantity: "1", unit: "g" },
+    { ingredient: "Sucre", quantity: 1, unit: "cuillère à soupe" },
+    "Sel",
+  ] };
+  const rows = list([recipe], 1);
+  assert.equal(rows.length, 3);
+  assert.equal(rows[0].name, "Sel");
+  assert.equal(rows[0].amount, "");
+  assert.equal(rows[1].amount, "0,67g");
+  assert.equal(rows[2].amount, "0,33 c. à s.");
+  assert.equal(list([recipe, recipe], 0)[1].amount, "4g");
+});
+
+test("shared menus accept three distinct catalogue IDs and bounded portions", () => {
+  const parse = runInContext("readComparison", context);
+  const menu = query => parse(new URLSearchParams(query), recipes);
+  const result = menu("recettes=1,1,999,2,3,4&parts=12");
+  assert.deepEqual([...result.ids], [1, 2, 3]);
+  assert.equal(result.portions, 12);
+  for (const parts of ["0", "13", "1.5", "1e1", ""]) {
+    assert.equal(menu("recettes=3&parts=" + parts).portions, 0);
+  }
+  assert.equal(menu("recettes=999&parts=6").portions, 0);
+});
+
+test("real shopping quantities combine milk volumes across three original units", () => {
+  const list = runInContext("shoppingList", context);
+  const items = list(recipes.filter(r => [15, 18, 19].includes(r.id)), 0);
+  const milk = items.filter(row => row.name === "Lait");
+  assert.equal(milk.length, 1);
+  assert.equal(milk[0].amount, "2,1L");
+  const totals = list([{ ingredients: [
+    { ingredient: "Pommes", quantity: 1, unit: "kg" },
+    { ingredient: "Pomme", quantity: 50, unit: "g" },
+    { ingredient: "Pommes de terre", quantity: 1, unit: "kg" },
+    { ingredient: "Pomme", quantity: 1 },
+  ] }], 0);
+  assert.equal(totals.length, 3);
+  assert.ok(totals.some(row => row.amount === "1,05kg"));
+});
+
+test("shared menus keep the selection order after skipping duplicates and unknown recipes", () => {
+  const { readComparison, selectedRecipes } = runInContext("({ readComparison, selectedRecipes })", context);
+  const { ids } = readComparison(new URLSearchParams("recettes=19,3,3,999,1"), recipes);
+  assert.deepEqual(Array.from(selectedRecipes(recipes, ids), recipe => recipe.id), [19, 3, 1]);
+});

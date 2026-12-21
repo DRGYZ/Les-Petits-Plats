@@ -45,6 +45,8 @@ Au troisième choix, les autres boutons de comparaison sont désactivés pour é
 
 « Imprimer les fiches recettes » prépare une page par plat, avec le matériel, les ingrédients et la préparation complète. Si vous avez changé les portions, suivez les quantités de la liste. Une indication rappelle le nombre de personnes prévu dans le texte d’origine.
 
+Les colonnes, les liens et les fiches imprimées suivent l’ordre de sélection. Retirer puis ajouter une recette la place en dernier.
+
 ### Partager un menu
 
 Ajoutez jusqu’à trois recettes au comparatif et ajustez les portions. Copiez l’adresse de la page pour rouvrir le menu, par exemple `?recettes=1,3&parts=4`. Le lien conserve les recettes et le nombre de personnes. Les recherches, les filtres et les cases cochées de la liste de courses restent sur la page en cours.
@@ -186,12 +188,14 @@ Le test utilise les fichiers locaux. Les vérifications sur les moteurs de burea
 ├── src/
 │   ├── app.js
 │   ├── search.js
+│   ├── menu.js
 │   ├── data/
 │   │   └── recipes.js
 │   └── styles/
 │       └── main.css
 ├── tests/
 │   ├── load-app.mjs
+│   ├── menu.test.mjs
 │   └── search.test.mjs
 ├── README.md
 ├── Fiche_investigation_finale.pdf

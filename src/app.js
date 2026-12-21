@@ -79,56 +79,6 @@ function getFacetLabel(type, norm) {
   return FACET_LABELS[type]?.get(norm) || norm;
 }
 
-// ---- Formatting helpers ----
-function humanizeUnit(unit) {
-  if (!unit) return "";
-  const u = normalize(unit);
-  const map = {
-    grammes: "g",
-    gramme: "g",
-    g: "g",
-    kg: "kg",
-    ml: "ml",
-    cl: "cl",
-    litres: "L",
-    litre: "L",
-    "cuilleres a soupe": "c. à s.",
-    "cuillere a soupe": "c. à s.",
-    "cuilleres a cafe": "c. à c.",
-    "cuillere a cafe": "c. à c.",
-    sachets: "sachet(s)",
-    tranches: "tranche(s)",
-    tiges: "tige(s)",
-    verres: "verre(s)",
-    boites: "boîte(s)",
-  };
-  return map[u] || unit;
-}
-
-function fmtQty(q) {
-  return q === undefined || q === null ? "" : String(q);
-}
-
-const frenchQuantity = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 2 });
-
-function formatIngredientAmount(item, servings = 0, portions = 0) {
-  if (!item || typeof item === "string") return "";
-
-  const original = fmtQty(item.quantity);
-  const number = Number(original);
-  const qty = portions > 0 && servings > 0 && original && Number.isFinite(number)
-    ? frenchQuantity.format(number * portions / servings)
-    : original;
-  const unit = humanizeUnit(item.unit || item.unite);
-  if (!qty && !unit) return "";
-  if (!qty) return unit;
-  if (!unit) return qty;
-
-  return ["g", "kg", "ml", "cl", "L"].includes(unit)
-    ? `${qty}${unit}`
-    : `${qty} ${unit}`;
-}
-
 function isIngredientMatched(ingredientName, tokens = tokenize(state.query)) {
   const normIng = ingredientKey(ingredientName);
   if (!normIng) return false;
@@ -256,19 +206,6 @@ function createCard(r, index) {
     event.target.replaceWith(fallback);
   }, { once: true });
   return el;
-}
-
-// A shared comparison includes only catalogue IDs and portion count.
-// Shopping progress and free-text searches stay on the current page.
-function readComparison(params, catalogue) {
-  const valid = new Set(catalogue.map(recipe => recipe.id));
-  const ids = new Set();
-  for (const token of (params.get("recettes") || "").split(",")) {
-    if (/^[1-9]\d*$/.test(token) && valid.has(Number(token))) ids.add(Number(token));
-    if (ids.size === 3) break;
-  }
-  const parts = params.get("parts");
-  return { ids, portions: ids.size && /^(?:[1-9]|1[0-2])$/.test(parts) ? Number(parts) : 0 };
 }
 
 function syncComparisonLink() {
@@ -505,42 +442,7 @@ function updateSearchStatus() {
   statusEl.textContent = "Recherche active dès 3 caractères, sans accents.";
 }
 
-// Sum in grams or millilitres before rounding. Keep volume, mass, counts
-// and unknown amounts separate even if the ingredient names match.
-const metricUnits = new Map([
-  ["kg", ["g", 1000]], ["cl", ["ml", 10]], ["L", ["ml", 1000]],
-]);
-function shoppingList(selection, portions) {
-  const groups = new Map();
-  for (const recipe of selection) {
-    const factor = portions && recipe.servings ? portions / recipe.servings : 1;
-    for (const item of recipe.ingredients) {
-      const name = typeof item === "string" ? item : item.ingredient;
-      const unit = humanizeUnit(item.unit || item.unite);
-      const raw = fmtQty(item.quantity).trim();
-      const numeric = raw !== "" && Number.isFinite(Number(raw));
-      const [base, multiplier] = numeric && metricUnits.has(unit) ? metricUnits.get(unit) : [unit, 1];
-      const key = JSON.stringify([ingredientKey(name), base, numeric ? null : raw]);
-      if (!groups.has(key)) groups.set(key, { name, unit: base, quantity: numeric ? 0 : raw });
-      if (numeric) groups.get(key).quantity += Number(raw) * multiplier * factor;
-    }
-  }
-  return Array.from(groups.values(), ({ name, unit, quantity }) => {
-    const largeUnit = unit === "g" ? "kg" : unit === "ml" ? "L" : null;
-    const display = largeUnit && quantity >= 1000 && Number.isInteger(quantity / 10)
-      ? { quantity: quantity / 1000, unit: largeUnit }
-      : { quantity, unit };
-    const amount = formatIngredientAmount(display, 1, 1);
-    return { name, amount, key: JSON.stringify([ingredientKey(name), unit, amount]) };
-  }).sort((a, b) => a.name.localeCompare(b.name, "fr"));
-}
-
-function shoppingMarkup(selection) {
-  const items = shoppingList(selection, state.portions);
-  const keys = new Set(items.map(item => item.key));
-  for (const key of state.checkedItems) {
-    if (!keys.has(key)) state.checkedItems.delete(key);
-  }
+function shoppingMarkup(selection, items) {
   const remaining = items.length - state.checkedItems.size;
   return `<details class="shopping" ${state.shoppingOpen ? "open" : ""}>
     <summary>Liste de courses <span role="status">${remaining} / ${items.length} à prendre</span></summary>
@@ -560,7 +462,7 @@ function shoppingMarkup(selection) {
 }
 
 function renderComparison() {
-  const compareRecipes = recipes.filter((r) => state.compareIds.has(r.id));
+  const compareRecipes = selectedRecipes(recipes, state.compareIds);
   const count = compareRecipes.length;
 
   if (compareToggleBtn) {
@@ -579,7 +481,13 @@ function renderComparison() {
   }
 
   if (!comparePanelEl) return;
-  if (count === 0) state.checkedItems.clear();
+  // A closed panel can still lose a recipe. Drop stale checks now, even
+  // if the same recipe is added again before the panel reopens.
+  const items = shoppingList(compareRecipes, state.portions);
+  const keys = new Set(items.map(item => item.key));
+  for (const key of state.checkedItems) {
+    if (!keys.has(key)) state.checkedItems.delete(key);
+  }
   if (!state.compareOpen || count === 0) {
     comparePanelEl.hidden = true;
     comparePanelEl.innerHTML = "";
@@ -612,7 +520,7 @@ function renderComparison() {
         : "Choisissez le même nombre de parts pour toutes les recettes."}</span>
       <button type="button" class="card-expand-btn" data-menu-print>Imprimer les fiches recettes</button>
     </div>
-    ${shoppingMarkup(compareRecipes)}
+    ${shoppingMarkup(compareRecipes, items)}
     <div class="compare-grid">
       ${compareRecipes
         .map((r) => {
@@ -1070,7 +978,6 @@ function init() {
   if (compareDockClearBtn) {
     compareDockClearBtn.addEventListener("click", () => {
       state.compareIds.clear();
-      state.checkedItems.clear();
       state.compareOpen = false;
       refreshComparison();
       cardsEl.querySelector("[data-compare-id]")?.focus();
