@@ -87,6 +87,19 @@ async function check(page) {
   assert(await page.locator('#cards').isHidden())
   assert(await page.locator('.compare-grid').isHidden())
   await page.emulateMedia({ media: 'screen' })
+  await page.locator('#portions').selectOption('8')
+  await page.evaluate(() => { window.print = () => {} })
+  await page.locator('[data-menu-print]').click()
+  await page.emulateMedia({ media: 'print' })
+  assert.equal(await page.locator('.preparation:visible').count(), 3)
+  assert.equal(await page.locator('.compare-servings').first().innerText(), 'Pour 8 pers.')
+  assert.match(await page.locator('.preparation').first().innerText(), /8 pers/)
+  assert(await page.locator('.shopping').isHidden())
+  assert(await page.locator('#cards').isHidden())
+  await page.evaluate(() => window.dispatchEvent(new Event('afterprint')))
+  await page.emulateMedia({ media: 'screen' })
+  assert(await page.locator('.shopping-items').isVisible())
+  assert.equal(await page.locator('.preparation:visible').count(), 0)
 }
 
 async function run() {

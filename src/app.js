@@ -589,6 +589,7 @@ function renderComparison() {
       <span role="status">${state.portions
         ? `Ingrédients ajustés pour ${state.portions} pers. (arrondis). Étapes et temps d’origine.`
         : "Choisissez le même nombre de parts pour toutes les recettes."}</span>
+      <button type="button" class="card-expand-btn" data-menu-print>Imprimer les fiches recettes</button>
     </div>
     ${shoppingMarkup(compareRecipes)}
     <div class="compare-grid">
@@ -611,7 +612,7 @@ function renderComparison() {
                     <h3 class="compare-col-title">${escapeHTML(r.name)}</h3>
                     <div class="compare-specs">
                       <span class="compare-time">${r.time ? `${r.time} min` : "Durée inconnue"}</span>
-                      <span class="compare-servings">Base : ${r.servings || 1} pers.</span>
+                      <span class="compare-servings">Pour ${state.portions || r.servings} pers.</span>
                     </div>
                   </div>
                 </div>
@@ -643,19 +644,21 @@ function renderComparison() {
                     })
                     .join("")}
                 </ul>
-                ${
-                  isExp
-                    ? `<p class="card-description is-expanded">${escapeHTML(
-                        r.description || ""
-                      )}</p>`
-                    : ""
-                }
+                <div class="preparation" ${isExp ? "" : "hidden"}>
+                  <h4>Préparation</h4>
+                  ${state.portions && state.portions !== r.servings
+                    ? `<p>Utilisez les quantités de la liste pour ${state.portions} pers. Les étapes d’origine sont prévues pour ${r.servings} pers.</p>`
+                    : ""}
+                  <p class="card-description is-expanded">${escapeHTML(r.description || "")}</p>
+                </div>
               </div>
               <div class="compare-col-foot">
                 <button
                   type="button"
                   class="card-expand-btn"
                   data-compare-expand="${r.id}"
+                  aria-expanded="${isExp}"
+                  aria-label="${isExp ? "Masquer étapes" : "Lire la recette"} · ${escapeHTML(r.name)}"
                 >
                   ${isExp ? "Masquer étapes" : "Lire la recette"}
                 </button>
@@ -663,6 +666,7 @@ function renderComparison() {
                   type="button"
                   class="compare-remove-btn"
                   data-compare-remove="${r.id}"
+                  aria-label="Retirer ${escapeHTML(r.name)} du comparatif"
                 >
                   Retirer
                 </button>
@@ -1074,7 +1078,16 @@ function init() {
       document.getElementById("portions").focus({ preventScroll: true });
     });
     comparePanelEl.addEventListener("click", (e) => {
+      if (e.target.closest("[data-menu-print]")) {
+        comparePanelEl.classList.add("print-recipes");
+        window.addEventListener("afterprint", () => {
+          comparePanelEl.classList.remove("print-recipes");
+        }, { once: true });
+        window.print();
+        return;
+      }
       if (e.target.closest("[data-shop-print]")) {
+        comparePanelEl.classList.remove("print-recipes");
         window.print();
         return;
       }

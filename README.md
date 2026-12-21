@@ -43,6 +43,8 @@ La liste de courses additionne les masses (g et kg) et les volumes (ml, cl et li
 
 Au troisième choix, les autres boutons de comparaison sont désactivés pour éviter de remplacer une recette sans prévenir. Retirez une recette pour libérer une place. La lecture des étapes et les changements de sélection conservent les cartes déjà présentes.
 
+« Imprimer les fiches recettes » prépare une page par plat, avec le matériel, les ingrédients et la préparation complète. Si vous avez changé les portions, suivez les quantités de la liste. Une indication rappelle le nombre de personnes prévu dans le texte d’origine.
+
 ### Partager un menu
 
 Ajoutez jusqu’à trois recettes au comparatif et ajustez les portions. Copiez l’adresse de la page pour rouvrir le menu, par exemple `?recettes=1,3&parts=4`. Le lien conserve les recettes et le nombre de personnes. Les recherches, les filtres et les cases cochées de la liste de courses restent sur la page en cours.

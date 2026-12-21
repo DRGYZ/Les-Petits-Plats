@@ -1683,14 +1683,17 @@ html:has(.compare-dock:not([hidden])) { scroll-padding-bottom: 6rem; }
   text-underline-offset: 3px;
 }
 .shopping-menu { display: none; }
+.preparation h4 { margin: 1rem 0 .4rem; }
+.preparation p { margin: .4rem 0; }
+
 @media print {
-  body:has(.shopping[open]) {
+  body:has(.shopping[open], .print-recipes) {
     background: white;
     color: black;
   }
-  body:has(.shopping[open]) :is(.hero, .skip-link, .controls-bar, #cards, #empty,
-    .compare-panel-header, .compare-grid, .portion-bar, .shopping button) { display: none; }
-  body:has(.shopping[open]) :is(.slab, .container, .compare-panel, .shopping) {
+  body:has(.shopping[open], .print-recipes) :is(.hero, .skip-link, .controls-bar, #cards, #empty,
+    .compare-panel-header, .compare-panel:not(.print-recipes) .compare-grid, .portion-bar, .shopping button) { display: none; }
+  body:has(.shopping[open], .print-recipes) :is(.slab, .container, .compare-panel, .shopping) {
     background: white;
     padding: 0;
     margin: 0;
@@ -1699,6 +1702,33 @@ html:has(.compare-dock:not([hidden])) { scroll-padding-bottom: 6rem; }
     width: 100%;
     max-width: none;
   }
+  .print-recipes :is(.shopping, .compare-col-foot, .compare-thumb) { display: none; }
+  .print-recipes .compare-grid { display: block; }
+  .print-recipes .compare-col {
+    display: block;
+    padding: 0;
+    border: 0;
+    background: white;
+    break-before: page;
+  }
+  .print-recipes .compare-col:first-child { break-before: auto; }
+  .print-recipes .compare-col::before {
+    content: "Les Petits Plats · Fiche recette";
+    display: block;
+    font: 10pt var(--font-mono);
+    margin-bottom: 12pt;
+  }
+  .print-recipes .compare-col-title { font-size: 19pt; }
+  .print-recipes :is(.compare-time, .compare-servings) {
+    font-size: 11pt;
+    background: white;
+    color: black;
+    padding: 3pt 8pt 3pt 0;
+  }
+  .print-recipes .compare-ings { font-size: 11pt; }
+  .print-recipes .compare-ings li { border-bottom: 1px solid #ddd; padding: 2pt 0; }
+  .print-recipes .preparation[hidden] { display: block !important; }
+  .print-recipes .preparation p { color: black; font-size: 11pt; line-height: 1.45; }
   .shopping[open] summary { display: block; font-size: 18pt; }
   .shopping[open] summary::before { content: "Les Petits Plats · "; }
   .shopping-menu { display: block; margin-top: 8pt; }
