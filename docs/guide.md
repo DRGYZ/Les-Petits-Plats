@@ -162,6 +162,8 @@ node --test
 
 Node.js 20 ou supérieur suffit pour lancer ce contrôle depuis la racine du dépôt, sans installation de dépendances.
 
+Le module `src/menu.js` gère les portions, les quantités cochées et les panneaux à restaurer quand on revient au catalogue. Les tests de ce module ne dépendent pas du rendu des cartes.
+
 Les deux moteurs et le calcul des filtres partagent un index dans `src/search.js`. Chaque recette est indexée une seule fois. Pour modifier une recette, remplacez son objet afin de renouveler son index. Plusieurs variantes du même ingrédient dans une recette comptent pour une seule correspondance.
 
 Sur les écrans de plus de 410 px, le bouton **Labo** affiche la durée d’une seule exécution de la recherche et des filtres sélectionnés. L’index est préparé au chargement. Le calcul des options de filtres et des suggestions, le rendu des cartes et le délai de saisie sont hors mesure. Le navigateur, le cache et l’échauffement du moteur JavaScript peuvent faire varier la valeur affichée.

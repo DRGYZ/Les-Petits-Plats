@@ -68,20 +68,6 @@ function planningNote(recipe) {
 }
 
 // ---- State ----
-function emptyMenu() {
-  return {
-    compareIds: new Set(),
-    compareOpen: false,
-    portions: 0,
-    shoppingOpen: false,
-    showSources: false,
-    onlyMissing: false,
-    checkedItems: new Set(),
-    completedSteps: new Map(),
-    clearedItems: null,
-  };
-}
-
 // A single, in-memory undo belongs to this tab until the next selection.
 let clearedMenu = null;
 
@@ -93,7 +79,6 @@ const state = {
   },
   query: "",
   maxMinutes: 0,
-  ...emptyMenu(),
   expandedIds: new Set(),
 };
 
@@ -277,13 +262,7 @@ function updateHistory(next, address = location.href) {
 function rememberMenuView(address = location.href) {
   const changed = address !== location.href;
   if (!changed && !state.compareIds.size && !history.state?.menuView) return;
-  const ids = [...state.compareIds];
-  const menuView = ids.length ? {
-    ids: ids.join(","),
-    open: state.compareOpen,
-    shopping: state.shoppingOpen,
-    expanded: ids.filter(id => state.expandedIds.has(id)),
-  } : null;
+  const menuView = menuVisit(state);
   if (changed || JSON.stringify(menuView) !== JSON.stringify(history.state?.menuView)) {
     updateHistory({ ...history.state, menuView }, address);
   }
@@ -300,11 +279,6 @@ function syncComparisonLink() {
 function refreshComparison(restoring = false) {
   if (state.compareIds.size) clearedMenu = null;
   if (!restoring) state.clearedItems = null;
-  if (!state.compareIds.size) {
-    state.portions = 0;
-    state.shoppingOpen = false;
-    state.onlyMissing = false;
-  }
   syncComparisonLink();
   for (const button of cardsEl.querySelectorAll("[data-compare-id]")) {
     const selected = state.compareIds.has(Number(button.dataset.compareId));
@@ -636,16 +610,7 @@ function renderComparison() {
   }
 
   if (!comparePanelEl) return;
-  for (const id of state.completedSteps.keys()) {
-    if (!state.compareIds.has(id)) state.completedSteps.delete(id);
-  }
-  // A closed panel can still lose a recipe. Drop stale checks now, even
-  // if the same recipe is added again before the panel reopens.
-  const items = shoppingList(compareRecipes, state.portions);
-  const keys = new Set(items.map(item => item.key));
-  for (const key of state.checkedItems) {
-    if (!keys.has(key)) state.checkedItems.delete(key);
-  }
+  const items = menuItems(state, compareRecipes);
   if (!state.compareOpen || count === 0) {
     comparePanelEl.hidden = true;
     comparePanelEl.innerHTML = "";
@@ -1013,18 +978,8 @@ function init() {
   const notice = document.getElementById("menu-notice");
   notice.textContent = shared.notice;
   notice.hidden = !shared.notice;
-  state.compareIds = shared.ids;
-  state.portions = shared.portions;
-  const view = history.state?.menuView;
-  const returning = view && view.ids === [...shared.ids].join(",") &&
-    performance.getEntriesByType?.("navigation")[0]?.type === "back_forward";
-  state.compareOpen = shared.ids.size > 0 && (!returning || view.open === true);
-  if (returning) {
-    state.shoppingOpen = view.shopping === true;
-    for (const id of shared.ids) {
-      if (Array.isArray(view.expanded) && view.expanded.includes(id)) state.expandedIds.add(id);
-    }
-  }
+  const returning = restoreMenu(state, shared,
+    performance.getEntriesByType?.("navigation")[0]?.type === "back_forward" ? history.state?.menuView : null);
   renderComparison();
   applyAll(recipes);
   if (state.compareOpen && !returning) {
@@ -1213,8 +1168,7 @@ function init() {
       if (compareBtn) {
         const id = Number(compareBtn.getAttribute("data-compare-id"));
         if (state.compareIds.has(id)) {
-          state.compareIds.delete(id);
-          if (state.compareIds.size === 0) state.compareOpen = false;
+          removeRecipe(state, id);
         } else {
           if (state.compareIds.size >= 3) return;
           state.compareIds.add(id);
@@ -1404,8 +1358,7 @@ function init() {
       if (remBtn) {
         const id = Number(remBtn.getAttribute("data-compare-remove"));
         const index = [...state.compareIds].indexOf(id);
-        state.compareIds.delete(id);
-        if (state.compareIds.size === 0) state.compareOpen = false;
+        removeRecipe(state, id);
         refreshComparison();
         const remaining = comparePanelEl.querySelectorAll("[data-compare-remove]");
         const next = remaining[index] || remaining[index - 1]

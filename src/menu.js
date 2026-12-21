@@ -1,3 +1,59 @@
+function emptyMenu() {
+  return {
+    compareIds: new Set(),
+    compareOpen: false,
+    portions: 0,
+    shoppingOpen: false,
+    showSources: false,
+    onlyMissing: false,
+    checkedItems: new Set(),
+    completedSteps: new Map(),
+    clearedItems: null,
+  };
+}
+
+// Only public catalogue IDs and panel visibility may enter browser history.
+// The portion count already travels with the menu URL.
+function menuVisit(state) {
+  const ids = [...state.compareIds];
+  return ids.length ? {
+    ids: ids.join(","),
+    open: state.compareOpen,
+    shopping: state.shoppingOpen,
+    expanded: ids.filter(id => state.expandedIds.has(id)),
+  } : null;
+}
+
+function restoreMenu(state, shared, view) {
+  Object.assign(state, emptyMenu(), { compareIds: shared.ids, portions: shared.portions });
+  const returning = Boolean(view && view.ids === [...shared.ids].join(","));
+  state.compareOpen = shared.ids.size > 0 && (!returning || view.open === true);
+  if (returning) {
+    state.shoppingOpen = view.shopping === true;
+    for (const id of shared.ids) {
+      if (Array.isArray(view.expanded) && view.expanded.includes(id)) state.expandedIds.add(id);
+    }
+  }
+  return returning;
+}
+
+function removeRecipe(state, id) {
+  state.compareIds.delete(id);
+  state.completedSteps.delete(id);
+  if (!state.compareIds.size) Object.assign(state, emptyMenu());
+}
+
+// A closed panel can still lose a recipe. Invalidate checked quantities
+// even when the next render won't display the shopping list.
+function menuItems(state, selection) {
+  const items = shoppingList(selection, state.portions);
+  const keys = new Set(items.map(item => item.key));
+  for (const key of state.checkedItems) {
+    if (!keys.has(key)) state.checkedItems.delete(key);
+  }
+  return items;
+}
+
 // ---- Formatting helpers ----
 function humanizeUnit(unit) {
   if (!unit) return "";

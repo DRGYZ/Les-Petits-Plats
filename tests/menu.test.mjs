@@ -131,3 +131,41 @@ test("lemonade measures juice by whole lemons separately from spoonfuls", () => 
   assert.equal(rows[0].amount, "6 citrons");
   assert.equal(rows[1].amount, "1/2 c. à s.");
 });
+
+test("history restores only matching menu panels and never private progress", () => {
+  const { emptyMenu, menuVisit, restoreMenu } = context;
+  const state = { ...emptyMenu(), expandedIds: new Set([1, 49]), query: "private" };
+  state.compareIds = new Set([3, 1]);
+  state.shoppingOpen = true;
+  state.checkedItems.add("private");
+  state.completedSteps.set(1, new Set([2]));
+  const saved = menuVisit(state);
+  assert.deepEqual(JSON.parse(JSON.stringify(saved)), {
+    ids: "3,1", expanded: [1], open: false, shopping: true,
+  });
+  const fresh = { expandedIds: new Set() };
+  assert.equal(restoreMenu(fresh, { ids: new Set([3, 1]), portions: 4 }, saved), true);
+  assert.equal(fresh.compareOpen, false);
+  assert.equal(fresh.shoppingOpen, true);
+  assert.equal(fresh.completedSteps.size + fresh.checkedItems.size, 0);
+  assert.deepEqual([...fresh.expandedIds], [1]);
+  assert.equal(restoreMenu(fresh, { ids: new Set([1, 3]), portions: 2 }, saved), false);
+  assert.equal(fresh.compareOpen, true);
+  assert.equal(fresh.shoppingOpen, false);
+});
+
+test("removing the final dish resets the whole menu without losing catalogue filters", () => {
+  const { emptyMenu, removeRecipe, menuItems } = context;
+  const state = { ...emptyMenu(), query: "coco", compareIds: new Set([1, 3]), showSources: true };
+  state.completedSteps.set(1, new Set([2]));
+  state.checkedItems = new Set(menuItems(state, [recipes[0], recipes[2]]).map(row => row.key));
+  removeRecipe(state, 1);
+  const rows = menuItems(state, [recipes[2]]);
+  assert.equal(state.completedSteps.size, 0);
+  assert.ok(state.checkedItems.size > 0);
+  assert.ok(state.checkedItems.size < rows.length);
+  removeRecipe(state, 3);
+  assert.equal(state.checkedItems.size, 0);
+  assert.equal(state.showSources, false);
+  assert.equal(state.query, "coco");
+});
