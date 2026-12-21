@@ -287,7 +287,14 @@ function toggleSteps(id) {
     button.setAttribute("aria-expanded", String(expanded));
     button.setAttribute("aria-label", button.textContent + " · " + card.querySelector(".card-title").textContent);
   }
-  if (state.compareIds.has(id) && state.compareOpen) renderComparison();
+  const toggle = comparePanelEl?.querySelector(`[data-compare-expand="${id}"]`);
+  if (toggle) {
+    const column = toggle.closest(".compare-col");
+    column.querySelector(".preparation").hidden = !expanded;
+    toggle.textContent = expanded ? "Masquer étapes" : "Lire la recette";
+    toggle.setAttribute("aria-expanded", String(expanded));
+    toggle.setAttribute("aria-label", toggle.textContent + " · " + column.querySelector(".compare-col-title").textContent);
+  }
 }
 
 // Both engines preserve catalogue order. Remove only vanished results and
@@ -526,6 +533,20 @@ function shoppingMarkup(selection, items) {
   </details>`;
 }
 
+// Filtering the catalogue only changes highlights in the open menu.
+// Keep the sharing field, shopping state and focused controls mounted.
+function highlightMenu() {
+  if (!state.compareOpen) return;
+  const tokens = tokenize(state.query);
+  for (const row of comparePanelEl.querySelectorAll(".compare-ings li")) {
+    const name = row.dataset.ingredient;
+    const matched = isIngredientMatched(name, tokens);
+    if (row.classList.contains("is-hit") === matched) continue;
+    row.classList.toggle("is-hit", matched);
+    row.firstElementChild.textContent = (matched ? "✓ " : "") + name;
+  }
+}
+
 function renderComparison() {
   const compareRecipes = selectedRecipes(recipes, state.compareIds);
   const count = compareRecipes.length;
@@ -560,6 +581,7 @@ function renderComparison() {
     return;
   }
 
+  const sharing = comparePanelEl.querySelector(".menu-share")?.open;
   comparePanelEl.hidden = false;
   comparePanelEl.innerHTML = `
     <div class="compare-panel-header">
@@ -580,7 +602,7 @@ function renderComparison() {
           ).join("")}
         </select>
       </label>
-      <details class="menu-share">
+      <details class="menu-share" ${sharing ? "open" : ""}>
         <summary>Partager le menu</summary>
         <label>Lien à copier · recettes et portions uniquement
           <input id="menu-link" type="text" readonly />
@@ -635,10 +657,7 @@ function renderComparison() {
                     .map((item) => {
                       const n = typeof item === "string" ? item : item.ingredient || "";
                       const a = formatIngredientAmount(item, r.servings, state.portions);
-                      const hit = isIngredientMatched(n);
-                      return `<li class="${hit ? "is-hit" : ""}"><span>${
-                        hit ? "✓ " : ""
-                      }${escapeHTML(n)}</span><span class="mono-num">${escapeHTML(
+                      return `<li data-ingredient="${escapeHTML(n)}"><span>${escapeHTML(n)}</span><span class="mono-num">${escapeHTML(
                         a || "—"
                       )}</span></li>`;
                     })
@@ -675,6 +694,7 @@ function renderComparison() {
         })
         .join("")}
     </div>`;
+  highlightMenu();
   const link = document.getElementById("menu-link");
   const clean = new URL(location.href);
   clean.search = clean.hash = "";
@@ -858,7 +878,7 @@ function applyAll(recipesArr) {
 
   if (perfEl) perfEl.textContent = elapsed < 0.01 ? "< 0,01 ms" : elapsed.toFixed(2).replace(".", ",") + " ms";
   updateSearchStatus();
-  renderComparison();
+  highlightMenu();
   render(filtered);
 
   const facets = collectFacets(filtered);
@@ -899,6 +919,7 @@ function init() {
   state.compareIds = shared.ids;
   state.portions = shared.portions;
   state.compareOpen = shared.ids.size > 0;
+  renderComparison();
   applyAll(recipes);
   if (state.compareOpen) {
     document.getElementById("portions").focus({ preventScroll: true });
@@ -1232,7 +1253,7 @@ function init() {
       if (expBtn) {
         const id = Number(expBtn.getAttribute("data-compare-expand"));
         toggleSteps(id);
-        comparePanelEl.querySelector(`[data-compare-expand="${id}"]`)?.focus();
+        expBtn.focus();
       }
     });
   }
