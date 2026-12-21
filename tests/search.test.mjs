@@ -36,6 +36,8 @@ const cases = [
   ["accented query", "crème", {}, creamIds],
   ["unaccented query", "creme", {}, creamIds],
   ["almond meal", "poudre amandes", {}, [50]],
+  ["water without knife or pieces", "eau", {}, [3, 10, 12, 27, 28, 30, 31, 34, 40]],
+  ["garlic without détailler", "ail", {}, [26, 29, 30]],
   ["green peas", "petits pois", { ingredients: ["Petits pois"] }, [31]],
   ["balsamic vinegar", "balsamique", {}, [9]],
   ["combined terms", "poulet coco", {}, [3]],
@@ -59,7 +61,7 @@ for (const [label, query, facets, expected] of cases) {
 
 test("the coco shortcut count reflects the facets it will keep", () => {
   state.query = "poulet coco";
-  for (const [facets, expected] of [[{}, [1, 2, 3, 26, 30, 35]], [cocoFacets, [1]]]) {
+  for (const [facets, expected] of [[{}, [1, 2, 3]], [cocoFacets, [1]]]) {
     state.selected = selectFacets(facets);
     for (const engine of [searchFunctional, searchLoops]) {
       assert.deepEqual(resultIds(engine, "coco", state.selected), expected);
@@ -215,5 +217,17 @@ test("known plurals match without confusing eggs and beef or pears and leeks", (
     }
     assert.ok(!ids("poire").some(id => ids("poireaux").includes(id)));
     assert.ok(ids("poiv").length > 0);
+  }
+});
+
+test("ingredient words inside unrelated preparation and tool names are not hits", () => {
+  const unrelated = { description: "Détailler la laitue jusqu’à obtenir des morceaux de poisson",
+    ustensils: ["Couteau", "Cocotte", "Blender"], ingredients: ["Poisson", "Miel", "Parmesan", "Vinaigrette"] };
+  for (const engine of [searchFunctional, searchLoops]) {
+    for (const term of ["ail", "lait", "jus", "eau", "coco", "blé", "pois", "mie", "parme", "vin", "vinaigre"]) {
+      assert.equal(engine([unrelated, { name: term }], term).length, 1, term);
+    }
+    assert.equal(engine([unrelated], "cocot").length, 1);
+    assert.equal(engine([unrelated], "laitue").length, 1);
   }
 });

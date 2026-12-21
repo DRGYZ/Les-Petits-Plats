@@ -35,12 +35,14 @@ const wordForms = new Map();
 for (const singular of [
   "oeuf", "poire", "poireau", "pruneau", "oignon", "carotte", "citron", "orange",
   "mangue", "fraise", "courgette", "tomate", "concombre", "poivron", "glacon",
+  "eau", "ail", "lait", "coco", "ble", "vin", "jus", "mie", "parme", "pois", "vinaigre",
   "patate", "douce", "echalote", "champignon", "haricot", "amande", "olive",
 ]) {
-  const plural = singular + (singular.endsWith("eau") ? "x" : "s");
-  const pattern = new RegExp(`\\b(?:${singular}|${plural})\\b`);
-  wordForms.set(singular, pattern);
-  wordForms.set(plural, pattern);
+  const forms = [singular];
+  if (!singular.endsWith("s")) forms.push(singular + (singular.endsWith("eau") ? "x" : "s"));
+  if (singular === "ail") forms.push("aulx");
+  const pattern = new RegExp("\\b(?:" + forms.join("|") + ")\\b");
+  for (const form of forms) wordForms.set(form, pattern);
 }
 
 function matchesTerm(text, term) {

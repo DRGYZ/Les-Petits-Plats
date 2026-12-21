@@ -83,6 +83,8 @@ Pour emporter la liste, ouvrez « Liste de courses » et choisissez « Imprimer 
 
 - Recherche multi-mots (`poulet coco`). Chaque mot doit apparaître dans le texte indexé de la recette, qui regroupe le nom, la description, les ingrédients, l’appareil et les ustensiles.
 
+- Les noms courts qui prêtent à confusion sont recherchés comme des mots entiers. « coco » retrouve les trois recettes à la noix de coco, sans retenir celles qui demandent simplement une cocotte. « eau » ne correspond ni à « couteau » ni à « morceaux ». Les fragments comme « cocot » restent utilisables.
+
 - Normalisation du texte :
   - passage en minuscules
   - suppression des accents
