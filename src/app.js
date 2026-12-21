@@ -930,6 +930,9 @@ function init() {
   // Only one filter dropdown open at a time; close on outside click or Escape
   const dropdowns = [...document.querySelectorAll(".dropdown")];
   dropdowns.forEach((dropdown) => {
+    // Resolve pending typing before the list opens, otherwise the delayed
+    // search can replace an option just as a keyboard user moves to it.
+    dropdown.querySelector("summary").addEventListener("click", submitQuery);
     dropdown.addEventListener("toggle", () => {
       if (dropdown.open) {
         dropdowns.forEach((other) => {

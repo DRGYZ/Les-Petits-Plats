@@ -95,6 +95,19 @@ async function check(page) {
     assert.equal(await firstShortcut.innerText(), '+ Poulet · ' + (pressed === 'true' ? 0 : 1))
   }
   assert.equal(await page.locator('button[data-v]').count(), 0)
+  // Enter a query and open a facet in the same task, ahead of the debounce.
+  assert.equal(await page.evaluate(() => {
+    const input = document.querySelector('#main-search')
+    input.value = 'coco'
+    input.dispatchEvent(new Event('input', { bubbles: true }))
+    document.querySelector('#dd-ingredients summary').click()
+    return document.querySelectorAll('.card').length
+  }), 6)
+  await page.locator('#dd-ingredients button[data-v]').first().waitFor()
+  await page.locator('#dd-ingredients input').press('ArrowDown')
+  await page.locator('#dd-ingredients button[data-v]:focus').waitFor()
+  await page.keyboard.press('Escape')
+  await page.locator('.logo').click()
   const ingredientCount = Number(await page.locator('#count-ingredients').innerText())
   await page.locator('#dd-ingredients summary').click()
   await page.locator('#dd-ingredients button[data-v]').first().waitFor()
