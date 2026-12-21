@@ -66,3 +66,14 @@ test("shared menus keep the selection order after skipping duplicates and unknow
   const { ids } = readComparison(new URLSearchParams("recettes=19,3,3,999,1"), recipes);
   assert.deepEqual(Array.from(selectedRecipes(recipes, ids), recipe => recipe.id), [19, 3, 1]);
 });
+
+test("shopping note excludes checked items and preserves adjusted totals", () => {
+  const selection = [{ name: "Crêpes", servings: 2, ingredients: [
+    { ingredient: "Lait", quantity: 20, unit: "cl" }, "Sel", "Citron",
+  ] }];
+  const items = runInContext("shoppingList", context)(selection, 4);
+  const note = runInContext("shoppingNote", context);
+  const checked = new Set([items.find(item => item.name === "Citron").key]);
+  assert.equal(note(selection, 4, checked),
+    "Liste de courses · 4 pers.\nCrêpes\n\n☐ Lait — 400ml\n☐ Sel — à prévoir");
+});

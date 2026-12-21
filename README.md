@@ -6,6 +6,8 @@ Application front-end réalisée en **JavaScript vanilla** dans le cadre du proj
 
 Le projet compare **deux implémentations de la même recherche** sur un jeu de 50 recettes. Dans la démo, le sélecteur **Moteur JS** permet de changer d’implémentation en conservant la requête et les filtres actifs.
 
+Dans la liste de courses, cochez ce que vous avez déjà. « Télécharger le reste » crée un fichier texte avec les plats, les portions et les ingrédients encore à acheter. Les cases cochées restent privées.
+
 ## Lancer le projet
 
 Le projet est **100% statique**. La première photo de recette se charge immédiatement. Les suivantes sont demandées à l’approche de la zone visible. Le filtrage conserve les photos des cartes toujours présentes.

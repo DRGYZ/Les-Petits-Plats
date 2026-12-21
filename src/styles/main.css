@@ -1682,6 +1682,7 @@ html:has(.compare-dock:not([hidden])) { scroll-padding-bottom: 6rem; }
   font-size: .9rem;
   text-underline-offset: 3px;
 }
+.shopping .card-expand-btn:disabled { opacity: .6; cursor: default; text-decoration: none; }
 .shopping-menu { display: none; }
 .preparation h4 { margin: 1rem 0 .4rem; }
 .preparation p { margin: .4rem 0; }

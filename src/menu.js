@@ -95,3 +95,14 @@ function shoppingList(selection, portions) {
 function selectedRecipes(catalogue, ids) {
   return Array.from(ids, id => catalogue.find(recipe => recipe.id === id)).filter(Boolean);
 }
+
+// Plain text travels well between notes apps. Include only items still needed.
+function shoppingNote(selection, portions, checked) {
+  const remaining = shoppingList(selection, portions).filter(item => !checked.has(item.key));
+  return [
+    "Liste de courses · " + (portions ? portions + " pers." : "quantités d’origine"),
+    selection.map(recipe => recipe.name).join(" · "),
+    "",
+    ...remaining.map(item => "☐ " + item.name + " — " + (item.amount || "à prévoir")),
+  ].join("\n");
+}

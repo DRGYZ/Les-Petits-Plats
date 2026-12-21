@@ -480,6 +480,9 @@ function shoppingMarkup(selection, items) {
         </label>`).join("")}
     </div>
     <button type="button" class="card-expand-btn" data-shop-print>Imprimer la liste</button>
+    <button type="button" class="card-expand-btn" data-shop-save ${remaining ? "" : "disabled"}>
+      Télécharger le reste (.txt)
+    </button>
     <button type="button" class="card-expand-btn" data-shop-reset>Tout décocher</button>
   </details>`;
 }
@@ -1029,6 +1032,7 @@ function init() {
         const list = event.target.closest(".shopping");
         const total = list.querySelectorAll("[data-shop]").length;
         const remaining = list.querySelectorAll("[data-shop]:not(:checked)").length;
+        list.querySelector("[data-shop-save]").disabled = remaining === 0;
         list.querySelector("[role=status]").textContent = `${remaining} / ${total} à prendre`;
         return;
       }
@@ -1050,6 +1054,17 @@ function init() {
       if (e.target.closest("[data-shop-print]")) {
         comparePanelEl.classList.remove("print-recipes");
         window.print();
+        return;
+      }
+      if (e.target.closest("[data-shop-save]")) {
+        const selection = selectedRecipes(recipes, state.compareIds);
+        const note = shoppingNote(selection, state.portions, state.checkedItems);
+        const url = URL.createObjectURL(new Blob([note], { type: "text/plain;charset=utf-8" }));
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = "courses.txt";
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
         return;
       }
       if (e.target.closest("[data-shop-reset]")) {
