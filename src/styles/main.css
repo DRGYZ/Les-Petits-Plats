@@ -1947,6 +1947,7 @@ html:not(.no-recipes) .startup-message,
 }
 
 #menu-notice {
+  color: var(--ink);
   scroll-margin-top: 1rem;
   margin: 0 0 1rem;
   padding: .8rem 1rem;

@@ -61,8 +61,17 @@ async function check(page) {
   await audit(page, 'Mesure de recherche')
   await page.keyboard.press('Escape')
 
-  await page.goto(origin + '/?recettes=3,999&parts=30')
+  await page.goto(origin + '/?recettes=999')
   const notice = page.locator('#menu-notice')
+  await notice.waitFor()
+  const mainSearch = page.locator('#main-search')
+  assert.equal(await mainSearch.getAttribute('aria-describedby'), 'menu-notice')
+  assert((await notice.boundingBox()).y < (await mainSearch.boundingBox()).y)
+  await page.locator('[data-compare-id]').first().click()
+  assert(await notice.isHidden())
+  assert.equal(await mainSearch.getAttribute('aria-describedby'), null)
+
+  await page.goto(origin + '/?recettes=3,999&parts=30')
   await notice.waitFor()
   assert.match(await notice.innerText(), /Menu partiel.*parts invalide/)
   assert(await notice.evaluate(el => {

@@ -270,6 +270,7 @@ function rememberMenuView(address = location.href) {
 
 function syncComparisonLink() {
   document.getElementById("menu-notice").hidden = true;
+  if (inputEl.getAttribute("aria-describedby") === "menu-notice") inputEl.removeAttribute("aria-describedby");
   const url = menuUrl(new URL(location.href));
   if (url.href === location.href || url.protocol === "file:") return;
   rememberMenuView(url.href);
@@ -984,6 +985,12 @@ function init() {
   const notice = document.getElementById("menu-notice");
   notice.textContent = shared.notice;
   notice.hidden = !shared.notice;
+  if (shared.notice && !shared.ids.size) {
+    // With no surviving choices there is no menu to focus. Explain the
+    // broken link before the search field, including on short screens.
+    inputEl.form.before(notice);
+    inputEl.setAttribute("aria-describedby", notice.id);
+  }
   const returning = restoreMenu(state, shared,
     performance.getEntriesByType?.("navigation")[0]?.type === "back_forward" ? history.state?.menuView : null);
   renderComparison();
