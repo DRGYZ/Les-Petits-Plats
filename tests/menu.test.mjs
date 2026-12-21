@@ -39,6 +39,11 @@ test("shared menus accept three distinct catalogue IDs and bounded portions", ()
   const result = menu("recettes=1,1,999,2,3,4&parts=12");
   assert.deepEqual([...result.ids], [1, 2, 3]);
   assert.equal(result.portions, 12);
+  assert.match(result.notice, /Menu partiel/);
+  assert.match(menu("recettes=999").notice, /Aucune recette/);
+  assert.match(menu("recettes=3&parts=4&parts=2").notice, /invalide/);
+  assert.equal(menu("recettes=3,4&parts=2").notice, "");
+  assert.equal(menu("").notice, "");
   for (const parts of ["0", "13", "1.5", "1e1", ""]) {
     assert.equal(menu("recettes=3&parts=" + parts).portions, 0);
   }

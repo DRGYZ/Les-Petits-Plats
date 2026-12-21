@@ -62,12 +62,25 @@ function formatIngredientAmount(item, servings = 0, portions = 0) {
 function readComparison(params, catalogue) {
   const valid = new Set(catalogue.map(recipe => recipe.id));
   const ids = new Set();
-  for (const token of (params.get("recettes") || "").split(",")) {
+  const notices = [];
+  const tokens = params.getAll("recettes").flatMap(value => value.split(","));
+  for (const token of tokens) {
     if (/^[1-9]\d*$/.test(token) && valid.has(Number(token))) ids.add(Number(token));
     if (ids.size === 3) break;
   }
-  const parts = params.get("parts");
-  return { ids, portions: ids.size && /^(?:[1-9]|1[0-2])$/.test(parts) ? Number(parts) : 0 };
+  if (tokens.length !== ids.size) {
+    notices.push(ids.size
+      ? `Menu partiel. ${ids.size} recette${ids.size > 1 ? "s" : ""} sur ${tokens.length} conservée${ids.size > 1 ? "s" : ""} (3 recettes distinctes maximum).`
+      : "Aucune recette du lien n’est disponible. Choisissez un plat dans le catalogue.");
+  } else if (!ids.size && params.has("parts")) {
+    notices.push("Ce lien indique des portions sans préciser de recette.");
+  }
+  const parts = params.getAll("parts");
+  const portions = ids.size && parts.length === 1 && /^(?:[1-9]|1[0-2])$/.test(parts[0]) ? Number(parts[0]) : 0;
+  if (ids.size && parts.length && !portions) {
+    notices.push("Nombre de parts invalide. Les quantités d’origine sont affichées.");
+  }
+  return { ids, portions, notice: notices.join(" ") };
 }
 
 // Sum in grams or millilitres before rounding. Keep volume, mass, counts

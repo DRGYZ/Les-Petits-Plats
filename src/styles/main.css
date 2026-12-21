@@ -1836,3 +1836,13 @@ body:not(.no-recipes) .startup-message,
   .shopping summary { padding-block: .7rem; }
   .compare-dock-inner { gap: 6px; padding: 8px; }
 }
+
+#menu-notice {
+  scroll-margin-top: 1rem;
+  margin: 0 0 1rem;
+  padding: .8rem 1rem;
+  border-left: 4px solid var(--citron);
+  background: white;
+  line-height: 1.5;
+}
+@media print { #menu-notice { display: none; } }

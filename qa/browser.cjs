@@ -42,6 +42,18 @@ async function check(page) {
   await audit(page, 'Mesure de recherche')
   await page.keyboard.press('Escape')
 
+  await page.goto(origin + '/?recettes=3,999&parts=30')
+  const notice = page.locator('#menu-notice')
+  await notice.waitFor()
+  assert.match(await notice.innerText(), /Menu partiel.*parts invalide/)
+  assert(await notice.evaluate(el => {
+    const rect = el.getBoundingClientRect()
+    return document.elementFromPoint(rect.left + 5, rect.top + 5) === el
+  }))
+  assert.equal(await page.locator('.compare-col').count(), 1)
+  await page.locator('#portions').selectOption('2')
+  assert(await notice.isHidden())
+  assert.equal(page.url(), origin + '/?recettes=3&parts=2')
   const shared = origin + '/?recettes=3,1&parts=4'
   await page.route('**/src/menu.js', route => route.fulfill({ status: 503 }))
   await page.goto(shared)

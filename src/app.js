@@ -251,6 +251,7 @@ function updateHistory(next, address = location.href) {
 }
 
 function syncComparisonLink() {
+  document.getElementById("menu-notice").hidden = true;
   const url = menuUrl(new URL(location.href));
   if (url.href === location.href || url.protocol === "file:") return;
   updateHistory(history.state, url);
@@ -906,11 +907,11 @@ function applyAll(recipesArr) {
 // ---- Init ----
 function init() {
   const bar = document.querySelector(".controls-bar");
+  function measureControls() {
+    document.documentElement.style.setProperty("--controls-height", (bar.offsetHeight + 8) + "px");
+  }
   if (bar && typeof ResizeObserver !== "undefined") {
-    new ResizeObserver(() => {
-      const height = bar.offsetHeight + 8;
-      document.documentElement.style.setProperty("--controls-height", height + "px");
-    }).observe(bar);
+    new ResizeObserver(measureControls).observe(bar);
   }
 
   // Prebuild search blobs and permanent facet label index
@@ -923,14 +924,21 @@ function init() {
   restoreFilters();
   window.addEventListener("pageshow", () => setTimeout(syncControls, 0));
   const shared = readComparison(new URLSearchParams(location.search), recipes);
+  const notice = document.getElementById("menu-notice");
+  notice.textContent = shared.notice;
+  notice.hidden = !shared.notice;
   state.compareIds = shared.ids;
   state.portions = shared.portions;
   state.compareOpen = shared.ids.size > 0;
   renderComparison();
   applyAll(recipes);
   if (state.compareOpen) {
-    document.getElementById("portions").focus({ preventScroll: true });
-    comparePanelEl.scrollIntoView({ block: "start" });
+    // ResizeObserver first runs after the initial scroll to a shared menu.
+    if (bar) measureControls();
+    const portions = document.getElementById("portions");
+    if (shared.notice) portions.setAttribute("aria-describedby", notice.id);
+    portions.focus({ preventScroll: true });
+    (shared.notice ? notice : comparePanelEl).scrollIntoView({ block: "start" });
   }
 
   durationEl.addEventListener("change", () => {
