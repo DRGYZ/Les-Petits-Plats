@@ -4,7 +4,7 @@ Application front-end réalisée en **JavaScript vanilla** dans le cadre du proj
 
 [Voir la démo sur GitHub Pages](https://drgyz.github.io/Les-Petits-Plats/)
 
-Le catalogue et les filtres fonctionnent dès que les recettes sont chargées, même si le module de mesure est encore en cours de téléchargement.
+Au bout de trois secondes d’attente, un message propose de recharger la page. Si le téléchargement se termine entre-temps, le menu partagé s’ouvre automatiquement. Le catalogue et les filtres fonctionnent dès que les recettes sont chargées, même si le module de mesure est encore en cours de téléchargement.
 
 Le projet compare **deux implémentations de la même recherche** sur un jeu de 50 recettes. Dans la démo, le sélecteur **Moteur du catalogue** dans le **Labo** permet de changer d’implémentation en conservant la requête et les filtres actifs.
 

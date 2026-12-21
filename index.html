@@ -48,10 +48,10 @@
 
           <div class="startup-message">
             <noscript>Activez JavaScript pour chercher une recette ou ouvrir un menu.</noscript>
-            <p role="alert" hidden>Les recettes sont indisponibles. Vérifiez votre connexion.</p>
+            <p role="status" hidden></p>
             <button type="button" class="card-expand-btn" hidden>Recharger la page</button>
           </div>
-          <div class="hero-search-col">
+          <div class="hero-search-col" data-catalogue inert>
             <form class="hero-search" role="search">
               <label for="main-search" class="sr-only">Rechercher des recettes</label>
               <div class="search-wrapper">
@@ -95,14 +95,14 @@
           </div>
         </div>
 
-        <div class="pantry-row">
+        <div class="pantry-row" data-catalogue inert>
           <span class="pantry-label">Placard :</span>
           <div id="quick-pantry" class="pantry-chips" role="toolbar" aria-label="Placard · recettes par ingrédient"></div>
         </div>
       </div>
     </header>
 
-    <section class="controls-bar" aria-label="Filtres et résultats">
+    <section class="controls-bar" data-catalogue inert aria-label="Filtres et résultats">
       <div class="container">
         <div class="controls">
           <div class="selects">
@@ -295,20 +295,39 @@
     </div>
 
     <script>
-      // Detect a missing deferred script without depending on the app itself.
-      document.addEventListener("DOMContentLoaded", () => {
-        if (typeof recipes !== "undefined" && Array.isArray(recipes) &&
-            typeof runFilterPipeline === "function" && typeof shoppingList === "function" &&
-            typeof init === "function") {
-          init();
-          return;
-        }
-        document.documentElement.classList.add("no-recipes");
-        document.querySelector(".startup-message p").hidden = false;
+      (() => {
+        const message = document.querySelector(".startup-message p");
         const reload = document.querySelector(".startup-message button");
-        reload.hidden = false;
         reload.onclick = () => location.reload();
-      });
+
+        // A stalled deferred script also delays DOMContentLoaded. A late
+        // response can still finish opening the original shared menu.
+        function showNotice(text) {
+          document.documentElement.classList.add("no-recipes");
+          message.hidden = reload.hidden = false;
+          message.textContent = text;
+        }
+        const slow = setTimeout(() => {
+          showNotice("Les recettes tardent à arriver. Vous pouvez patienter ou recharger la page.");
+        }, 3000);
+
+        document.addEventListener("DOMContentLoaded", () => {
+          clearTimeout(slow);
+          if (typeof recipes === "undefined" || !Array.isArray(recipes) ||
+              typeof runFilterPipeline !== "function" || typeof shoppingList !== "function" ||
+              typeof init !== "function") {
+            showNotice("Les recettes sont indisponibles. Vérifiez votre connexion.");
+            return;
+          }
+          const retryFocused = document.activeElement === reload;
+          document.documentElement.classList.remove("no-recipes");
+          document.querySelectorAll("[data-catalogue]").forEach(el => el.inert = false);
+          init();
+          if (retryFocused && document.activeElement === document.body) {
+            document.getElementById("main-search").focus();
+          }
+        });
+      })();
     </script>
     <script src="src/data/recipes.js" defer></script>
     <script src="src/search.js" defer></script>

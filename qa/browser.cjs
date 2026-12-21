@@ -74,6 +74,26 @@ async function check(page) {
   assert(await notice.isHidden())
   assert.equal(page.url(), origin + '/?recettes=3&parts=2')
   const shared = origin + '/?recettes=3,1&parts=4'
+  if (page.viewportSize().width === 320) {
+    let resume
+    const delayed = new Promise(resolve => { resume = resolve })
+    await page.route('**/src/data/recipes.js', async route => {
+      await delayed
+      await route.fallback()
+    }, { times: 1 })
+    try {
+      await page.goto(shared, { waitUntil: 'commit' })
+      await page.getByText(/Les recettes tardent/).waitFor({ timeout: 7000 })
+      assert(await page.locator('#main-search').isHidden())
+      await page.locator('.startup-message button').focus()
+    } finally {
+      resume()
+    }
+    await page.locator('#portions').waitFor()
+    assert.equal(await page.locator('#portions').inputValue(), '4')
+    assert(await page.locator('.startup-message button').isHidden())
+    assert.equal(page.url(), shared)
+  }
   await page.route('**/src/menu.js', route => route.fulfill({ status: 503 }))
   await page.goto(shared)
   await page.unroute('**/src/menu.js')
