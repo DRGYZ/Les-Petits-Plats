@@ -40,6 +40,7 @@ function escapeHTML(str = "") {
 const pad2 = (n) => String(n).padStart(2, "0");
 
 // ---- DOM ----
+const durationEl = document.getElementById("duration");
 const cardsEl = document.getElementById("cards");
 const emptyEl = document.getElementById("empty");
 const countEl = document.getElementById("results-count");
@@ -79,6 +80,7 @@ const state = {
     ustensils: new Set(),
   },
   query: "",
+  maxMinutes: 0,
   compareIds: new Set(),
   compareOpen: false,
   portions: 0,
@@ -216,7 +218,7 @@ function createCard(r, index) {
   const limitReached = !isCompared && state.compareIds.size >= 3;
   const isExpanded = state.expandedIds.has(r.id);
   const loadingAttr = index < 3 ? "eager" : "lazy";
-  const timeText = r.time ? `${r.time} min` : "";
+  const timeText = r.time ? `${r.time} min` : "Durée inconnue";
   const servingsText = `${r.servings || 1} pers.`;
   const ustensilsText = Array.isArray(r.ustensils) && r.ustensils.length
     ? r.ustensils.join(", ")
@@ -387,10 +389,12 @@ function matchesTagSelection(r, selectedObj) {
   return true;
 }
 
-function runFilterPipeline(recipesArr, query, selectedObj) {
+function runFilterPipeline(recipesArr, query, selectedObj, maxMinutes = 0) {
   const trimmed = (query || "").trim();
   const base = trimmed.length >= 3 ? SEARCH_IMPL(recipesArr, trimmed) : recipesArr;
-  return base.filter((r) => matchesTagSelection(r, selectedObj));
+  return base.filter((r) =>
+    (!maxMinutes || (r.time > 0 && r.time <= maxMinutes)) && matchesTagSelection(r, selectedObj)
+  );
 }
 
 // ---- Facets + tags ----
@@ -513,7 +517,7 @@ function renderActiveTags() {
   }
 
   if (activeTagsRowEl) {
-    activeTagsRowEl.hidden = totalChips === 0;
+    activeTagsRowEl.hidden = totalChips === 0 && !state.maxMinutes;
   }
 }
 
@@ -587,7 +591,7 @@ function updateSearchStatus() {
   statusEl.className = "search-status";
   const tokens = tokenize(trimmed);
   const cocoCount = tokens.length > 1 && tokens.includes("coco")
-    ? runFilterPipeline(recipes, "coco", state.selected).length
+    ? runFilterPipeline(recipes, "coco", state.selected, state.maxMinutes).length
     : 0;
   if (cocoCount > 0) {
     statusEl.innerHTML = `<span>Recherche active dès 3 caractères, sans accents.</span><button type="button" class="broaden-btn" id="broaden-coco-btn">Voir aussi « coco » (${cocoCount} recette${cocoCount > 1 ? "s" : ""})</button>`;
@@ -714,7 +718,7 @@ function renderComparison() {
                   <div>
                     <h3 class="compare-col-title">${escapeHTML(r.name)}</h3>
                     <div class="compare-specs">
-                      <span class="compare-time">${r.time} min</span>
+                      <span class="compare-time">${r.time ? `${r.time} min` : "Durée inconnue"}</span>
                       <span class="compare-servings">Base : ${r.servings || 1} pers.</span>
                     </div>
                   </div>
@@ -782,10 +786,22 @@ function buildRecoveryOptions() {
   const trimmed = state.query.trim();
   const tokens = tokenize(trimmed);
 
+  if (state.maxMinutes) {
+    const matches = runFilterPipeline(recipes, trimmed, state.selected);
+    if (matches.length) options.push({
+      label: `Sans limite de durée (${matches.length})`,
+      run: () => {
+        state.maxMinutes = 0;
+        applyAll(recipes);
+        durationEl.focus();
+      },
+    });
+  }
+
   // 1) Drop trailing token from multiword query
   if (tokens.length > 1) {
     const shorter = tokens.slice(0, -1).join(" ");
-    const hits = runFilterPipeline(recipes, shorter, state.selected);
+    const hits = runFilterPipeline(recipes, shorter, state.selected, state.maxMinutes);
     if (hits.length > 0) {
       options.push({
         label: `Essayer « ${shorter} » (${hits.length})`,
@@ -803,7 +819,7 @@ function buildRecoveryOptions() {
         ustensils: new Set(state.selected.ustensils),
       };
       nextSelected[type].delete(norm);
-      const hits = runFilterPipeline(recipes, trimmed, nextSelected);
+      const hits = runFilterPipeline(recipes, trimmed, nextSelected, state.maxMinutes);
       if (hits.length > 0) {
         options.push({
           label: `Retirer « ${getFacetLabel(type, norm)} » (${hits.length})`,
@@ -899,6 +915,7 @@ function setSearchQuery(nextQuery) {
 }
 
 function resetAllFilters(opts = {}) {
+  state.maxMinutes = 0;
   state.selected.ingredients.clear();
   state.selected.appliances.clear();
   state.selected.ustensils.clear();
@@ -906,8 +923,9 @@ function resetAllFilters(opts = {}) {
 }
 
 function applyAll(recipesArr) {
+  durationEl.value = String(state.maxMinutes);
   const t0 = performance.now();
-  const filtered = runFilterPipeline(recipesArr, state.query, state.selected);
+  const filtered = runFilterPipeline(recipesArr, state.query, state.selected, state.maxMinutes);
   const elapsed = performance.now() - t0;
 
   if (perfEl) perfEl.textContent = `Filtrage · ${elapsed.toFixed(2)} ms`;
@@ -954,6 +972,11 @@ function init() {
   allFacets.ustensils.forEach(([n, l]) => FACET_LABELS.ustensils.set(n, l));
 
   applyAll(recipes);
+
+  durationEl.addEventListener("change", () => {
+    state.maxMinutes = Number(durationEl.value);
+    applyAll(recipes);
+  });
 
   // Algorithm switch
   if (implEl) {

@@ -222,3 +222,5 @@ node qa/browser.cjs
 ```
 
 Si Chromium est déjà installé, définissez `CHROMIUM_PATH` avec le chemin de son exécutable et ignorez la commande d’installation du navigateur.
+
+Les deux moteurs acceptent une durée maximale inclusive de 15, 30, 45 ou 60 minutes. Les deux fiches sans durée connue restent visibles dans « Toute durée ». Les suggestions de recherche tiennent compte de la limite active.

@@ -123,3 +123,19 @@ test("shopping list adds before rounding and keeps incompatible units separate",
   assert.equal(rows[2].amount, "0,33kg");
   assert.equal(list([recipe, recipe], 0)[1].amount, "4g");
 });
+
+test("time caps include the boundary, exclude unknown durations and preserve both engines", () => {
+  const fixtures = [
+    { id: 1001, time: 0, name: "Riz" },
+    { id: 1002, time: 15, name: "Riz" },
+    { id: 1003, time: 16, name: "Riz" },
+    { id: 1004, time: 10, name: "Pâtes" },
+  ];
+  for (const engine of [searchFunctional, searchLoops]) {
+    setEngine(engine);
+    const ids = limit => Array.from(runFilterPipeline(fixtures, "riz", selectFacets(), limit), row => row.id);
+    assert.deepEqual(ids(15), [1002]);
+    assert.deepEqual(ids(0), [1001, 1002, 1003]);
+    assert.equal(runFilterPipeline(recipes, "", selectFacets(), 15).length, 10);
+  }
+});
