@@ -111,6 +111,8 @@ Node.js 20 ou supérieur suffit pour lancer ce contrôle depuis la racine du dé
 
 L’indicateur **Filtrage** affiche la durée d’une seule exécution de la recherche et des filtres sélectionnés. L’index est préparé au chargement. Le calcul des options de filtres et des suggestions, le rendu des cartes et le délai de saisie sont hors mesure. Le navigateur, le cache et l’échauffement du moteur JavaScript peuvent faire varier la valeur affichée.
 
+Pour comparer les deux moteurs avec les données actuelles, lancez `node benchmark.mjs`. Le script vérifie les identifiants dans l’ordre pour six requêtes, prépare l’index et échauffe chaque moteur. Il alterne leur ordre de passage sur 20 séries de 1 200 recherches, puis affiche la médiane des temps moyens par requête. Seule la recherche principale est chronométrée. Le contexte JavaScript isolé de Node et le matériel influencent ces mesures. Elles ne prédisent pas le délai d’affichage dans un navigateur.
+
 Le [résumé du benchmark de formation](benchmark_resultats.pdf) est conservé comme livrable historique. La démo affiche des mesures ponctuelles et le test ci-dessus vérifie l’équivalence des résultats.
 
 ---
@@ -119,6 +121,7 @@ Le [résumé du benchmark de formation](benchmark_resultats.pdf) est conservé c
 
 ```
 .
+├── benchmark.mjs
 ├── index.html
 ├── public/
 │   └── assets/
@@ -130,6 +133,7 @@ Le [résumé du benchmark de formation](benchmark_resultats.pdf) est conservé c
 │   └── styles/
 │       └── main.css
 ├── tests/
+│   ├── load-app.mjs
 │   └── search.test.mjs
 ├── README.md
 ├── Fiche_investigation_finale.pdf
