@@ -479,6 +479,7 @@ async function check(page) {
 
 async function checkTouch(page) {
   await page.goto(origin)
+  assert(await page.locator('#duration').first().evaluate(el => parseFloat(getComputedStyle(el).fontSize) >= 16))
   const compare = page.locator('[data-compare-id]').first()
   await compare.waitFor()
   assert((await compare.boundingBox()).height >= 44)
@@ -501,10 +502,15 @@ async function run() {
     executablePath: engine === 'chromium' ? process.env.CHROMIUM_PATH : undefined,
   })
   try {
-    const cases = [{ width: 320 }, { width: 1366 }]
-    if (engine === 'chromium') cases.push({ width: 360, touch: true })
+    const cases = process.argv.includes('--touch') ? [] : [{ width: 320 }, { width: 1366 }]
+    cases.push({ width: 360, touch: true })
     for (const { width, touch = false } of cases) {
-      const page = await browser.newPage({ viewport: { width, height: 820 }, hasTouch: touch, reducedMotion: 'reduce' })
+      const page = await browser.newPage({
+        viewport: { width, height: 820 },
+        hasTouch: touch,
+        isMobile: touch && engine !== 'firefox',
+        reducedMotion: 'reduce',
+      })
       page.setDefaultTimeout(5000)
       const errors = []
       page.on('pageerror', error => errors.push(error.message))

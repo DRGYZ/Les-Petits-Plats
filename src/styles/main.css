@@ -1865,6 +1865,7 @@ html:not(.no-recipes) .startup-message,
 .startup-message button { margin-top: 1rem; }
 
 @media screen and (pointer: coarse) {
+  .algo-select, .duration-filter select, .portion-bar select { font-size: max(1rem, 16px); }
   .pantry-row { min-height: 51px; }
   .logo, .algo-select, .hero-input, .hero-btn, .pantry-pill, .dd-search, .dd-list button,
   .duration-filter select, .compare-toggle-btn, .compare-close-btn, .compare-dock-btn,
