@@ -1166,6 +1166,12 @@ function init() {
 
   // Quick pantry chips (event delegation)
   if (quickPantryEl) {
+    const pantryToggle = document.querySelector(".pantry-toggle");
+    pantryToggle.addEventListener("click", () => {
+      const expand = pantryToggle.getAttribute("aria-expanded") !== "true";
+      pantryToggle.setAttribute("aria-expanded", String(expand));
+      pantryToggle.querySelector("span").textContent = expand ? "−" : "+";
+    });
     quickPantryEl.addEventListener("focusin", ({ target }) => {
       for (const pill of quickPantryEl.children) pill.tabIndex = pill === target ? 0 : -1;
       target.scrollIntoView({ block: "nearest", inline: "nearest" });

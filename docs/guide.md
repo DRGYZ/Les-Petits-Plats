@@ -4,7 +4,7 @@
 
 ## Lancer le projet
 
-Le projet est **100% statique**. La première photo de recette se charge immédiatement. Les suivantes sont demandées à l’approche de la zone visible. Le filtrage conserve les photos des cartes toujours présentes.
+Le projet est **100% statique**. La photo de fond est réservée aux écrans de plus de 760 px de large. La première photo de recette se charge immédiatement. Les suivantes sont demandées à l’approche de la zone visible. Le filtrage conserve les photos des cartes toujours présentes.
 Il n'y a **aucune installation npm** ni build à exécuter.
 
 ### Option 1 — VS Code + Live Server

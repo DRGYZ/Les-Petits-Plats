@@ -11,16 +11,6 @@
   <body>
     <a class="skip-link" href="#results">Aller aux résultats</a>
     <header class="hero">
-      <img
-        class="hero-bg"
-        src="public/assets/images/hero.jpg"
-        alt=""
-        aria-hidden="true"
-        width="1600"
-        height="900"
-        fetchpriority="high"
-        decoding="async"
-      />
       <div class="hero-scrim" aria-hidden="true"></div>
 
       <div class="hero-inner container">
@@ -96,7 +86,10 @@
         </div>
 
         <div class="pantry-row" data-catalogue inert>
-          <span class="pantry-label">Placard :</span>
+          <span class="pantry-label">Placard</span>
+          <button type="button" class="pantry-toggle" aria-expanded="false" aria-controls="quick-pantry">
+            Placard <span aria-hidden="true">+</span>
+          </button>
           <div id="quick-pantry" class="pantry-chips" role="toolbar" aria-label="Placard · recettes par ingrédient"></div>
         </div>
       </div>
