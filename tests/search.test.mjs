@@ -139,3 +139,22 @@ test("time caps include the boundary, exclude unknown durations and preserve bot
     assert.equal(runFilterPipeline(recipes, "", selectFacets(), 15).length, 10);
   }
 });
+
+test("recovery can remove a leading typo while preserving the time limit", () => {
+  const recover = runInContext("buildRecoveryOptions", context);
+  state.selected = selectFacets();
+  state.maxMinutes = 15;
+  state.query = "xyzzy citron";
+  for (const engine of [searchFunctional, searchLoops]) {
+    setEngine(engine);
+    const count = runFilterPipeline(recipes, "citron", state.selected, 15).length;
+    assert.ok(count > 0);
+    const labels = Array.from(recover(), item => item.label);
+    assert.ok(labels.includes(`Essayer « citron » (${count})`));
+    assert.equal(labels.at(-1), "Tout afficher (50)");
+    assert.ok(labels.every(label => !label.includes("coco")));
+    updateSearchStatus();
+    assert.ok(searchStatus.innerHTML.includes("Voir aussi « citron »"));
+  }
+  state.maxMinutes = 0;
+});

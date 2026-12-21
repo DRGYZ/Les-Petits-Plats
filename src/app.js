@@ -590,15 +590,16 @@ function updateSearchStatus() {
 
   statusEl.className = "search-status";
   const tokens = tokenize(trimmed);
-  const cocoCount = tokens.length > 1 && tokens.includes("coco")
-    ? runFilterPipeline(recipes, "coco", state.selected, state.maxMinutes).length
+  const last = tokens.at(-1);
+  const count = tokens.length > 1 && last.length >= 3
+    ? runFilterPipeline(recipes, last, state.selected, state.maxMinutes).length
     : 0;
-  if (cocoCount > 0) {
-    statusEl.innerHTML = `<span>Recherche active dès 3 caractères, sans accents.</span><button type="button" class="broaden-btn" id="broaden-coco-btn">Voir aussi « coco » (${cocoCount} recette${cocoCount > 1 ? "s" : ""})</button>`;
-    const broadenBtn = document.getElementById("broaden-coco-btn");
-    if (broadenBtn) {
-      broadenBtn.addEventListener("click", () => setSearchQuery("coco"));
-    }
+  if (count > 0) {
+    statusEl.innerHTML = `<span>Recherche active dès 3 caractères, sans accents.</span><button type="button" class="broaden-btn" id="broaden-btn">Voir aussi « ${escapeHTML(last)} » (${count} recette${count > 1 ? "s" : ""})</button>`;
+    document.getElementById("broaden-btn")?.addEventListener("click", () => {
+      setSearchQuery(last);
+      inputEl.focus();
+    });
     return;
   }
 
@@ -798,19 +799,22 @@ function buildRecoveryOptions() {
     });
   }
 
-  // 1) Drop trailing token from multiword query
-  if (tokens.length > 1) {
-    const shorter = tokens.slice(0, -1).join(" ");
-    const hits = runFilterPipeline(recipes, shorter, state.selected, state.maxMinutes);
-    if (hits.length > 0) {
-      options.push({
+  // Try dropping one word at a time, keeping the other criteria intact.
+  // Limit work for long pasted queries and always leave space for a reset.
+  if (tokens.length > 1 && tokens.length <= 12) {
+    const tried = new Set();
+    for (let i = tokens.length - 1; i >= 0 && options.length < 3; i--) {
+      const shorter = tokens.filter((_, j) => i !== j).join(" ");
+      if (shorter.length < 3 || tried.has(shorter)) continue;
+      tried.add(shorter);
+      const hits = runFilterPipeline(recipes, shorter, state.selected, state.maxMinutes);
+      if (hits.length) options.push({
         label: `Essayer « ${shorter} » (${hits.length})`,
         run: () => setSearchQuery(shorter),
       });
     }
   }
 
-  // 2) Drop an incompatible active tag
   for (const type of ["appliances", "ustensils", "ingredients"]) {
     for (const norm of state.selected[type]) {
       const nextSelected = {
@@ -832,45 +836,24 @@ function buildRecoveryOptions() {
     }
   }
 
-  // 3) If "coco" query has narrower variant, offer widening before reset
-  if (tokens.includes("coco") && trimmed !== "coco") {
-    const cocoHits = SEARCH_IMPL(recipes, "coco");
-    if (cocoHits.length > 0) {
-      options.push({
-        label: `Toutes les recettes « coco » (${cocoHits.length})`,
-        run: () => {
-          resetAllFilters({ keepQuery: "coco" });
-        },
-      });
-    }
+  if (trimmed.length >= 3) {
+    const matches = runFilterPipeline(recipes, "", state.selected, state.maxMinutes);
+    if (matches.length && matches.length < recipes.length) options.push({
+      label: `Garder uniquement les filtres (${matches.length})`,
+      run: () => setSearchQuery(""),
+    });
   }
 
-  // 4) Full reset (becomes primary action when no narrower query/tag adjustment applies)
-  options.push({
+  return [...options.slice(0, 3), {
     label: `Tout afficher (${recipes.length})`,
     run: () => resetAllFilters(),
-  });
-
-  // 5) Optional starter discovery suggestion for unrelated zero-hit searches
-  if (!tokens.includes("coco")) {
-    const pouletCocoHits = SEARCH_IMPL(recipes, "poulet coco");
-    if (pouletCocoHits.length > 0) {
-      options.push({
-        label: `Essayer « poulet coco » (${pouletCocoHits.length})`,
-        run: () => {
-          resetAllFilters({ keepQuery: "poulet coco" });
-        },
-      });
-    }
-  }
-
-  return options.slice(0, 4);
+  }];
 }
 
 function renderEmptyState() {
   if (!emptyEl) return;
   const trimmed = state.query.trim();
-  const titleText = trimmed
+  const titleText = trimmed.length >= 3
     ? `Aucune recette pour « ${trimmed} »`
     : "Aucune recette ne correspond à ces filtres";
   const options = buildRecoveryOptions();
@@ -899,7 +882,9 @@ function renderEmptyState() {
   emptyEl.querySelectorAll("[data-recovery-idx]").forEach((btn) => {
     btn.addEventListener("click", () => {
       const idx = Number(btn.getAttribute("data-recovery-idx"));
-      if (options[idx]) options[idx].run();
+      if (!options[idx]) return;
+      options[idx].run();
+      if (document.activeElement === document.body) inputEl.focus();
     });
   });
 }

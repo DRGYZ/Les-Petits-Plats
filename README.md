@@ -63,7 +63,7 @@ Le projet fonctionne **entièrement côté client**.
 
 - Affichage d’un **état vide** si aucune recette ne correspond
 
-- Le raccourci **Voir aussi « coco »** conserve les filtres actifs et indique le nombre de recettes disponibles après élargissement. Dans l’état vide, **Toutes les recettes « coco »** efface les filtres pour afficher les résultats de cette recherche sur l’ensemble du jeu de données.
+- Le raccourci **Voir aussi** reprend le dernier mot de la recherche et conserve les filtres et la durée. En l’absence de résultats, les suggestions indiquent combien de recettes retrouver en retirant un mot ou un critère. **Tout afficher** réinitialise la recherche.
 
 Un **debounce** est appliqué aux champs de recherche afin d’éviter des recalculs inutiles lors de la saisie utilisateur.
 
