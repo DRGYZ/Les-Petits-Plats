@@ -6,6 +6,28 @@ function setupEngineLab(trigger, state, submitQuery) {
   const status = document.getElementById("lab-status");
   const outputs = ["functional", "loops"].map(id => document.getElementById("lab-" + id));
   const engines = [searchFunctional, searchLoops];
+  // Read the implementations used by this page, including local changes.
+  const source = dialog.querySelectorAll("#lab-source code");
+  engines.forEach((engine, i) => { source[i].textContent = engine.toString(); });
+
+  function describePath(query, resultCount) {
+    // Count outside the timed batches, using the same index and duration test.
+    const matches = searchFunctional(recipes, query);
+    const stages = [["Catalogue", recipes.length], ["Texte", matches.length]];
+    if (state.maxMinutes) {
+      stages.push([state.maxMinutes + " min max.", matches.filter(r => matchesTime(r, state.maxMinutes)).length]);
+    }
+    if (Object.values(state.selected).some(tags => tags.size)) stages.push(["Filtres", resultCount]);
+    const path = document.getElementById("lab-path");
+    path.replaceChildren(...stages.map(([label, count]) => {
+      const row = document.createElement("li");
+      const value = document.createElement("strong");
+      value.textContent = count;
+      row.append(label, value);
+      return row;
+    }));
+  }
+
   const rounds = 8;
   let frame;
 
@@ -23,6 +45,7 @@ function setupEngineLab(trigger, state, submitQuery) {
     repeat.disabled = false;
     const run = engine => runFilterPipeline(recipes, query, state.selected, state.maxMinutes, engine);
     const [first, second] = engines.map(run);
+    describePath(query, first.length);
     for (const output of outputs) output.textContent = "—";
     if (first.length !== second.length || first.some((recipe, i) => recipe.id !== second[i].id)) {
       status.textContent = "Les moteurs donnent des résultats différents. Mesure interrompue.";

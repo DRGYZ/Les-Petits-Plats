@@ -256,6 +256,30 @@ body {
 #engine-lab dl div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px; padding-block: 10px; font: 600 .85rem var(--font-mono); }
 #engine-lab dl div + div { border-top: 1px solid #465052; }
 #engine-lab dd { color: var(--citron); margin: 0; }
+#lab-path {
+  list-style: none;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+#lab-path li {
+  flex: 1 1 90px;
+  padding: 6px 10px;
+  border-left: 3px solid var(--basil);
+  background: var(--bg-subtle);
+}
+#lab-path strong { display: block; font: 700 1.1rem var(--font-mono); }
+#lab-source summary { padding-block: 12px; cursor: pointer; font-weight: 700; }
+#lab-source pre {
+  padding: 12px;
+  border-radius: 8px;
+  background: var(--bg-workbench);
+  color: white;
+  font: .8rem/1.6 var(--font-mono);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
 #lab-status { font-weight: 700; }
 #lab-method { color: var(--ink-muted); font-size: .82rem; }
 

@@ -266,6 +266,15 @@ async function check(page) {
   await page.getByText('6 recettes identiques, dans le même ordre.').waitFor()
   assert.match(await page.locator('#lab-functional').innerText(), /µs|Non mesurable/)
   assert.match(await page.locator('#lab-loops').innerText(), /µs|Non mesurable/)
+  assert.deepEqual(await page.locator('#lab-path strong').allTextContents(), ['50', '6'])
+  await page.locator('#lab-source summary').click()
+  assert(await page.evaluate(() => {
+    const source = document.querySelectorAll('#lab-source code')
+    const lab = document.querySelector('#engine-lab')
+    return source[0].textContent === searchFunctional.toString() &&
+      source[1].textContent === searchLoops.toString() && lab.scrollWidth <= lab.clientWidth
+  }))
+  await page.locator('#lab-source summary').click()
   await page.locator('#lab-repeat').click()
   await page.keyboard.press('Escape')
   await page.locator('#engine-lab').waitFor({ state: 'hidden' })

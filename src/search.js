@@ -130,12 +130,15 @@ function matchesTagSelection(r, selectedObj) {
   return true;
 }
 
+function matchesTime(recipe, maxMinutes) {
+  return !maxMinutes || (recipe.time > 0 && recipe.time <= maxMinutes &&
+    (!recipe.wait || recipe.wait.minutes < maxMinutes));
+}
+
 function runFilterPipeline(recipesArr, query, selectedObj, maxMinutes = 0, engine = SEARCH_IMPL) {
   const trimmed = (query || "").trim();
   const base = trimmed.length >= 3 ? engine(recipesArr, trimmed) : recipesArr;
-  return base.filter((r) =>
-    (!maxMinutes || (r.time > 0 && r.time <= maxMinutes && (!r.wait || r.wait.minutes < maxMinutes))) && matchesTagSelection(r, selectedObj)
-  );
+  return base.filter(r => matchesTime(r, maxMinutes) && matchesTagSelection(r, selectedObj));
 }
 
 function collectFacets(list) {
