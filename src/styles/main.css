@@ -1653,12 +1653,27 @@ body {
   cursor: pointer;
 }
 .shopping-complete,
-.shopping:has([data-shop-filter]:checked) .shopping-items label:has(:checked) { display: none; }
+.shopping:has([data-shop-filter]:checked) .shopping-row:has(:checked) { display: none; }
 .shopping:has([data-shop-filter]:checked):not(:has([data-shop]:not(:checked))) .shopping-complete {
   display: block;
   font-weight: 700;
 }
 .shopping input:checked ~ * { text-decoration: line-through; color: var(--ink-muted); }
+.shopping-sources {
+  display: none;
+  color: var(--ink-muted);
+  font-size: .85rem;
+  padding: 0;
+  list-style: none;
+  line-height: 1.5;
+  margin: .4rem 0;
+  overflow-wrap: anywhere;
+}
+@media screen {
+  .shopping:has([data-shop-sources]:checked) .shopping-sources { display: grid; gap: .3rem; }
+  .shopping-sources li { display: flex; justify-content: space-between; gap: .6rem; }
+  .shopping-sources strong { text-align: right; font-variant-numeric: tabular-nums; }
+}
 .shopping-items b { margin-left: auto; text-align: right; }
 
 .card-compare-btn:disabled {

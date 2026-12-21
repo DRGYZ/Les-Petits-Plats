@@ -86,17 +86,22 @@ function shoppingList(selection, portions) {
       const numeric = raw !== "" && Number.isFinite(Number(raw));
       const [base, multiplier] = numeric && metricUnits.has(unit) ? metricUnits.get(unit) : [unit, 1];
       const key = JSON.stringify([ingredientKey(name), base, numeric ? null : raw]);
-      if (!groups.has(key)) groups.set(key, { name, unit: base, quantity: numeric ? 0 : raw });
-      if (numeric) groups.get(key).quantity += Number(raw) * multiplier * factor;
+      if (!groups.has(key)) groups.set(key, { name, unit: base, quantity: numeric ? 0 : raw, sources: [] });
+      const group = groups.get(key);
+      if (numeric) group.quantity += Number(raw) * multiplier * factor;
+      group.sources.push({
+        recipe: recipe.name,
+        amount: formatIngredientAmount(item, recipe.servings, portions),
+      });
     }
   }
-  return Array.from(groups.values(), ({ name, unit, quantity }) => {
+  return Array.from(groups.values(), ({ name, unit, quantity, sources }) => {
     const largeUnit = unit === "g" ? "kg" : unit === "ml" ? "L" : null;
     const display = largeUnit && quantity >= 1000 && Number.isInteger(quantity / 10)
       ? { quantity: quantity / 1000, unit: largeUnit }
       : { quantity, unit };
     const amount = formatIngredientAmount(display, 1, 1);
-    return { name, amount, key: JSON.stringify([ingredientKey(name), unit, amount]) };
+    return { name, amount, sources, key: JSON.stringify([ingredientKey(name), unit, amount]) };
   }).sort((a, b) => a.name.localeCompare(b.name, "fr"));
 }
 

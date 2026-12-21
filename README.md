@@ -14,6 +14,8 @@ Dans la liste de courses, cochez ce que vous avez déjà. « Télécharger le re
 
 Les deux moteurs reconnaissent les variantes connues du catalogue. Par exemple, « bananes » retrouve aussi les recettes dont l’ingrédient est « Banane ». Cette correspondance s’applique aussi au surlignage.
 
+Pour répartir un ingrédient entre les plats, cochez « Voir les quantités par recette ». Avec `?recettes=15,18,19&parts=8`, les 3,28 L de lait se répartissent entre les crêpes (480 ml), le smoothie (80 cl) et le shake (2 L). La liste imprimée conserve les totaux.
+
 Pendant les courses, « Masquer les ingrédients cochés » garde uniquement ce qui reste à prendre, y compris à l’impression. Décocher cette option permet de corriger un oubli sans perdre les autres coches.
 
 ## Lancer le projet

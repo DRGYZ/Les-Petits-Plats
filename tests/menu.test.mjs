@@ -93,3 +93,12 @@ test("countable ingredients use exact fractions and the French unit agrees", () 
   ] }], 1);
   assert.equal(items[0].amount, "2/3 gousse");
 });
+
+test("scaled totals keep the original units of each recipe and follow menu order", () => {
+  const list = runInContext("shoppingList", context);
+  const items = list([19, 15, 18].map(id => recipes.find(r => r.id === id)), 8);
+  const milk = items.find(row => row.name === "Lait");
+  assert.equal(milk.amount, "3,28L");
+  assert.deepEqual(Array.from(milk.sources, item => item.amount), ["2L", "480ml", "80cl"]);
+  assert.equal(milk.sources[0].recipe, "Shake Banane Kiwi");
+});
