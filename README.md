@@ -73,7 +73,7 @@ Les colonnes, les liens et les fiches imprimées suivent l’ordre de sélection
 
 Si le lien contient des doublons, des numéros inconnus ou plus de trois recettes, un message signale le menu partiel. Une quantité invalide ou ambiguë rétablit les portions originales. Le prochain partage reprend uniquement les choix valides.
 
-Ajoutez jusqu’à trois recettes au comparatif et ajustez les portions. Ouvrez « Partager le menu » et copiez le lien proposé pour rouvrir le menu, par exemple `?recettes=1,3&parts=4`. Le lien conserve les recettes et le nombre de personnes. Le bouton Précédent retrouve la durée, le moteur et les filtres du catalogue dans cette entrée de l’historique. Ces choix sont absents du lien partagé. Le site ne copie ni la recherche libre ni les cases cochées dans l’historique.
+Ajoutez jusqu’à trois recettes au comparatif et ajustez les portions. Ouvrez « Partager le menu » et copiez le lien proposé pour rouvrir le menu, par exemple `?recettes=1,3&parts=4`. Le lien conserve les recettes et le nombre de personnes. Le bouton Précédent retrouve les recettes dépliées, l’ouverture du comparatif et de la liste de courses, la durée, le moteur et les filtres du catalogue dans cette entrée de l’historique. Ces choix sont absents du lien partagé. Le site ne copie ni la recherche libre ni les cases cochées dans l’historique.
 
 Pour emporter la liste, ouvrez « Liste de courses » et choisissez « Imprimer la liste ». La feuille reprend les recettes, les portions et la liste telle qu’elle est affichée, avec ou sans les lignes cochées. Les cartes de résultats sont masquées.
 

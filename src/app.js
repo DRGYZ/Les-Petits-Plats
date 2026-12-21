@@ -264,11 +264,27 @@ function updateHistory(next, address = location.href) {
   }
 }
 
+// Preserve open panels on Back without serializing searches or checklists.
+function rememberMenuView(address = location.href) {
+  const changed = address !== location.href;
+  if (!changed && !state.compareIds.size && !history.state?.menuView) return;
+  const ids = [...state.compareIds];
+  const menuView = ids.length ? {
+    ids: ids.join(","),
+    open: state.compareOpen,
+    shopping: state.shoppingOpen,
+    expanded: ids.filter(id => state.expandedIds.has(id)),
+  } : null;
+  if (changed || JSON.stringify(menuView) !== JSON.stringify(history.state?.menuView)) {
+    updateHistory({ ...history.state, menuView }, address);
+  }
+}
+
 function syncComparisonLink() {
   document.getElementById("menu-notice").hidden = true;
   const url = menuUrl(new URL(location.href));
   if (url.href === location.href || url.protocol === "file:") return;
-  updateHistory(history.state, url);
+  rememberMenuView(url.href);
 }
 
 // These interactions do not change search results. Keep image elements and focus intact.
@@ -294,6 +310,7 @@ function toggleSteps(id) {
   const expanded = !state.expandedIds.has(id);
   if (expanded) state.expandedIds.add(id);
   else state.expandedIds.delete(id);
+  if (state.compareIds.has(id)) rememberMenuView();
   const button = cardsEl.querySelector(`[data-expand-id="${id}"]`);
   if (button) {
     const card = button.closest(".card");
@@ -581,6 +598,7 @@ function stepCount(done, total) {
 }
 
 function renderComparison() {
+  rememberMenuView();
   // Undo belongs to the current list and portions only.
   state.clearedItems = null;
   const compareRecipes = selectedRecipes(recipes, state.compareIds);
@@ -977,10 +995,19 @@ function init() {
   notice.hidden = !shared.notice;
   state.compareIds = shared.ids;
   state.portions = shared.portions;
-  state.compareOpen = shared.ids.size > 0;
+  const view = history.state?.menuView;
+  const returning = view && view.ids === [...shared.ids].join(",") &&
+    performance.getEntriesByType?.("navigation")[0]?.type === "back_forward";
+  state.compareOpen = shared.ids.size > 0 && (!returning || view.open === true);
+  if (returning) {
+    state.shoppingOpen = view.shopping === true;
+    for (const id of shared.ids) {
+      if (Array.isArray(view.expanded) && view.expanded.includes(id)) state.expandedIds.add(id);
+    }
+  }
   renderComparison();
   applyAll(recipes);
-  if (state.compareOpen) {
+  if (state.compareOpen && !returning) {
     // ResizeObserver first runs after the initial scroll to a shared menu.
     if (bar) measureControls();
     const portions = document.getElementById("portions");
@@ -1227,7 +1254,10 @@ function init() {
       }
     });
     comparePanelEl.addEventListener("toggle", (event) => {
-      if (event.target.matches(".shopping")) state.shoppingOpen = event.target.open;
+      if (event.target.matches(".shopping")) {
+        state.shoppingOpen = event.target.open;
+        rememberMenuView();
+      }
     }, true);
     comparePanelEl.addEventListener("change", (event) => {
       if (event.target.matches("[data-step]")) {
