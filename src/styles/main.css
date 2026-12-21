@@ -1568,3 +1568,22 @@ body {
   cursor: not-allowed;
   transform: none;
 }
+
+[hidden] { display: none !important; }
+@media (max-width: 400px) {
+  .dd-count { margin-left: 0; }
+  .dropdown summary {
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    padding: 6px 2px;
+    min-height: 48px;
+  }
+}
+
+@media (max-width: 760px) {
+  .tags-active { max-height: 18dvh; overflow-y: auto; }
+  .dropdown .dd-list { max-height: min(240px, 36dvh); }
+  .compare-panel { scroll-margin-top: 132px; }
+}
