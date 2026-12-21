@@ -1,13 +1,14 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="fr" class="no-recipes">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="description" content="Trouvez une recette parmi 50 plats, comparez deux moteurs de recherche et préparez une liste de courses adaptée à vos portions." />
     <title>Les Petits Plats — Atelier Ardoise &amp; Citron</title>
+    <script>document.documentElement.classList.remove("no-recipes");</script>
     <link rel="stylesheet" href="src/styles/main.css" />
   </head>
-  <body class="no-recipes">
+  <body>
     <a class="skip-link" href="#results">Aller aux résultats</a>
     <header class="hero">
       <img
@@ -295,7 +296,6 @@
 
     <script>
       // Detect a missing deferred script without depending on the app itself.
-      document.body.classList.remove("no-recipes");
       document.addEventListener("DOMContentLoaded", () => {
         if (typeof recipes !== "undefined" && Array.isArray(recipes) &&
             typeof runFilterPipeline === "function" && typeof shoppingList === "function" &&
@@ -303,7 +303,7 @@
           init();
           return;
         }
-        document.body.classList.add("no-recipes");
+        document.documentElement.classList.add("no-recipes");
         document.querySelector(".startup-message p").hidden = false;
         const reload = document.querySelector(".startup-message button");
         reload.hidden = false;

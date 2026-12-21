@@ -135,6 +135,7 @@ body {
 }
 
 .hero-topbar {
+  min-height: 44px;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -439,6 +440,7 @@ body {
 
 /* Quick Pantry Strip */
 .pantry-row {
+  min-height: 45px;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -1837,7 +1839,7 @@ html:has(.compare-dock:not([hidden])) { scroll-padding-bottom: 6rem; }
   }
 }
 
-body:not(.no-recipes) .startup-message,
+html:not(.no-recipes) .startup-message,
 .no-recipes :is(.hero-search-col, .controls-bar, .pantry-row, .perf-badge, .skip-link) {
   display: none;
 }
@@ -1845,6 +1847,7 @@ body:not(.no-recipes) .startup-message,
 .startup-message button { margin-top: 1rem; }
 
 @media screen and (pointer: coarse) {
+  .pantry-row { min-height: 51px; }
   .logo, .algo-select, .hero-input, .hero-btn, .pantry-pill, .dd-search, .dd-list button,
   .duration-filter select, .compare-toggle-btn, .compare-close-btn, .compare-dock-btn,
   .card-compare-btn, .compare-remove-btn, .card-expand-btn, .shopping .card-expand-btn,
