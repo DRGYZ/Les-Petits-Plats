@@ -108,7 +108,16 @@ function formatIngredientAmount(item, servings = 0, portions = 0) {
   const number = Number(original);
   if (!Number.isFinite(number)) return [original, unit].filter(Boolean).join(" ");
   const value = portions > 0 && servings > 0 ? number * portions / servings : number;
-  if (metricLabels.has(unit)) return frenchQuantity.format(value) + "\u00a0" + unit;
+  if (metricLabels.has(unit)) {
+    // Keep familiar recipe units unless rounding would lose precision
+    // compared with the shopping list, which sums grams and millilitres.
+    const smaller = metricUnits.get(unit);
+    if (smaller && Math.abs(value * 100 - Math.round(value * 100)) > 1e-9) {
+      const [base, multiplier] = smaller;
+      return frenchQuantity.format(value * multiplier) + "\u00a0" + base;
+    }
+    return frenchQuantity.format(value) + "\u00a0" + unit;
+  }
   const label = countLabels.has(unit) && value < 2 ? unit.slice(0, -1) : unit;
   return [countAmount(value), label].filter(Boolean).join(" ");
 }

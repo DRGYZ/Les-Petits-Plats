@@ -27,6 +27,29 @@ test("comparison scales from original quantities and preserves missing units", (
   assert.equal(format("Sel", 4, 2), "");
 });
 
+test("scaled recipe units retain shopping-list precision for every serving choice", () => {
+  const format = runInContext("formatIngredientAmount", context);
+  const list = runInContext("shoppingList", context);
+  const units = { g: 1, kg: 1000, ml: 1, cl: 10, L: 1000 };
+  const measure = amount => {
+    const [digits, unit] = amount.split("\u00a0");
+    return Number(digits.replaceAll("\u202f", "").replace(",", ".")) * units[unit];
+  };
+  assert.equal(format({ quantity: 1, unit: "litre" }, 6, 1), "166,67\u00a0ml");
+  assert.equal(format({ quantity: 1, unit: "litre" }, 6, 3), "0,5\u00a0L");
+  for (const recipe of recipes) {
+    for (const item of recipe.ingredients) {
+      if (!Number.isFinite(measure(format(item)))) continue;
+      for (let portions = 1; portions <= 12; portions++) {
+        const shown = format(item, recipe.servings, portions);
+        const [row] = list([{ ...recipe, ingredients: [item] }], portions);
+        assert.ok(Math.abs(measure(shown) - measure(row.amount)) < 1e-8,
+          recipe.name + " / " + portions + " / " + shown + " vs " + row.amount);
+      }
+    }
+  }
+});
+
 test("shopping list adds before rounding and keeps incompatible units separate", () => {
   const list = runInContext("shoppingList", context);
   const recipe = { servings: 3, ingredients: [
