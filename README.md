@@ -4,6 +4,8 @@ Application front-end réalisée en **JavaScript vanilla** dans le cadre du proj
 
 [Voir la démo sur GitHub Pages](https://drgyz.github.io/Les-Petits-Plats/)
 
+Le catalogue et les filtres fonctionnent dès que les recettes sont chargées, même si le module de mesure est encore en cours de téléchargement.
+
 Le projet compare **deux implémentations de la même recherche** sur un jeu de 50 recettes. Dans la démo, le sélecteur **Moteur JS** permet de changer d’implémentation en conservant la requête et les filtres actifs.
 
 Cliquez sur le temps de filtrage pour ouvrir « Deux moteurs, une recherche ». Les deux moteurs utilisent la même requête et les mêmes filtres, sans changer l’affichage du catalogue. Si le texte est trop court, l’atelier propose « coco ». Il vérifie d’abord les identifiants et leur ordre, puis alterne le premier moteur de chaque série. La médiane de huit séries limite l’effet des fluctuations. Chaque série comporte 100 essais par moteur, moins pour les longues saisies. Ces mesures locales, hors rendu, ne désignent pas de gagnant universel.

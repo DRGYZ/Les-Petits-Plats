@@ -893,9 +893,14 @@ function init() {
     applyAll(recipes);
   });
 
-  const labButton = document.getElementById("search-perf");
-  if (typeof setupEngineLab === "function") setupEngineLab(labButton, state, submitQuery);
-  else labButton.hidden = true;
+  // A slow or missing benchmark must never delay the recipe catalogue.
+  function enableLab() {
+    const button = document.getElementById("search-perf");
+    setupEngineLab(button, state, submitQuery);
+    button.hidden = false;
+  }
+  if (typeof setupEngineLab === "function") enableLab();
+  else document.getElementById("lab-script").addEventListener("load", enableLab, { once: true });
 
   // Algorithm switch
   if (implEl) {

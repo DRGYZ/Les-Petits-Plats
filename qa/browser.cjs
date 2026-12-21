@@ -8,6 +8,26 @@ const origin = 'http://localhost'
 const root = path.resolve(__dirname, '..')
 
 async function check(page) {
+  // Hold one request open until the independent interaction succeeds.
+  let release
+  const pending = new Promise(resolve => { release = resolve })
+  await page.route('**/engineLab.js', async route => {
+    await pending
+    await route.fallback()
+  }, { times: 1 })
+  try {
+    await page.goto(origin, { waitUntil: 'domcontentloaded' })
+    await page.locator('#main-search').fill('coco')
+    await page.locator('#main-search').press('Enter')
+    assert.equal(await page.locator('.card').count(), 6)
+    assert(await page.locator('#search-perf').isHidden())
+  } finally {
+    release()
+  }
+  await page.locator('#search-perf').click()
+  await page.getByText(/6 recettes identiques/).waitFor()
+  await page.keyboard.press('Escape')
+
   const shared = origin + '/?recettes=3,1&parts=4'
   await page.route('**/src/menu.js', route => route.fulfill({ status: 503 }))
   await page.goto(shared)

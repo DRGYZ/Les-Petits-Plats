@@ -36,7 +36,7 @@
                 <option value="functional">searchFunctional</option>
                 <option value="loops">searchLoops</option>
               </select>
-              <button type="button" id="search-perf" class="perf-badge" aria-haspopup="dialog"
+              <button type="button" id="search-perf" class="perf-badge" hidden aria-haspopup="dialog"
                 aria-label="Comparer les moteurs de recherche" aria-describedby="elapsed" title="Comparer les moteurs de recherche">
                 <span>Comparer · </span><span id="elapsed">…</span> ↗
               </button>
@@ -320,7 +320,7 @@
     <script src="src/data/recipes.js" defer></script>
     <script src="src/search.js" defer></script>
     <script src="src/menu.js" defer></script>
-    <script src="src/engineLab.js" defer></script>
+    <script id="lab-script" src="src/engineLab.js" async></script>
     <script src="src/app.js" defer></script>
   </body>
 </html>
