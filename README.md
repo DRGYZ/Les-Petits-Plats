@@ -210,3 +210,15 @@ Tests sans dépendance : `node --test`.
 La liste de courses regroupe les ingrédients de même nom et de même unité avant arrondi. Une ligne cochée reste cochée tant que sa quantité ne change pas. Les coches restent en mémoire uniquement pendant la visite.
 
 Au troisième choix, les autres boutons de comparaison sont désactivés pour éviter de remplacer une recette sans prévenir. Retirez une recette pour libérer une place. La lecture des étapes et les changements de sélection conservent les cartes déjà présentes.
+
+## Parcours navigateur facultatif
+
+Avec Node.js 24, depuis la racine du dépôt, Playwright vérifie le parcours à 320 et 1366 px sans serveur ni requêtes externes. Le moteur de test reste séparé de l’application.
+
+```sh
+npm install --prefix qa --no-save --package-lock=false playwright-core@1.66.1
+node qa/node_modules/playwright-core/cli.js install chromium --only-shell
+node qa/browser.cjs
+```
+
+Si Chromium est déjà installé, définissez `CHROMIUM_PATH` avec le chemin de son exécutable et ignorez la commande d’installation du navigateur.

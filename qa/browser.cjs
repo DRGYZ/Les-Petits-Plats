@@ -1,0 +1,64 @@
+const assert = require('node:assert/strict')
+const path = require('node:path')
+const { chromium } = require('playwright-core')
+
+const origin = 'http://localhost'
+const root = path.resolve(__dirname, '..')
+
+async function check(page) {
+  await page.goto(origin)
+  await page.locator('#dd-ingredients summary').click()
+  await page.locator('#dd-ingredients input').fill('choc')
+  await page.keyboard.press('ArrowDown')
+  assert(await page.locator('#dd-ingredients button[data-v]').first().evaluate(el => el.matches(':focus')))
+  await page.keyboard.press('Escape')
+  const buttons = page.locator('[data-compare-id]')
+  const firstImage = await page.locator('.card img').first().elementHandle()
+  for (const index of [0, 1, 2]) await buttons.nth(index).click()
+  assert(await buttons.nth(3).isDisabled())
+  for (const index of [1, 2]) await buttons.nth(index).click()
+  assert(await firstImage.evaluate(img => img === document.querySelector('.card img')))
+  await page.locator('#compare-dock-open').click()
+  await page.locator('.shopping summary').click()
+  await page.locator('[data-shop]').first().check()
+  assert.match(await page.locator('.shopping summary').innerText(), /4 \/ 5/)
+  await page.locator('#portions').selectOption('2')
+  assert.match(await page.locator('.compare-ings').innerText(), /800ml/)
+  await page.locator('[data-compare-remove]').click()
+  assert(await buttons.first().evaluate(el => el.matches(':focus')))
+}
+
+async function run() {
+  const browser = await chromium.launch({
+    executablePath: process.env.CHROMIUM_PATH,
+  })
+  try {
+    for (const width of [320, 1366]) {
+      const page = await browser.newPage({ viewport: { width, height: 820 }, reducedMotion: 'reduce' })
+      page.setDefaultTimeout(5000)
+      const errors = []
+      page.on('pageerror', error => errors.push(error.message))
+      // Serve only the checkout. The test never depends on remote services.
+      await page.route('**/*', route => {
+        const url = new URL(route.request().url())
+        if (url.origin !== origin) return route.abort()
+        const relative = decodeURIComponent(url.pathname)
+        const file = path.resolve(root, '.' + relative, relative.endsWith('/') ? 'index.html' : '')
+        if (!file.startsWith(root + path.sep)) return route.abort()
+        return route.fulfill({ path: file })
+      })
+      await check(page)
+      assert.deepEqual(errors, [])
+      assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+      await page.close()
+      console.log(width + 'px OK')
+    }
+  } finally {
+    await browser.close()
+  }
+}
+
+run().catch(error => {
+  console.error(error)
+  process.exitCode = 1
+})
