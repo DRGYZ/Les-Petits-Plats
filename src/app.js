@@ -406,43 +406,37 @@ function renderActiveTags() {
 }
 
 function renderFacetList(type, entries) {
-  const rootId =
-    type === "ingredients"
-      ? "dd-ingredients"
-      : type === "appliances"
-      ? "dd-appliances"
-      : "dd-ustensils";
-  const countBadgeId =
-    type === "ingredients"
-      ? "count-ingredients"
-      : type === "appliances"
-      ? "count-appliances"
-      : "count-ustensils";
-
-  const root = document.getElementById(rootId);
-  if (!root) return;
-
+  const root = document.getElementById("dd-" + type);
   const input = root.querySelector(".dd-search");
   const list = root.querySelector(".dd-list");
-  const badgeEl = document.getElementById(countBadgeId);
   const sel = state.selected[type];
-  const q = type === "ingredients" ? ingredientKey(input?.value) : normalize(input?.value);
-
   const available = entries.filter(([norm]) => !sel.has(norm));
-  if (badgeEl) badgeEl.textContent = String(available.length);
+  document.getElementById("count-" + type).textContent = String(available.length);
 
-  const shown = available.filter(([norm]) => !q || (type === "ingredients" ? ingredientText(norm) : norm).includes(q));
+  // The counts are always visible. Only build option buttons for an open list.
+  function showOptions() {
+    if (!root.open) {
+      // A reopened list must not briefly offer choices from an older search.
+      list.replaceChildren();
+      return;
+    }
+    const q = type === "ingredients" ? ingredientKey(input.value) : normalize(input.value);
+    const shown = available.filter(([norm]) => !q || (type === "ingredients" ? ingredientText(norm) : norm).includes(q));
 
-  list.innerHTML = shown.length
-    ? shown
-        .map(
-          ([norm, label, count], index) =>
-            `<li><button type="button" data-v="${escapeHTML(norm)}" tabindex="${index ? -1 : 0}" title="${escapeHTML(
-              label
-            )}"><span>${escapeHTML(label)}</span><span class="dd-item-count">${count}</span></button></li>`
-        )
-        .join("")
-    : `<li class="dd-empty">Aucune option restante</li>`;
+    list.innerHTML = shown.length
+      ? shown
+          .map(
+            ([norm, label, count], index) =>
+              `<li><button type="button" data-v="${escapeHTML(norm)}" tabindex="${index ? -1 : 0}" title="${escapeHTML(
+                label
+              )}"><span>${escapeHTML(label)}</span><span class="dd-item-count">${count}</span></button></li>`
+          )
+          .join("")
+      : `<li class="dd-empty">Aucune option restante</li>`;
+  }
+  root.ontoggle = showOptions;
+  input.oninput = showOptions;
+  showOptions();
 
   list.onclick = (event) => {
     const option = event.target.closest("button[data-v]");
@@ -453,7 +447,11 @@ function renderFacetList(type, entries) {
     applyAll(recipes);
     root.querySelector("summary").focus();
   };
-  input.oninput = () => renderFacetList(type, entries);
+}
+
+// Clear a dropdown's local search separately from the main recipe query.
+function clearFacetSearches() {
+  for (const input of document.querySelectorAll(".dd-search")) input.value = "";
 }
 
 // ---- Search status + Empty recovery + Compare ----
@@ -797,6 +795,7 @@ function setSearchQuery(nextQuery) {
 }
 
 function resetAllFilters(opts = {}) {
+  clearFacetSearches();
   state.maxMinutes = 0;
   state.selected.ingredients.clear();
   state.selected.appliances.clear();
@@ -851,9 +850,7 @@ function applyAll(recipesArr) {
 
   const facets = collectFacets(filtered);
   renderQuickPantry(facets.ingredients);
-  renderFacetList("ingredients", facets.ingredients);
-  renderFacetList("appliances", facets.appliances);
-  renderFacetList("ustensils", facets.ustensils);
+  for (const type of facetTypes) renderFacetList(type, facets[type]);
 
   const empty = filtered.length === 0;
   emptyEl.hidden = !empty;
@@ -931,7 +928,7 @@ function init() {
     const ddInput = dropdown.querySelector(".dd-search");
     const ddClear = dropdown.querySelector(".dd-clear");
     dropdown.addEventListener("keydown", (event) => {
-      if (!dropdown.open) return;
+      if (!dropdown.open || event.altKey || event.ctrlKey || event.metaKey) return;
       if (event.key === "Escape") {
         event.preventDefault();
         dropdown.open = false;
@@ -1032,6 +1029,7 @@ function init() {
       target.scrollIntoView({ block: "nearest", inline: "nearest" });
     });
     quickPantryEl.addEventListener("keydown", (event) => {
+      if (event.altKey || event.ctrlKey || event.metaKey) return;
       const { target, key } = event;
       let next;
       if (key === "Home") next = quickPantryEl.firstElementChild;
