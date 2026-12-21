@@ -121,6 +121,22 @@ function updateIngredients(card, recipe, tokens) {
     .join("");
 }
 
+// Full-size recipe photos are the largest assets. Fetch them shortly before
+// they enter view, with native lazy loading as a fallback on older browsers.
+function loadPhoto(photo) {
+  photo.src = photo.dataset.src;
+  delete photo.dataset.src;
+}
+
+const nearbyPhotos = typeof IntersectionObserver === "undefined" ? null :
+  new IntersectionObserver(entries => {
+    for (const { target, isIntersecting } of entries) {
+      if (!isIntersecting || !target.isConnected) continue;
+      nearbyPhotos.unobserve(target);
+      loadPhoto(target);
+    }
+  }, { rootMargin: "300px 0px" });
+
 function createCard(r, index) {
   const title = escapeHTML(r.name || r.title || "Recette");
   const desc = escapeHTML(r.description || "");
@@ -129,7 +145,6 @@ function createCard(r, index) {
   const isCompared = state.compareIds.has(r.id);
   const limitReached = !isCompared && state.compareIds.size >= 3;
   const isExpanded = state.expandedIds.has(r.id);
-  const loadingAttr = index < 3 ? "eager" : "lazy";
   const timeText = r.time ? `${r.time} min` : "Durée inconnue";
   const servingsText = `${r.servings || 1} pers.`;
   const ustensilsText = Array.isArray(r.ustensils) && r.ustensils.length
@@ -141,11 +156,10 @@ function createCard(r, index) {
   el.innerHTML = `
     <div class="card-media">
       <img
-        src="${imgPath}"
+        data-src="${imgPath}"
         alt="${title}"
         width="800"
         height="533"
-        loading="${loadingAttr}"
         decoding="async"
       />
       <div class="card-media-badges">
@@ -199,12 +213,19 @@ function createCard(r, index) {
         <span class="card-id">#${pad2(r.id)}</span>
       </div>
     </div>`;
-  el.querySelector(".card-media img").addEventListener("error", event => {
+  const photo = el.querySelector(".card-media img");
+  photo.addEventListener("error", event => {
     const fallback = document.createElement("span");
     fallback.className = "missing-photo";
     fallback.textContent = "Photo indisponible";
     event.target.replaceWith(fallback);
   }, { once: true });
+  if (index === 0 || !nearbyPhotos) {
+    if (index > 0) photo.loading = "lazy";
+    loadPhoto(photo);
+  } else {
+    nearbyPhotos.observe(photo);
+  }
   return el;
 }
 
@@ -259,6 +280,8 @@ function render(list) {
   const remaining = new Set(list);
   for (const [recipe, card] of visibleCards) {
     if (remaining.has(recipe)) continue;
+    const pending = card.querySelector("img[data-src]");
+    if (pending) nearbyPhotos?.unobserve(pending);
     card.remove();
     visibleCards.delete(recipe);
   }

@@ -21,6 +21,11 @@ async function check(page) {
   await page.route('**/images/Recette01.jpg', route => route.abort(), { times: 1 })
   await page.goto(origin)
   await page.locator('.missing-photo').waitFor()
+  const lastPhoto = page.locator('.card-media img').last()
+  assert.equal(await lastPhoto.getAttribute('src'), null)
+  await lastPhoto.scrollIntoViewIfNeeded()
+  await page.waitForFunction(() => document.querySelector('.card:last-child img')?.naturalWidth > 0)
+  await page.evaluate(() => window.scrollTo(0, 0))
   const skip = page.locator('.skip-link')
   await skip.waitFor({ state: 'attached' })
   // WebKit on Windows omits anchors from the default Tab sequence.
