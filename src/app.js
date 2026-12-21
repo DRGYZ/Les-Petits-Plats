@@ -140,11 +140,8 @@ function isIngredientMatched(ingredientName, tokens = tokenize(state.query)) {
 }
 
 // ---- Rendering: Cards ----
-function createCard(r, index, tokens) {
-  const title = escapeHTML(r.name || r.title || "Recette");
-  const desc = escapeHTML(r.description || "");
-  const imgPath = r.image ? `public/assets/images/${escapeHTML(r.image)}` : "";
-  const rawIngredients = r.ingredients || [];
+function updateIngredients(card, recipe, tokens) {
+  const rawIngredients = recipe.ingredients || [];
 
   const matched = [];
   const unmatched = [];
@@ -156,7 +153,13 @@ function createCard(r, index, tokens) {
   }
   const orderedIngredients = [...matched, ...unmatched];
 
-  const ingredientsHTML = orderedIngredients
+  const signature = matched.map(({ name }) => name).join("|");
+  if (card.dataset.matches === signature) return;
+  card.dataset.matches = signature;
+  const badge = card.querySelector(".match-badge");
+  badge.hidden = !matched.length;
+  badge.textContent = `✓ ${matched.length} ingrédient${matched.length > 1 ? "s" : ""} repéré${matched.length > 1 ? "s" : ""}`;
+  card.querySelector(".ingredients-grid").innerHTML = orderedIngredients
     .map(({ name, item, hit }) => {
       const amount = formatIngredientAmount(item);
       return `
@@ -166,6 +169,12 @@ function createCard(r, index, tokens) {
         </div>`;
     })
     .join("");
+}
+
+function createCard(r, index) {
+  const title = escapeHTML(r.name || r.title || "Recette");
+  const desc = escapeHTML(r.description || "");
+  const imgPath = r.image ? `public/assets/images/${escapeHTML(r.image)}` : "";
 
   const isCompared = state.compareIds.has(r.id);
   const limitReached = !isCompared && state.compareIds.size >= 3;
@@ -215,22 +224,16 @@ function createCard(r, index, tokens) {
         <span class="card-servings">${escapeHTML(servingsText)}</span>
       </div>
 
-      ${
-        matched.length > 0
-          ? `<div class="match-badge">✓ ${matched.length} ingrédient${
-              matched.length > 1 ? "s" : ""
-            } repéré${matched.length > 1 ? "s" : ""}</div>`
-          : ""
-      }
+      <div class="match-badge" hidden></div>
 
       <p class="card-description${isExpanded ? " is-expanded" : ""}">${desc}</p>
 
       <div class="card-section">
         <div class="card-meta-row">
-          <p class="card-label">Ingrédients (${rawIngredients.length})</p>
+          <p class="card-label">Ingrédients (${r.ingredients.length})</p>
           <span class="card-ustensils">Ustensiles : ${escapeHTML(ustensilsText)}</span>
         </div>
-        <div class="ingredients-grid">${ingredientsHTML}</div>
+        <div class="ingredients-grid"></div>
       </div>
 
       <div class="card-footer">
@@ -310,12 +313,30 @@ function toggleSteps(id) {
   if (state.compareIds.has(id) && state.compareOpen) renderComparison();
 }
 
+// Both engines preserve catalogue order. Remove only vanished results and
+// insert new cards around the survivors, preserving their photos and focus.
+const visibleCards = new Map();
+
 function render(list) {
-  cardsEl.innerHTML = "";
-  const frag = document.createDocumentFragment();
   const tokens = tokenize(state.query);
-  list.forEach((r, idx) => frag.appendChild(createCard(r, idx, tokens)));
-  cardsEl.appendChild(frag);
+  const remaining = new Set(list);
+  for (const [recipe, card] of visibleCards) {
+    if (remaining.has(recipe)) continue;
+    card.remove();
+    visibleCards.delete(recipe);
+  }
+
+  let next = cardsEl.firstElementChild;
+  list.forEach((recipe, index) => {
+    let card = visibleCards.get(recipe);
+    if (!card) {
+      card = createCard(recipe, index);
+      visibleCards.set(recipe, card);
+    }
+    updateIngredients(card, recipe, tokens);
+    if (card !== next) cardsEl.insertBefore(card, next);
+    next = card.nextElementSibling;
+  });
   if (countEl) {
     countEl.textContent = `${pad2(list.length)} recette${
       list.length > 1 ? "s" : ""
