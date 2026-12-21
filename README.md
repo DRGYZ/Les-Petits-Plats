@@ -6,37 +6,50 @@ Application front-end réalisée en **JavaScript vanilla** dans le cadre du proj
 
 Le projet compare **deux implémentations de la même recherche** sur un jeu de 50 recettes. Dans la démo, le sélecteur **Moteur JS** permet de changer d’implémentation en conservant la requête et les filtres actifs.
 
----
+## Lancer le projet
 
-# Objectifs du projet
+Le projet est **100% statique**.
+Il n'y a **aucune installation npm** ni build à exécuter.
 
-- Intégrer une interface de recherche avec ingrédients du placard, filtres par tags et comparateur de recettes sur ordinateur et mobile
-- Implémenter la **recherche principale** sur les recettes
-- Implémenter des **filtres dynamiques par tags**
-  - ingrédients
-  - appareils
-  - ustensiles
+### Option 1 — VS Code + Live Server
 
-- Comparer **deux approches algorithmiques** pour la recherche principale (`searchFunctional` et `searchLoops`)
-- Produire une **fiche d’investigation** avec benchmark et recommandation finale
+1. Ouvrir le dossier du projet dans **VS Code**
+2. Ouvrir `index.html`
+3. Lancer **Open with Live Server**
 
----
+### Option 2 — Serveur local Python
 
-# Stack technique
+Depuis la racine du projet :
 
-- HTML5
-- CSS3 (interface adaptative sur ordinateur et mobile)
-- JavaScript (vanilla)
-- Jeu de 50 recettes dans un tableau JavaScript local (`src/data/recipes.js`)
-- Images JPEG dans `public/assets/images`, avec chargement différé des images après les trois premières cartes
-- Aucun framework JavaScript
-- Aucun build tool
+```bash
+python -m http.server 5500
+```
 
-Le projet fonctionne **entièrement côté client**.
+Puis ouvrir dans le navigateur :
 
----
+```
+http://localhost:5500/index.html
+```
 
-# Fonctionnalités principales
+## Préparer un menu pour quatre
+
+Ouvrez `index.html?recettes=1,3&parts=4` pour réunir la limonade de coco et le poulet coco réunionnais. Dépliez la liste de courses. Les deux recettes demandent au total 2 L de lait de coco. Cochez ce que vous avez déjà dans le placard.
+
+![Deux recettes pour quatre personnes et leur liste de courses commune](docs/screenshots/menu.png)
+
+Ajoutez jusqu’à trois recettes au comparatif, puis choisissez de 1 à 12 personnes. Les quantités numériques sont recalculées depuis la recette de base et arrondies à deux décimales. Les étapes, les temps de cuisson et les quantités non renseignées restent inchangés. Sélectionnez « Chaque recette originale » pour revenir aux valeurs initiales.
+
+La liste de courses additionne les masses (g et kg) et les volumes (ml, cl et litres) avant arrondi. Elle distingue les pièces, les cuillères et les quantités non précisées. Quelques variantes du catalogue comme « Banane » et « Bananes » sont regroupées dans la liste et les filtres. Une ligne cochée reste cochée tant que sa quantité ne change pas. Les coches restent en mémoire uniquement pendant la visite.
+
+Au troisième choix, les autres boutons de comparaison sont désactivés pour éviter de remplacer une recette sans prévenir. Retirez une recette pour libérer une place. La lecture des étapes et les changements de sélection conservent les cartes déjà présentes.
+
+### Partager un menu
+
+Ajoutez jusqu’à trois recettes au comparatif et ajustez les portions. Copiez l’adresse de la page pour rouvrir le menu, par exemple `?recettes=1,3&parts=4`. Le lien conserve les recettes et le nombre de personnes. Les recherches, les filtres et les cases cochées de la liste de courses restent sur la page en cours.
+
+Pour emporter la liste, ouvrez « Liste de courses » et choisissez « Imprimer la liste ». Les recettes, les portions et les ingrédients cochés figurent sur la feuille. Les cartes de résultats sont masquées.
+
+## Fonctionnalités principales
 
 - Barre de recherche principale
 
@@ -67,9 +80,35 @@ Le projet fonctionne **entièrement côté client**.
 
 Un **debounce** est appliqué aux champs de recherche afin d’éviter des recalculs inutiles lors de la saisie utilisateur.
 
----
+Les deux moteurs acceptent une durée maximale inclusive de 15, 30, 45 ou 60 minutes. Les deux fiches sans durée connue restent visibles dans « Toute durée ». Les suggestions de recherche tiennent compte de la limite active.
 
-# Bonnes pratiques appliquées
+## Objectifs du projet
+
+- Intégrer une interface de recherche avec ingrédients du placard, filtres par tags et comparateur de recettes sur ordinateur et mobile
+- Implémenter la **recherche principale** sur les recettes
+- Implémenter des **filtres dynamiques par tags**
+  - ingrédients
+  - appareils
+  - ustensiles
+
+- Comparer **deux approches algorithmiques** pour la recherche principale (`searchFunctional` et `searchLoops`)
+- Produire une **fiche d’investigation** avec benchmark et recommandation finale
+
+## Stack technique
+
+- HTML5
+- CSS3 (interface adaptative sur ordinateur et mobile)
+- JavaScript (vanilla)
+- Jeu de 50 recettes dans un tableau JavaScript local (`src/data/recipes.js`)
+- Images JPEG dans `public/assets/images`, avec chargement différé des images après les trois premières cartes
+- Aucun framework JavaScript
+- Aucun build tool
+
+Le projet fonctionne **entièrement côté client**.
+
+Les polices variables Plus Jakarta Sans, JetBrains Mono proviennent de Fontsource 5.3.1 (sous-ensemble latin). Les fichiers WOFF2 et leurs licences SIL OFL 1.1 sont dans `public/assets/fonts/`. Le navigateur charge les polices depuis le site.
+
+## Bonnes pratiques appliquées
 
 - Découpage du code en **fonctions réutilisables**
 - Pré-calcul et **cache des blobs de recherche** pour limiter les traitements répétés
@@ -81,30 +120,24 @@ Un **debounce** est appliqué aux champs de recherche afin d’éviter des recal
   - gestion des filtres
   - initialisation
 
----
-
-# Comparaison algorithmique
+## Comparaison algorithmique
 
 Deux implémentations ont été développées pour la **recherche principale uniquement**.
 
-## 1) Approche fonctionnelle
+### 1) Approche fonctionnelle
 
 `searchFunctional` utilise `filter` et `every` pour exprimer directement la condition de recherche. C’est le moteur sélectionné au chargement.
 
----
-
-## 2) Approche par boucles natives
+### 2) Approche par boucles natives
 
 `searchLoops` utilise des boucles `for` et un `break` dès qu’un mot ne correspond pas. Les deux moteurs parcourent les recettes dans l’ordre du jeu de données et utilisent le même texte normalisé et le même filtrage par tags.
 
----
-
-# Vérifier les résultats et lire le temps de filtrage
+## Vérifier les résultats et lire le temps de filtrage
 
 Le test compare les identifiants ordonnés renvoyés par les deux moteurs sur les 50 recettes du dépôt. Il couvre les accents, les recherches multi-mots, les trois types de filtres, les recherches vides et les recherches sans résultat. Il vérifie aussi le compteur du raccourci « coco ».
 
 ```bash
-node --test tests/search.test.mjs
+node --test
 ```
 
 Node.js 20 ou supérieur suffit pour lancer ce contrôle depuis la racine du dépôt, sans installation de dépendances.
@@ -117,9 +150,29 @@ Pour comparer les deux moteurs avec les données actuelles, lancez `node benchma
 
 Le [résumé du benchmark de formation](benchmark_resultats.pdf) est conservé comme livrable historique. La démo affiche des mesures ponctuelles et le test ci-dessus vérifie l’équivalence des résultats.
 
----
+## Parcours navigateur facultatif
 
-# Arborescence du projet
+Avec Node.js 24, depuis la racine du dépôt, Playwright vérifie le parcours à 320 et 1366 px sans serveur ni requêtes externes. Le moteur de test reste séparé de l’application.
+
+```sh
+npm install --prefix qa --no-save --package-lock=false playwright-core@1.66.1
+node qa/node_modules/playwright-core/cli.js install chromium --only-shell
+node qa/browser.cjs
+```
+
+Si Chromium est déjà installé, définissez `CHROMIUM_PATH` avec le chemin de son exécutable et ignorez la commande d’installation du navigateur.
+
+Pour exécuter le même parcours dans Firefox ou WebKit, installez les moteurs souhaités après Playwright.
+
+```sh
+node qa/node_modules/playwright-core/cli.js install firefox webkit
+node qa/browser.cjs firefox
+node qa/browser.cjs webkit
+```
+
+Le test utilise les fichiers locaux. Les vérifications sur les moteurs de bureau ne couvrent pas les appareils mobiles réels. Sous Windows, WebKit ignore certains liens avec Tab. Le test place alors directement le focus sur ces liens.
+
+## Arborescence du projet
 
 ```
 .
@@ -144,38 +197,7 @@ Le [résumé du benchmark de formation](benchmark_resultats.pdf) est conservé c
 └── benchmark_resultats.pdf
 ```
 
----
-
-# Lancer le projet
-
-Le projet est **100% statique**.
-Il n'y a **aucune installation npm** ni build à exécuter.
-
-## Option 1 — VS Code + Live Server
-
-1. Ouvrir le dossier du projet dans **VS Code**
-2. Ouvrir `index.html`
-3. Lancer **Open with Live Server**
-
----
-
-## Option 2 — Serveur local Python
-
-Depuis la racine du projet :
-
-```bash
-python -m http.server 5500
-```
-
-Puis ouvrir dans le navigateur :
-
-```
-http://localhost:5500/index.html
-```
-
----
-
-# Documents fournis
+## Documents fournis
 
 - **Fiche_investigation_finale.pdf**
   Document principal de comparaison des deux algorithmes
@@ -186,9 +208,7 @@ http://localhost:5500/index.html
 - **benchmark_resultats.pdf**
   Résumé des mesures de performance réalisées
 
----
-
-# Note sur les images
+## Note sur les images
 
 Dans certaines archives partagées, le dossier des images peut être retiré afin d’alléger le poids du projet.
 
@@ -202,50 +222,6 @@ Dans ce cas :
 public/assets/images
 ```
 
----
-
-# Auteur
+## Auteur
 
 Projet réalisé par **Yazan** dans le cadre de la formation **OpenClassrooms**.
-
-## Comparer à portions égales
-
-Ajoutez jusqu’à trois recettes au comparatif, puis choisissez de 1 à 12 personnes. Les quantités numériques sont recalculées depuis la recette de base et arrondies à deux décimales. Les étapes, les temps de cuisson et les quantités non renseignées restent inchangés. Sélectionnez « Chaque recette originale » pour revenir aux valeurs initiales.
-
-Tests sans dépendance : `node --test`.
-
-La liste de courses additionne les masses (g et kg) et les volumes (ml, cl et litres) avant arrondi. Elle distingue les pièces, les cuillères et les quantités non précisées. Quelques variantes du catalogue comme « Banane » et « Bananes » sont regroupées dans la liste et les filtres. Une ligne cochée reste cochée tant que sa quantité ne change pas. Les coches restent en mémoire uniquement pendant la visite.
-
-Au troisième choix, les autres boutons de comparaison sont désactivés pour éviter de remplacer une recette sans prévenir. Retirez une recette pour libérer une place. La lecture des étapes et les changements de sélection conservent les cartes déjà présentes.
-
-## Parcours navigateur facultatif
-
-Avec Node.js 24, depuis la racine du dépôt, Playwright vérifie le parcours à 320 et 1366 px sans serveur ni requêtes externes. Le moteur de test reste séparé de l’application.
-
-```sh
-npm install --prefix qa --no-save --package-lock=false playwright-core@1.66.1
-node qa/node_modules/playwright-core/cli.js install chromium --only-shell
-node qa/browser.cjs
-```
-
-Si Chromium est déjà installé, définissez `CHROMIUM_PATH` avec le chemin de son exécutable et ignorez la commande d’installation du navigateur.
-
-Pour exécuter le même parcours dans Firefox ou WebKit, installez les moteurs souhaités après Playwright.
-
-```sh
-node qa/node_modules/playwright-core/cli.js install firefox webkit
-node qa/browser.cjs firefox
-node qa/browser.cjs webkit
-```
-
-Le test utilise les fichiers locaux. Les vérifications sur les moteurs de bureau ne couvrent pas les appareils mobiles réels. Sous Windows, WebKit ignore certains liens avec Tab. Le test place alors directement le focus sur ces liens.
-
-Les deux moteurs acceptent une durée maximale inclusive de 15, 30, 45 ou 60 minutes. Les deux fiches sans durée connue restent visibles dans « Toute durée ». Les suggestions de recherche tiennent compte de la limite active.
-
-### Partager un menu
-
-Ajoutez jusqu’à trois recettes au comparatif et ajustez les portions. Copiez l’adresse de la page pour rouvrir le menu, par exemple `?recettes=1,3&parts=4`. Le lien conserve les recettes et le nombre de personnes. Les recherches, les filtres et les cases cochées de la liste de courses restent sur la page en cours.
-
-Pour emporter la liste, ouvrez « Liste de courses » et choisissez « Imprimer la liste ». Les recettes, les portions et les ingrédients cochés figurent sur la feuille. Les cartes de résultats sont masquées.
-
-Les polices variables Plus Jakarta Sans, JetBrains Mono proviennent de Fontsource 5.3.1 (sous-ensemble latin). Les fichiers WOFF2 et leurs licences SIL OFL 1.1 sont dans `public/assets/fonts/`. Le navigateur charge les polices depuis le site.
