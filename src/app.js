@@ -213,6 +213,7 @@ function createCard(r, index) {
     .join("");
 
   const isCompared = state.compareIds.has(r.id);
+  const limitReached = !isCompared && state.compareIds.size >= 3;
   const isExpanded = state.expandedIds.has(r.id);
   const loadingAttr = index < 3 ? "eager" : "lazy";
   const timeText = r.time ? `${r.time} min` : "";
@@ -246,6 +247,8 @@ function createCard(r, index) {
         type="button"
         class="card-compare-btn${isCompared ? " is-active" : ""}"
         data-compare-id="${r.id}"
+        ${limitReached ? "disabled" : ""}
+        aria-label="Comparer · ${title}"
         aria-pressed="${isCompared ? "true" : "false"}"
       >
         ${isCompared ? "✓ Comparé" : "+ Comparer"}
@@ -281,6 +284,7 @@ function createCard(r, index) {
           type="button"
           class="card-expand-btn"
           data-expand-id="${r.id}"
+          aria-label="${isExpanded ? "Réduire" : "Lire toute la recette"} · ${title}"
           aria-expanded="${isExpanded ? "true" : "false"}"
         >
           ${isExpanded ? "Réduire" : "Lire toute la recette"}
@@ -289,6 +293,34 @@ function createCard(r, index) {
       </div>
     </div>`;
   return el;
+}
+
+// These interactions do not change search results. Keep image elements and focus intact.
+function refreshComparison() {
+  for (const button of cardsEl.querySelectorAll("[data-compare-id]")) {
+    const selected = state.compareIds.has(Number(button.dataset.compareId));
+    button.disabled = !selected && state.compareIds.size >= 3;
+    button.classList.toggle("is-active", selected);
+    button.closest(".card").classList.toggle("is-compared", selected);
+    button.setAttribute("aria-pressed", String(selected));
+    button.textContent = selected ? "✓ Comparé" : "+ Comparer";
+  }
+  renderComparison();
+}
+
+function toggleSteps(id) {
+  const expanded = !state.expandedIds.has(id);
+  if (expanded) state.expandedIds.add(id);
+  else state.expandedIds.delete(id);
+  const button = cardsEl.querySelector(`[data-expand-id="${id}"]`);
+  if (button) {
+    const card = button.closest(".card");
+    card.querySelector(".card-description").classList.toggle("is-expanded", expanded);
+    button.textContent = expanded ? "Réduire" : "Lire toute la recette";
+    button.setAttribute("aria-expanded", String(expanded));
+    button.setAttribute("aria-label", button.textContent + " · " + card.querySelector(".card-title").textContent);
+  }
+  if (state.compareIds.has(id) && state.compareOpen) renderComparison();
 }
 
 function render(list) {
@@ -627,6 +659,7 @@ function renderComparison() {
     compareDockLabelEl.textContent = `${count} recette${
       count > 1 ? "s" : ""
     } prête${count > 1 ? "s" : ""} à comparer`;
+    if (count === 3) compareDockLabelEl.textContent = "3/3 · Retirez une recette pour en ajouter une autre";
   }
 
   if (!comparePanelEl) return;
@@ -1067,23 +1100,17 @@ function init() {
           state.compareIds.delete(id);
           if (state.compareIds.size === 0) state.compareOpen = false;
         } else {
-          if (state.compareIds.size >= 3) {
-            const first = state.compareIds.values().next().value;
-            state.compareIds.delete(first);
-          }
+          if (state.compareIds.size >= 3) return;
           state.compareIds.add(id);
         }
-        applyAll(recipes);
-        cardsEl.querySelector(`[data-compare-id="${id}"]`)?.focus({ preventScroll: true });
+        refreshComparison();
         return;
       }
 
       const expandBtn = e.target.closest("[data-expand-id]");
       if (expandBtn) {
         const id = Number(expandBtn.getAttribute("data-expand-id"));
-        if (state.expandedIds.has(id)) state.expandedIds.delete(id);
-        else state.expandedIds.add(id);
-        applyAll(recipes);
+        toggleSteps(id);
       }
     });
   }
@@ -1110,7 +1137,8 @@ function init() {
       state.compareIds.clear();
       state.checkedItems.clear();
       state.compareOpen = false;
-      applyAll(recipes);
+      refreshComparison();
+      cardsEl.querySelector("[data-compare-id]")?.focus();
     });
   }
 
@@ -1153,7 +1181,7 @@ function init() {
         const id = Number(remBtn.getAttribute("data-compare-remove"));
         state.compareIds.delete(id);
         if (state.compareIds.size === 0) state.compareOpen = false;
-        applyAll(recipes);
+        refreshComparison();
         const next = comparePanelEl.querySelector("[data-compare-remove]")
           || cardsEl.querySelector(`[data-compare-id="${id}"]`) || inputEl;
         next?.focus();
@@ -1162,9 +1190,7 @@ function init() {
       const expBtn = e.target.closest("[data-compare-expand]");
       if (expBtn) {
         const id = Number(expBtn.getAttribute("data-compare-expand"));
-        if (state.expandedIds.has(id)) state.expandedIds.delete(id);
-        else state.expandedIds.add(id);
-        applyAll(recipes);
+        toggleSteps(id);
         comparePanelEl.querySelector(`[data-compare-expand="${id}"]`)?.focus();
       }
     });

@@ -1561,3 +1561,10 @@ body {
 .shopping input { width: 18px; height: 18px; accent-color: var(--basil); flex-shrink: 0; }
 .shopping input:checked ~ * { text-decoration: line-through; color: var(--ink-muted); }
 .shopping-items b { margin-left: auto; text-align: right; }
+
+.card-compare-btn:disabled {
+  background: var(--bg-subtle);
+  color: var(--ink-muted);
+  cursor: not-allowed;
+  transform: none;
+}
