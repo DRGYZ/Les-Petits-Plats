@@ -12,7 +12,7 @@ Cliquez sur **Labo** pour ouvrir « Deux moteurs, une recherche ». Les deux mot
 
 Dans la liste de courses, cochez ce que vous avez déjà. « Télécharger le reste » crée un fichier texte avec les plats, les portions et les ingrédients encore à acheter. Les cases cochées restent privées.
 
-Les deux moteurs reconnaissent les variantes connues du catalogue. Par exemple, « bananes » retrouve aussi les recettes dont l’ingrédient est « Banane ». Cette correspondance s’applique aussi au surlignage.
+Les deux moteurs reconnaissent les variantes connues du catalogue. Par exemple, « bananes » retrouve aussi les recettes dont l’ingrédient est « Banane ». Cette correspondance s’applique aussi au surlignage. La recherche distingue « œuf » de « bœuf » et « poire » de « poireau ». Essayez « poireaux » ou « patates douces » dans la recherche ou le filtre des ingrédients.
 
 Pour répartir un ingrédient entre les plats, cochez « Voir les quantités par recette ». Avec `?recettes=15,18,19&parts=8`, les 3,28 L de lait se répartissent entre les crêpes (480 ml), le smoothie (80 cl) et le shake (2 L). La liste imprimée conserve les totaux.
 

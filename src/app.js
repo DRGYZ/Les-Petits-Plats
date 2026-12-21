@@ -101,7 +101,7 @@ function isIngredientMatched(ingredientName, tokens = tokenize(state.query)) {
   const trimmed = state.query.trim();
   if (trimmed.length < 3) return false;
   const terms = ingredientText(normIng);
-  return tokens.some((t) => terms.includes(t));
+  return tokens.some((t) => matchesTerm(terms, t));
 }
 
 // ---- Rendering: Cards ----
@@ -443,7 +443,12 @@ function renderFacetList(type, entries) {
       return;
     }
     const q = type === "ingredients" ? ingredientKey(input.value) : normalize(input.value);
-    const shown = available.filter(([norm]) => !q || (type === "ingredients" ? ingredientText(norm) : norm).includes(q));
+    const terms = tokenize(q);
+    const shown = available.filter(([norm]) => {
+      if (type !== "ingredients") return norm.includes(q);
+      const text = ingredientText(norm);
+      return terms.every(term => matchesTerm(text, term));
+    });
 
     list.innerHTML = shown.length
       ? shown

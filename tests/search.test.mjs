@@ -202,3 +202,18 @@ test("shortlists account for mandatory waiting even when the source time is shor
     assert.ok(ids(60).includes(8));
   }
 });
+
+test("known plurals match without confusing eggs and beef or pears and leeks", () => {
+  for (const engine of [searchFunctional, searchLoops]) {
+    const ids = q => resultIds(engine, q, selectFacets());
+    assert.deepEqual(ids("bœuf"), [37]);
+    assert.ok(!ids("œuf").includes(37));
+    for (const [one, many] of [["œuf", "oeufs"], ["poire", "poires"], ["poireau", "poireaux"],
+      ["orange", "oranges"], ["oignon", "oignons"], ["patate douce", "patates douces"]]) {
+      assert.ok(ids(one).length > 0);
+      assert.deepEqual(ids(one), ids(many));
+    }
+    assert.ok(!ids("poire").some(id => ids("poireaux").includes(id)));
+    assert.ok(ids("poiv").length > 0);
+  }
+});

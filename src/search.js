@@ -29,6 +29,25 @@ function ingredientText(key) {
   return ingredientTerms.get(key) || key;
 }
 
+// Fold only known produce and pantry terms. A substring search for "oeuf"
+// would also return "boeuf", and "poire" would pick up "poireau".
+const wordForms = new Map();
+for (const singular of [
+  "oeuf", "poire", "poireau", "pruneau", "oignon", "carotte", "citron", "orange",
+  "mangue", "fraise", "courgette", "tomate", "concombre", "poivron", "glacon",
+  "patate", "douce", "echalote", "champignon", "haricot", "amande", "olive",
+]) {
+  const plural = singular + (singular.endsWith("eau") ? "x" : "s");
+  const pattern = new RegExp(`\\b(?:${singular}|${plural})\\b`);
+  wordForms.set(singular, pattern);
+  wordForms.set(plural, pattern);
+}
+
+function matchesTerm(text, term) {
+  const pattern = wordForms.get(term);
+  return pattern ? pattern.test(text) : text.includes(term);
+}
+
 function tokenize(str) {
   const n = normalize(str);
   return n ? n.split(" ") : [];
@@ -74,7 +93,7 @@ function buildBlob(r) {
 function searchFunctional(arr, q) {
   const tokens = tokenize(q);
   if (tokens.length < 1) return arr;
-  return arr.filter((r) => tokens.every((t) => getBlob(r).includes(t)));
+  return arr.filter((r) => tokens.every((t) => matchesTerm(getBlob(r), t)));
 }
 
 function searchLoops(arr, q) {
@@ -86,7 +105,7 @@ function searchLoops(arr, q) {
     const blob = getBlob(r);
     let ok = true;
     for (let j = 0; j < tokens.length; j++) {
-      if (!blob.includes(tokens[j])) {
+      if (!matchesTerm(blob, tokens[j])) {
         ok = false;
         break;
       }
@@ -156,13 +175,13 @@ function oneEditApart(left, right) {
 
 function suggestCorrection(catalogue, tokens, selected, maxMinutes) {
   if (!tokens.length || tokens.length > 12 || tokens.some(word => word.length > 32)) return null;
-  const unknown = tokens.filter(word => !catalogue.some(recipe => getBlob(recipe).includes(word)));
+  const unknown = tokens.filter(word => !catalogue.some(recipe => matchesTerm(getBlob(recipe), word)));
   if (unknown.length !== 1 || unknown[0].length < 4) return null;
   const typo = unknown[0];
   const rest = tokens.filter(word => word !== typo);
   const candidates = new Set();
   for (const recipe of runFilterPipeline(catalogue, "", selected, maxMinutes)) {
-    if (!rest.every(word => getBlob(recipe).includes(word))) continue;
+    if (!rest.every(word => matchesTerm(getBlob(recipe), word))) continue;
     const ingredients = [...getRecipeFacets(recipe).ingredients.keys()];
     for (const label of [recipe.name, ...ingredients]) {
       for (const word of tokenize(label)) {
