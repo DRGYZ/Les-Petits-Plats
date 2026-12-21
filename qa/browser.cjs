@@ -7,6 +7,25 @@ const browserType = require('playwright-core')[engine]
 const origin = 'http://localhost'
 const root = path.resolve(__dirname, '..')
 
+// Chromium emits readable page dictionaries. Check pagination without
+// writing files or adding a PDF parser to the project.
+async function checkPaper(page, label, pages = 1) {
+  if (engine !== 'chromium' || page.viewportSize().width !== 320) return
+  await page.evaluate(() => document.fonts.ready)
+  for (const format of ['A4', 'Letter']) {
+    // Chromium fires afterprint for each PDF, clearing recipe mode.
+    if (pages > 1 && format === 'Letter') {
+      await page.locator('[data-menu-print]').evaluate(button => button.click())
+    }
+    const pdf = await page.pdf({
+      format, margin: { top: '12mm', bottom: '12mm', left: '12mm', right: '12mm' },
+    })
+    const count = pdf.toString('latin1').match(/\/Type\s*\/Page\b/g)?.length
+    assert.equal(count, pages, label + ' on ' + format)
+    console.log(format, label, count)
+  }
+}
+
 async function audit(page, state) {
   if (!process.argv.includes('--axe')) return
   if (!await page.evaluate(() => Boolean(window.axe))) {
@@ -364,6 +383,7 @@ async function check(page) {
   assert(await page.locator('.shopping-menu').isVisible())
   assert(await page.locator('#cards').isHidden())
   assert(await page.locator('.compare-grid').isHidden())
+  await checkPaper(page, 'shopping list')
   await page.emulateMedia({ media: 'screen' })
   await page.locator('#portions').selectOption('8')
   assert(await breakdown.isVisible())
@@ -377,6 +397,7 @@ async function check(page) {
   assert.match(await page.locator('.preparation').first().innerText(), /8 pers/)
   assert(await page.locator('.shopping').isHidden())
   assert(await page.locator('#cards').isHidden())
+  await checkPaper(page, 'recipe sheets', 3)
   await page.evaluate(() => window.dispatchEvent(new Event('afterprint')))
   await page.emulateMedia({ media: 'screen' })
   assert(await page.locator('.shopping-items').isVisible())
