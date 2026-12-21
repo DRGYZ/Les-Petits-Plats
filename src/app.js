@@ -800,10 +800,14 @@ function buildRecoveryOptions() {
 
   if (state.maxMinutes) {
     const matches = runFilterPipeline(recipes, trimmed, state.selected);
-    if (matches.length) options.push({
-      label: `Sans limite de durée (${matches.length})`,
+    const limits = Array.from(durationEl?.options ?? [], option => Number(option.value));
+    const suggestion = suggestDuration(matches, state.maxMinutes, limits);
+    if (suggestion) options.push({
+      label: suggestion.minutes
+        ? `Passer à ${suggestion.minutes} min max. (${suggestion.count})`
+        : `Sans limite de durée (${suggestion.count})`,
       run: () => {
-        state.maxMinutes = 0;
+        state.maxMinutes = suggestion.minutes;
         applyAll(recipes);
         durationEl.focus();
       },

@@ -97,6 +97,26 @@ test("time caps include the boundary, exclude unknown durations and preserve bot
   }
 });
 
+test("empty searches offer the first usable duration with an exact result count", () => {
+  const suggest = runInContext("suggestDuration", context);
+  const limits = [15, 30, 45, 60];
+  const queries = new Set(recipes.flatMap(recipe => [recipe.name, ...recipe.name.split(" ")]));
+  for (const engine of [searchFunctional, searchLoops]) {
+    for (const query of queries) {
+      const results = limit => runFilterPipeline(recipes, query, selectFacets(), limit, engine);
+      const all = results(0);
+      for (const limit of limits) {
+        if (!all.length || results(limit).length) continue;
+        const expected = limits.find(value => value > limit && results(value).length) ?? 0;
+        const actual = suggest(all, limit, limits);
+        assert.equal(actual.minutes, expected, query);
+        assert.equal(actual.count, results(expected).length, query);
+      }
+    }
+  }
+  assert.equal(suggest([], 15, limits), null);
+});
+
 test("recovery can remove a leading typo while preserving the time limit", () => {
   const recover = runInContext("buildRecoveryOptions", context);
   state.selected = selectFacets();

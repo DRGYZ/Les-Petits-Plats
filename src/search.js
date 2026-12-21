@@ -143,6 +143,18 @@ function runFilterPipeline(recipesArr, query, selectedObj, maxMinutes = 0, engin
   return base.filter(r => matchesTime(r, maxMinutes) && matchesTagSelection(r, selectedObj));
 }
 
+// Reuse the matches without a time cap. Only suggest limits the visitor
+// can actually select, and leave the other criteria intact.
+function suggestDuration(matches, current, limits) {
+  if (!matches.length || !current) return null;
+  for (const minutes of limits) {
+    if (minutes <= current) continue;
+    const count = matches.filter(recipe => matchesTime(recipe, minutes)).length;
+    if (count) return { minutes, count };
+  }
+  return { minutes: 0, count: matches.length };
+}
+
 function collectFacets(list) {
   const groups = { ingredients: new Map(), appliances: new Map(), ustensils: new Map() };
   for (const recipe of list) {
