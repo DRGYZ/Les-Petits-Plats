@@ -68,6 +68,23 @@ function planningNote(recipe) {
 }
 
 // ---- State ----
+function emptyMenu() {
+  return {
+    compareIds: new Set(),
+    compareOpen: false,
+    portions: 0,
+    shoppingOpen: false,
+    showSources: false,
+    onlyMissing: false,
+    checkedItems: new Set(),
+    completedSteps: new Map(),
+    clearedItems: null,
+  };
+}
+
+// A single, in-memory undo belongs to this tab until the next selection.
+let clearedMenu = null;
+
 const state = {
   selected: {
     ingredients: new Set(),
@@ -76,15 +93,7 @@ const state = {
   },
   query: "",
   maxMinutes: 0,
-  compareIds: new Set(),
-  compareOpen: false,
-  portions: 0,
-  shoppingOpen: false,
-  showSources: false,
-  onlyMissing: false,
-  checkedItems: new Set(),
-  completedSteps: new Map(),
-  clearedItems: null,
+  ...emptyMenu(),
   expandedIds: new Set(),
 };
 
@@ -288,7 +297,9 @@ function syncComparisonLink() {
 }
 
 // These interactions do not change search results. Keep image elements and focus intact.
-function refreshComparison() {
+function refreshComparison(restoring = false) {
+  if (state.compareIds.size) clearedMenu = null;
+  if (!restoring) state.clearedItems = null;
   if (!state.compareIds.size) {
     state.portions = 0;
     state.shoppingOpen = false;
@@ -531,6 +542,10 @@ function updateSearchStatus() {
   statusEl.textContent = "Recherche active dès 3 caractères, sans accents.";
 }
 
+function resetLabel() {
+  return state.clearedItems ? "Annuler la remise à zéro" : "Tout décocher";
+}
+
 function shoppingMarkup(selection, items) {
   const remaining = items.length - state.checkedItems.size;
   return `<details class="shopping" ${state.shoppingOpen ? "open" : ""}>
@@ -566,7 +581,7 @@ function shoppingMarkup(selection, items) {
     <button type="button" class="card-expand-btn" data-shop-save ${remaining ? "" : "disabled"}>
       Télécharger le reste (.txt)
     </button>
-    <button type="button" class="card-expand-btn" data-shop-reset>Tout décocher</button>
+    <button type="button" class="card-expand-btn" data-shop-reset>${resetLabel()}</button>
   </details>`;
 }
 
@@ -588,8 +603,7 @@ function updateShoppingStatus(list) {
   const total = list.querySelectorAll("[data-shop]").length;
   const remaining = total - state.checkedItems.size;
   list.querySelector("[data-shop-save]").disabled = remaining === 0;
-  list.querySelector("[data-shop-reset]").textContent = state.clearedItems
-    ? "Annuler la remise à zéro" : "Tout décocher";
+  list.querySelector("[data-shop-reset]").textContent = resetLabel();
   list.querySelector("[role=status]").textContent = `${remaining} / ${total} à prendre`;
 }
 
@@ -599,8 +613,6 @@ function stepCount(done, total) {
 
 function renderComparison() {
   rememberMenuView();
-  // Undo belongs to the current list and portions only.
-  state.clearedItems = null;
   const compareRecipes = selectedRecipes(recipes, state.compareIds);
   const count = compareRecipes.length;
 
@@ -613,10 +625,13 @@ function renderComparison() {
   }
 
   if (compareDockEl && compareDockLabelEl) {
-    compareDockEl.hidden = count === 0 || state.compareOpen;
+    compareDockEl.hidden = (count === 0 && !clearedMenu) || state.compareOpen;
+    compareDockOpenBtn.textContent = clearedMenu ? "Restaurer le menu" : "Ouvrir le comparatif";
+    compareDockClearBtn.setAttribute("aria-label", clearedMenu ? "Fermer sans restaurer" : "Vider la comparaison");
     compareDockLabelEl.textContent = `${count} recette${
       count > 1 ? "s" : ""
     } prête${count > 1 ? "s" : ""} à comparer`;
+    if (clearedMenu) compareDockLabelEl.textContent = "Menu effacé";
     if (count === 3) compareDockLabelEl.textContent = "3/3 · Retirez une recette pour en ajouter une autre";
   }
 
@@ -1211,16 +1226,21 @@ function init() {
 
   // Both entry points reveal the panel above the grid. Return to the last
   // selected card still visible under the current filters, or to the toolbar.
-  function selectedCard() {
-    for (const id of [...state.compareIds].reverse()) {
+  function selectedCard(ids = state.compareIds) {
+    for (const id of [...ids].reverse()) {
       const button = cardsEl.querySelector(`[data-compare-id="${id}"]`);
       if (button) return button;
     }
   }
 
   function openComparison() {
-    state.compareOpen = true;
-    renderComparison();
+    if (clearedMenu) {
+      Object.assign(state, clearedMenu, { compareOpen: true });
+      refreshComparison(true);
+    } else {
+      state.compareOpen = true;
+      renderComparison();
+    }
     document.getElementById("portions").focus({ preventScroll: true });
     comparePanelEl.scrollIntoView({ block: "start" });
   }
@@ -1238,12 +1258,20 @@ function init() {
     else openComparison();
   });
   compareDockOpenBtn.addEventListener("click", openComparison);
+
   compareDockClearBtn.addEventListener("click", () => {
-    const target = selectedCard() || inputEl;
-    state.compareIds.clear();
-    state.compareOpen = false;
+    if (clearedMenu) {
+      const target = selectedCard(clearedMenu.compareIds) || inputEl;
+      clearedMenu = null;
+      compareDockEl.hidden = true;
+      target.focus();
+      return;
+    }
+    const empty = emptyMenu();
+    clearedMenu = Object.fromEntries(Object.keys(empty).map(key => [key, state[key]]));
+    Object.assign(state, empty);
     refreshComparison();
-    target.focus();
+    compareDockOpenBtn.focus();
   });
 
   if (comparePanelEl) {
@@ -1298,6 +1326,7 @@ function init() {
         return;
       }
       if (event.target.id !== "portions") return;
+      state.clearedItems = null;
       state.portions = Number(event.target.value);
       syncComparisonLink();
       renderComparison();
