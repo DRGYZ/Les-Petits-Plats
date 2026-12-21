@@ -244,6 +244,22 @@ body {
 }
 @media print { #kitchen { display: none; } }
 body:has(#kitchen[open]) { overflow: hidden; }
+.kitchen-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.kitchen-header > div { flex: 1 1 9rem; }
+#kitchen .kitchen-header form { margin: 0 0 0 auto; }
+#kitchen-progress { font-size: .875rem; font-weight: 700; color: var(--basil); }
+#step-track { display: flex; gap: 4px; margin-top: 6px; }
+#step-track span { flex: 1; border-radius: 2px; border: 1px solid var(--border-strong); height: 7px; }
+#step-track .checked { background: var(--basil); border-color: var(--basil); }
+@media (forced-colors: active) { #step-track .checked { border: 4px solid Highlight; } }
+#kitchen #resume-step { margin-bottom: 12px; background: var(--bg-subtle); }
 #step-position { scroll-margin-block-start: 12px; font: 700 1rem var(--font-mono); color: var(--basil); }
 #instruction { font-size: 1.4rem; line-height: 1.45; margin: .75rem 0 1.25rem; }
 .step-controls { display: flex; flex-wrap: wrap; gap: 8px; }

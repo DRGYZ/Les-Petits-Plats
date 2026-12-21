@@ -5,6 +5,9 @@
   const previous = dialog.querySelector("#previous-step");
   const next = dialog.querySelector("#next-step");
   const done = dialog.querySelector("#step-done");
+  const progress = dialog.querySelector("#kitchen-progress");
+  const track = dialog.querySelector("#step-track");
+  const resume = dialog.querySelector("#resume-step");
   const portions = dialog.querySelector("#solo-portions");
   const servingsByDish = new Map();
   let dish;
@@ -21,6 +24,20 @@
     showAmounts(dish.id);
   });
 
+  function showProgress() {
+    const { completed, steps } = dish;
+    const label = stepCount(completed.size, steps.length);
+    if (progress.textContent !== label) progress.textContent = label;
+    track.replaceChildren(...steps.map((_, i) => {
+      const segment = document.createElement("span");
+      if (completed.has(i)) segment.className = "checked";
+      return segment;
+    }));
+    const missed = steps.findIndex((_, i) => i < index && !completed.has(i));
+    resume.hidden = missed < 0;
+    if (!resume.hidden) resume.textContent = "Reprendre à l’étape " + (missed + 1);
+  }
+
   function showStep(position) {
     if (position < 0 || position >= dish.steps.length) return;
     index = position;
@@ -28,6 +45,7 @@
     heading.textContent = `Étape ${index + 1} sur ${dish.steps.length}`;
     dialog.querySelector("#instruction").textContent = dish.steps[index];
     done.checked = dish.completed.has(index);
+    showProgress();
     previous.setAttribute("aria-disabled", String(!index));
     next.setAttribute("aria-disabled", String(index === dish.steps.length - 1));
 
@@ -42,6 +60,10 @@
     if (focus.top < bounds.top || focus.bottom > bounds.bottom) heading.focus({ preventScroll: true });
   }
 
+  resume.addEventListener("click", () => {
+    showStep(dish.steps.findIndex((_, i) => !dish.completed.has(i)));
+    dialog.querySelector("#step-position").focus();
+  });
   previous.addEventListener("click", () => showStep(index - 1));
   next.addEventListener("click", () => showStep(index + 1));
   dialog.addEventListener("keydown", event => {
@@ -54,6 +76,7 @@
   });
   done.addEventListener("change", () => {
     dish.completed = markStep(dish.id, index, done.checked);
+    showProgress();
   });
   dialog.addEventListener("close", () => {
     if (dialog.open) return;

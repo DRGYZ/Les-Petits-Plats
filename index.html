@@ -232,7 +232,13 @@
     </main>
 
     <dialog id="kitchen" aria-labelledby="dish-name">
-      <form method="dialog"><button autofocus>Fermer ×</button></form>
+      <div class="kitchen-header">
+        <div>
+          <div id="kitchen-progress" role="status"></div>
+          <div id="step-track" aria-hidden="true"></div>
+        </div>
+        <form method="dialog"><button autofocus>Fermer ×</button></form>
+      </div>
       <h2 id="dish-name"></h2>
       <div aria-live="polite" aria-atomic="true">
         <p id="step-position" tabindex="-1"></p>
@@ -243,6 +249,7 @@
         <button id="next-step">Suivante</button>
       </div>
       <label><input id="step-done" type="checkbox" autocomplete="off"> Étape terminée</label>
+      <button id="resume-step" type="button" hidden></button>
       <details>
         <summary></summary>
         <label id="solo-portion-label">Pour cette recette

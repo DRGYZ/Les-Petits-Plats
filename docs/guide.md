@@ -37,7 +37,7 @@ Sélectionnez Poulet, Lait de coco, Tomate et Chocolat dans les raccourcis. Aucu
 
 Sélectionnez le nom d’un plat en haut du menu pour rejoindre sa fiche, même si la liste de courses est ouverte. « Retour au menu » après la dernière étape ramène au même nom, sans perdre les étapes cochées.
 
-Ouvrez « Mode cuisine » directement sur une carte ou dans la préparation du menu pour lire une étape à la fois. Hors menu, ouvrez « Ingrédients » et choisissez de 1 à 12 personnes. Ce réglage reste propre à la recette pour cette visite, même si trois autres plats sont déjà sélectionnés. Ajouter ce plat au menu y transfère les étapes cochées et applique les portions du menu. Les flèches gauche et droite permettent de relire la recette sans modifier les coches. « Étape terminée » met aussi à jour la fiche. Rouvrez ce mode pour reprendre à la première étape non cochée. Les quantités pour le nombre de personnes choisi sont sous « Ingrédients ».
+Ouvrez « Mode cuisine » directement sur une carte ou dans la préparation du menu pour lire une étape à la fois. Hors menu, ouvrez « Ingrédients » et choisissez de 1 à 12 personnes. Ce réglage reste propre à la recette pour cette visite, même si trois autres plats sont déjà sélectionnés. Ajouter ce plat au menu y transfère les étapes cochées et applique les portions du menu. Les flèches gauche et droite permettent de relire la recette sans modifier les coches. « Étape terminée » met aussi à jour la fiche. Le bandeau indique les étapes cochées. Si vous avez sauté une étape, « Reprendre » vous ramène à la première étape non cochée. Le mode cuisine y revient aussi à la réouverture. Les quantités pour le nombre de personnes choisi sont sous « Ingrédients ».
 
 ![Mode cuisine du poulet coco pour huit](screenshots/cuisine.png)
 
