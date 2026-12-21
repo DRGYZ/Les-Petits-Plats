@@ -261,7 +261,7 @@ body {
 }
 @media print { #kitchen { display: none; } }
 body:has(#kitchen[open]) { overflow: hidden; }
-#step-position { font: 700 1rem var(--font-mono); color: var(--basil); }
+#step-position { scroll-margin-block-start: 12px; font: 700 1rem var(--font-mono); color: var(--basil); }
 #instruction { font-size: 1.4rem; line-height: 1.45; margin: .75rem 0 1.25rem; }
 .step-controls { display: flex; flex-wrap: wrap; gap: 8px; }
 .step-controls button { flex: 1; }

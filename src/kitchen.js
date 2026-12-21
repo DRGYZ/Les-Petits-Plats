@@ -13,11 +13,22 @@
     if (position < 0 || position >= boxes.length) return;
     index = position;
     const box = boxes[index];
-    dialog.querySelector("#step-position").textContent = `Étape ${index + 1} sur ${boxes.length}`;
+    const heading = dialog.querySelector("#step-position");
+    heading.textContent = `Étape ${index + 1} sur ${boxes.length}`;
     dialog.querySelector("#instruction").textContent = box.labels[0].textContent.trim();
     done.checked = box.checked;
     previous.setAttribute("aria-disabled", String(!index));
     next.setAttribute("aria-disabled", String(index === boxes.length - 1));
+
+    // On short screens the controls can be a full screen below the text.
+    // Keep focus on the control when both it and the new step fit.
+    if (!dialog.open) return;
+    if (heading.getBoundingClientRect().top < dialog.getBoundingClientRect().top) {
+      heading.scrollIntoView({ block: "start" });
+    }
+    const focus = document.activeElement.getBoundingClientRect();
+    const bounds = dialog.getBoundingClientRect();
+    if (focus.top < bounds.top || focus.bottom > bounds.bottom) heading.focus({ preventScroll: true });
   }
 
   previous.addEventListener("click", () => showStep(index - 1));

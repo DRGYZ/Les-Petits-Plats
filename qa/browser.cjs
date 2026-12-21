@@ -170,7 +170,10 @@ async function check(page) {
   assert.match(await page.locator('#dish-amounts').innerText(), /800\u00a0ml/)
   assert.match(await page.locator('#dish-amounts').innerText(), /Sel, poivre et riz pour servir/)
   await audit(page, 'Cuisine')
+  await page.locator('#kitchen').evaluate(dialog => { dialog.scrollTop = dialog.scrollHeight })
   await page.keyboard.press('ArrowLeft')
+  assert(await position.evaluate(el =>
+    el.getBoundingClientRect().top >= el.closest('dialog').getBoundingClientRect().top - 1))
   assert(await page.locator('#step-done').isChecked())
   await page.locator('#next-step').click()
   await page.locator('#step-done').check()
