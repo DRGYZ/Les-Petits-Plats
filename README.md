@@ -200,3 +200,9 @@ public/assets/images
 # Auteur
 
 Projet réalisé par **Yazan** dans le cadre de la formation **OpenClassrooms**.
+
+## Comparer à portions égales
+
+Ajoutez jusqu’à trois recettes au comparatif, puis choisissez de 1 à 12 personnes. Les quantités numériques sont recalculées depuis la recette de base et arrondies à deux décimales. Les étapes, les temps de cuisson et les quantités non renseignées restent inchangés. Sélectionnez « Chaque recette originale » pour revenir aux valeurs initiales.
+
+Tests sans dépendance : `node --test`.

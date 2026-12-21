@@ -95,3 +95,14 @@ test("the coco shortcut is hidden when the active facet leaves no matches", () =
     assert.doesNotMatch(searchStatus.innerHTML, /Voir aussi/);
   }
 });
+
+test("comparison scales from original quantities and preserves missing units", () => {
+  const format = runInContext("formatIngredientAmount", context);
+  const item = Object.freeze({ quantity: "0.5", unit: "g" });
+  assert.equal(format(item, 4, 2), "0,25g");
+  assert.equal(format(item, 4, 8), "1g");
+  assert.equal(format(item, 4, 0), "0.5g");
+  assert.equal(format({ quantity: 1 }, 3, 1), "0,33");
+  assert.equal(format({ unit: "g" }, 4, 2), "g");
+  assert.equal(format("Sel", 4, 2), "");
+});

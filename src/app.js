@@ -81,6 +81,7 @@ const state = {
   query: "",
   compareIds: new Set(),
   compareOpen: false,
+  portions: 0,
   expandedIds: new Set(),
 };
 
@@ -149,10 +150,16 @@ function fmtQty(q) {
   return q === undefined || q === null ? "" : String(q);
 }
 
-function formatIngredientAmount(item) {
+const frenchQuantity = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 2 });
+
+function formatIngredientAmount(item, servings = 0, portions = 0) {
   if (!item || typeof item === "string") return "";
 
-  const qty = fmtQty(item.quantity);
+  const original = fmtQty(item.quantity);
+  const number = Number(original);
+  const qty = portions > 0 && servings > 0 && original && Number.isFinite(number)
+    ? frenchQuantity.format(number * portions / servings)
+    : original;
   const unit = humanizeUnit(item.unit || item.unite);
   if (!qty && !unit) return "";
   if (!qty) return unit;
@@ -605,6 +612,19 @@ function renderComparison() {
         Fermer ×
       </button>
     </div>
+    <div class="portion-bar">
+      <label>Quantités pour
+        <select id="portions">
+          <option value="0">Chaque recette originale</option>
+          ${Array.from({ length: 12 }, (_, i) =>
+            `<option value="${i + 1}" ${state.portions === i + 1 ? "selected" : ""}>${i + 1} pers.</option>`
+          ).join("")}
+        </select>
+      </label>
+      <span role="status">${state.portions
+        ? `Ingrédients ajustés pour ${state.portions} pers. (arrondis). Étapes et temps d’origine.`
+        : "Choisissez le même nombre de parts pour toutes les recettes."}</span>
+    </div>
     <div class="compare-grid">
       ${compareRecipes
         .map((r) => {
@@ -625,7 +645,7 @@ function renderComparison() {
                     <h3 class="compare-col-title">${escapeHTML(r.name)}</h3>
                     <div class="compare-specs">
                       <span class="compare-time">${r.time} min</span>
-                      <span class="compare-servings">${r.servings || 1} pers.</span>
+                      <span class="compare-servings">Base : ${r.servings || 1} pers.</span>
                     </div>
                   </div>
                 </div>
@@ -647,7 +667,7 @@ function renderComparison() {
                   ${ings
                     .map((item) => {
                       const n = typeof item === "string" ? item : item.ingredient || "";
-                      const a = formatIngredientAmount(item);
+                      const a = formatIngredientAmount(item, r.servings, state.portions);
                       const hit = isIngredientMatched(n);
                       return `<li class="${hit ? "is-hit" : ""}"><span>${
                         hit ? "✓ " : ""
@@ -994,6 +1014,7 @@ function init() {
           state.compareIds.add(id);
         }
         applyAll(recipes);
+        cardsEl.querySelector(`[data-compare-id="${id}"]`)?.focus({ preventScroll: true });
         return;
       }
 
@@ -1019,7 +1040,8 @@ function init() {
     compareDockOpenBtn.addEventListener("click", () => {
       state.compareOpen = true;
       renderComparison();
-      comparePanelEl?.scrollIntoView({ behavior: "smooth", block: "start" });
+      document.getElementById("portions")?.focus({ preventScroll: true });
+      comparePanelEl?.scrollIntoView({ behavior: "instant", block: "start" });
     });
   }
 
@@ -1032,11 +1054,18 @@ function init() {
   }
 
   if (comparePanelEl) {
+    comparePanelEl.addEventListener("change", (event) => {
+      if (event.target.id !== "portions") return;
+      state.portions = Number(event.target.value);
+      renderComparison();
+      document.getElementById("portions").focus({ preventScroll: true });
+    });
     comparePanelEl.addEventListener("click", (e) => {
       const closeBtn = e.target.closest('[data-compare-action="close"]');
       if (closeBtn) {
         state.compareOpen = false;
         renderComparison();
+        compareDockOpenBtn?.focus();
         return;
       }
       const remBtn = e.target.closest("[data-compare-remove]");
@@ -1045,6 +1074,9 @@ function init() {
         state.compareIds.delete(id);
         if (state.compareIds.size === 0) state.compareOpen = false;
         applyAll(recipes);
+        const next = comparePanelEl.querySelector("[data-compare-remove]")
+          || cardsEl.querySelector(`[data-compare-id="${id}"]`) || inputEl;
+        next?.focus();
         return;
       }
       const expBtn = e.target.closest("[data-compare-expand]");
@@ -1053,6 +1085,7 @@ function init() {
         if (state.expandedIds.has(id)) state.expandedIds.delete(id);
         else state.expandedIds.add(id);
         applyAll(recipes);
+        comparePanelEl.querySelector(`[data-compare-expand="${id}"]`)?.focus();
       }
     });
   }

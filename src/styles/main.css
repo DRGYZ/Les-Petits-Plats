@@ -1500,3 +1500,26 @@ body {
     scroll-behavior: auto !important;
   }
 }
+
+.portion-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .75rem 1.25rem;
+  padding: 1rem;
+  margin-bottom: 1rem;
+  border-radius: 12px;
+  background: var(--citron-soft);
+  color: var(--ink);
+  font-size: .9rem;
+}
+.portion-bar label { font-weight: 700; }
+.portion-bar select {
+  font: inherit;
+  color: inherit;
+  padding: .6rem;
+  max-width: 100%;
+  border: 1px solid var(--ink);
+  border-radius: 8px;
+  background: white;
+}
