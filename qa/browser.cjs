@@ -7,6 +7,19 @@ const browserType = require('playwright-core')[engine]
 const origin = 'http://localhost'
 const root = path.resolve(__dirname, '..')
 
+async function audit(page, state) {
+  if (!process.argv.includes('--axe')) return
+  if (!await page.evaluate(() => Boolean(window.axe))) {
+    await page.addScriptTag({ path: require.resolve('axe-core/axe.min.js') })
+  }
+  const issues = await page.evaluate(async () => {
+    const { violations } = await window.axe.run()
+    return violations.map(({ id, nodes }) => ({ id, targets: nodes.map(node => [node.target, node.failureSummary]) }))
+  })
+  console.log(engine, page.viewportSize().width, state, 'axe', issues.length)
+  assert.deepEqual(issues, [])
+}
+
 async function check(page) {
   // Hold one request open until the independent interaction succeeds.
   let release
@@ -26,6 +39,7 @@ async function check(page) {
   }
   await page.locator('#search-perf').click()
   await page.getByText(/6 recettes identiques/).waitFor()
+  await audit(page, 'Mesure de recherche')
   await page.keyboard.press('Escape')
 
   const shared = origin + '/?recettes=3,1&parts=4'
@@ -62,6 +76,7 @@ async function check(page) {
   if (engine === 'webkit') await skip.focus()
   else await page.keyboard.press('Tab')
   await page.locator('.skip-link:focus').waitFor()
+  await audit(page, 'Catalogue')
   await page.keyboard.press('Enter')
   await page.locator('main:focus').waitFor()
   const pantry = page.locator('.pantry-pill').last()
@@ -84,6 +99,7 @@ async function check(page) {
   await page.locator('#dd-ingredients summary').click()
   await page.locator('#dd-ingredients button[data-v]').first().waitFor()
   assert.equal(await page.locator('#dd-ingredients button[data-v]').count(), ingredientCount)
+  await audit(page, 'Ingrédients')
   await page.locator('#dd-ingredients input').fill('choc')
   await page.keyboard.press('ArrowDown')
   assert(await page.locator('#dd-ingredients button[data-v]').first().evaluate(el => el.matches(':focus')))
@@ -247,6 +263,7 @@ async function check(page) {
   await page.locator('.shopping summary').click()
   const milk = page.locator('.shopping-items label').filter({ has: page.getByText('Lait', { exact: true }) })
   assert.equal(await milk.count(), 1)
+  await audit(page, 'Liste de courses')
   assert.equal(await milk.locator('b').innerText(), '2,1L')
   await page.emulateMedia({ media: 'print' })
   assert(await page.locator('.shopping-menu').isVisible())

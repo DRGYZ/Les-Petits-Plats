@@ -32,13 +32,13 @@ Il n'y a **aucune installation npm** ni build à exécuter.
 Depuis la racine du projet :
 
 ```bash
-python -m http.server 5500
+python -m http.server 5500 --bind 127.0.0.1
 ```
 
 Puis ouvrir dans le navigateur :
 
 ```
-http://localhost:5500/index.html
+http://127.0.0.1:5500/index.html
 ```
 
 ## Préparer un menu pour quatre
@@ -65,7 +65,7 @@ Les colonnes, les liens et les fiches imprimées suivent l’ordre de sélection
 
 Ajoutez jusqu’à trois recettes au comparatif et ajustez les portions. Ouvrez « Partager le menu » et copiez le lien proposé pour rouvrir le menu, par exemple `?recettes=1,3&parts=4`. Le lien conserve les recettes et le nombre de personnes. Le bouton Précédent retrouve la durée, le moteur et les filtres du catalogue dans cette entrée de l’historique. Ces choix sont absents du lien partagé. Le site ne copie ni la recherche libre ni les cases cochées dans l’historique.
 
-Pour emporter la liste, ouvrez « Liste de courses » et choisissez « Imprimer la liste ». Les recettes, les portions et les ingrédients cochés figurent sur la feuille. Les cartes de résultats sont masquées.
+Pour emporter la liste, ouvrez « Liste de courses » et choisissez « Imprimer la liste ». La feuille reprend les recettes, les portions et la liste telle qu’elle est affichée, avec ou sans les lignes cochées. Les cartes de résultats sont masquées.
 
 ## Fonctionnalités principales
 
@@ -118,7 +118,7 @@ Les deux moteurs acceptent une durée maximale inclusive de 15, 30, 45 ou 60 min
 - CSS3 (interface adaptative sur ordinateur et mobile)
 - JavaScript (vanilla)
 - Jeu de 50 recettes dans un tableau JavaScript local (`src/data/recipes.js`)
-- Images JPEG dans `public/assets/images`, avec chargement différé des images après les trois premières cartes
+- Images JPEG dans `public/assets/images`, avec chargement différé des images à proximité de la zone visible dès la deuxième carte
 - Aucun framework JavaScript
 - Aucun build tool
 
@@ -177,6 +177,8 @@ npm install --prefix qa --no-save --package-lock=false playwright-core@1.66.1
 node qa/node_modules/playwright-core/cli.js install chromium --only-shell
 node qa/browser.cjs
 ```
+
+Pour contrôler aussi l’accessibilité de quatre écrans à chaque largeur de bureau, ajoutez `axe-core@4.13.0` à la commande d’installation de Playwright et lancez `node qa/browser.cjs chromium --axe`. Un échec indique la règle et les éléments concernés. Ces contrôles automatiques ne remplacent pas un essai au clavier et au lecteur d’écran.
 
 Si Chromium est déjà installé, définissez `CHROMIUM_PATH` avec le chemin de son exécutable et ignorez la commande d’installation du navigateur.
 
