@@ -243,6 +243,14 @@ async function check(page) {
     assert.equal(await firstShortcut.innerText(), '+ Poulet · ' + (pressed === 'true' ? 0 : 1))
   }
   assert.equal(await page.locator('button[data-v]').count(), 0)
+  for (const index of [0, 1, 2, 7]) await page.locator('.pantry-pill').nth(index).press('Space')
+  const near = page.locator('.recovery-btn').filter({ hasText: /Tomate.*Chocolat/ })
+  await near.press('Enter')
+  assert.equal(await page.locator('.card').count(), 1)
+  assert.equal(await page.locator('.pantry-pill[aria-pressed=true]').count(), 2)
+  await firstShortcut.press('Space')
+  await page.locator('.pantry-pill').nth(1).press('Space')
+  assert.equal(await page.locator('.card').count(), 50)
   // Enter a query and open a facet in the same task, ahead of the debounce.
   assert.equal(await page.evaluate(() => {
     const input = document.querySelector('#main-search')

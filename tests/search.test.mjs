@@ -266,3 +266,48 @@ test("every title, ingredient, appliance and utensil finds its own recipe in bot
     }
   }
 });
+
+test("every empty pantry combination has exact suggestions removing the fewest ingredients", () => {
+  const { closestFacetChanges, QUICK_INGREDIENTS } = runInContext("({closestFacetChanges, QUICK_INGREDIENTS})", context);
+  const combinations = Array.from({ length: 2 ** QUICK_INGREDIENTS.length }, (_, mask) => {
+    const ingredients = QUICK_INGREDIENTS.filter((_, i) => mask & (1 << i));
+    const selected = selectFacets({ ingredients });
+    return { mask, selected, count: runFilterPipeline(recipes, "", selected).length };
+  });
+  for (const { mask, selected, count } of combinations) {
+    const found = closestFacetChanges(recipes, "", selected, 0);
+    if (count) {
+      assert.equal(found.length, 0);
+      continue;
+    }
+    const viable = combinations.filter(item => item.count && (item.mask & mask) === item.mask);
+    const most = Math.max(...viable.map(item => item.selected.ingredients.size));
+    const expected = viable.filter(item => item.selected.ingredients.size === most);
+    assert.equal(found.length, expected.length);
+    for (const change of found) {
+      const remaining = new Set(selected.ingredients);
+      for (const [type, key] of change.missing) {
+        assert.equal(type, "ingredients");
+        assert(remaining.delete(key));
+      }
+      assert.equal(remaining.size, most);
+      const matches = runFilterPipeline(recipes, "", { ...selected, ingredients: remaining });
+      assert.equal(matches.length, change.count);
+      assert(change.count > 0);
+    }
+  }
+});
+
+test("closest filters preserve the typed query and the duration in both engines", () => {
+  const closest = runInContext("closestFacetChanges", context);
+  const selected = selectFacets({ ingredients: ["Chocolat"], appliances: ["Four"] });
+  for (const engine of [searchFunctional, searchLoops]) {
+    setEngine(engine);
+    const changes = closest(recipes, "coco", selected, 15);
+    assert.equal(changes.length, 1);
+    assert.equal(changes[0].count, 1);
+    assert.equal(changes[0].missing.length, 2);
+    assert.equal(closest(recipes, "poulet coco", selected, 15).length, 0);
+  }
+  setEngine(searchFunctional);
+});

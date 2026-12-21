@@ -1456,10 +1456,12 @@ body:has(#kitchen[open]) { overflow: hidden; }
   border: 1px solid var(--border-strong);
   background: var(--bg-canvas);
   color: var(--ink);
-  border-radius: 999px;
+  border-radius: var(--radius-md);
   padding: 8px 16px;
   font-family: var(--font-sans);
-  font-size: 13px;
+  font-size: .875rem;
+  min-height: 44px;
+  line-height: 1.45;
   font-weight: 700;
   cursor: pointer;
   transition: background 0.15s ease;

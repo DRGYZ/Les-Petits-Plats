@@ -151,6 +151,33 @@ function runFilterPipeline(recipesArr, query, selectedObj, maxMinutes = 0, engin
   return base.filter(r => matchesTime(r, maxMinutes) && matchesTagSelection(r, selectedObj));
 }
 
+// Each eligible dish tells us exactly which filters would need to go.
+// Group the smallest such sets instead of enumerating all subsets. A dish
+// matching the retained filters cannot miss fewer than this minimum, so
+// the size of each group is exactly the resulting number of matches.
+function closestFacetChanges(catalogue, query, selected, maxMinutes) {
+  const criteria = facetTypes.flatMap(type => [...selected[type]].map(key => [type, key]));
+  if (!criteria.length) return [];
+  const base = query.trim().length >= 3 ? SEARCH_IMPL(catalogue, query) : catalogue;
+  const groups = new Map();
+  let minimum = Infinity;
+  for (const recipe of base) {
+    if (!matchesTime(recipe, maxMinutes)) continue;
+    const facets = getRecipeFacets(recipe);
+    const missing = criteria.filter(([type, key]) => !facets[type].has(key));
+    if (!missing.length) return [];
+    if (missing.length > minimum) continue;
+    if (missing.length < minimum) {
+      groups.clear();
+      minimum = missing.length;
+    }
+    const key = JSON.stringify(missing);
+    if (!groups.has(key)) groups.set(key, { missing, count: 0 });
+    groups.get(key).count++;
+  }
+  return [...groups.values()].sort((a, b) => b.count - a.count);
+}
+
 // Reuse the matches without a time cap. Only suggest limits the visitor
 // can actually select, and leave the other criteria intact.
 function suggestDuration(matches, current, limits) {

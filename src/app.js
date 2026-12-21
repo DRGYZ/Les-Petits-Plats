@@ -49,7 +49,7 @@ const QUICK_INGREDIENTS = [
   "Poulet",
   "Lait de coco",
   "Tomate",
-  "Oeuf",
+  "Œuf",
   "Crème fraîche",
   "Jus de citron",
   "Oignon",
@@ -811,24 +811,18 @@ function buildRecoveryOptions() {
     }
   }
 
-  for (const type of ["appliances", "ustensils", "ingredients"]) {
-    for (const norm of state.selected[type]) {
-      const nextSelected = {
-        ingredients: new Set(state.selected.ingredients),
-        appliances: new Set(state.selected.appliances),
-        ustensils: new Set(state.selected.ustensils),
-      };
-      nextSelected[type].delete(norm);
-      const hits = runFilterPipeline(recipes, trimmed, nextSelected, state.maxMinutes);
-      if (hits.length > 0) {
-        options.push({
-          label: `Retirer « ${getFacetLabel(type, norm)} » (${hits.length})`,
-          run: () => {
-            state.selected[type].delete(norm);
-            applyAll(recipes);
-          },
-        });
-      }
+  if (options.length < 3) {
+    const changes = closestFacetChanges(recipes, trimmed, state.selected, state.maxMinutes);
+    const list = new Intl.ListFormat("fr");
+    for (const { missing, count } of changes.slice(0, 3 - options.length)) {
+      const labels = missing.map(([type, key]) => getFacetLabel(type, key));
+      options.push({
+        label: `Retirer ${list.format(labels)} · ${count} recette${count > 1 ? "s" : ""}`,
+        run: () => {
+          for (const [type, key] of missing) state.selected[type].delete(key);
+          applyAll(recipes);
+        },
+      });
     }
   }
 

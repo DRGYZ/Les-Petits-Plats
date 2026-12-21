@@ -139,7 +139,7 @@ const recipes = [
         quantity: 2,
       },
       {
-        ingredient: "Oeuf dur",
+        ingredient: "Œuf dur",
         quantity: 2,
       },
       {
@@ -215,7 +215,7 @@ const recipes = [
         quantity: 3,
       },
       {
-        ingredient: "Oeuf",
+        ingredient: "Œuf",
         quantity: "2",
       },
       {
@@ -299,7 +299,7 @@ const recipes = [
         unit: "grammes",
       },
       {
-        ingredient: "Oeuf",
+        ingredient: "Œuf",
         quantity: 2,
       },
       {
@@ -519,7 +519,7 @@ const recipes = [
         unit: "grammes",
       },
       {
-        ingredient: "Oeuf",
+        ingredient: "Œuf",
         quantity: 1,
       },
       {
@@ -550,7 +550,7 @@ const recipes = [
     servings: 10,
     ingredients: [
       {
-        ingredient: "Oeuf",
+        ingredient: "Œuf",
         quantity: 3,
       },
       {
@@ -823,7 +823,7 @@ const recipes = [
         unit: "grammes",
       },
       {
-        ingredient: "Oeuf",
+        ingredient: "Œuf",
         quantity: 4,
       },
       {
@@ -861,7 +861,7 @@ const recipes = [
         unit: "grammes",
       },
       {
-        ingredient: "Oeuf",
+        ingredient: "Œuf",
         quantity: 3,
       },
       {
@@ -949,7 +949,7 @@ const recipes = [
         unit: "grammes",
       },
       {
-        ingredient: "Oeuf",
+        ingredient: "Œuf",
         quantity: 1,
       },
     ],
@@ -1003,7 +1003,7 @@ const recipes = [
         quantity: 2,
       },
       {
-        ingredient: "Oeuf",
+        ingredient: "Œuf",
         quantity: 1,
       },
       {
@@ -1417,7 +1417,7 @@ const recipes = [
         unit: "cl",
       },
       {
-        ingredient: "Oeuf",
+        ingredient: "Œuf",
         quantity: 3,
       },
       {
@@ -1504,7 +1504,7 @@ const recipes = [
     servings: 4,
     ingredients: [
       {
-        ingredient: "Oeuf",
+        ingredient: "Œuf",
         quantity: 3,
       },
       {
@@ -1537,7 +1537,7 @@ const recipes = [
         unit: "grammes",
       },
       {
-        ingredient: "Oeuf",
+        ingredient: "Œuf",
         quantity: 3,
       },
       {
@@ -1578,7 +1578,7 @@ const recipes = [
         unit: "grammes",
       },
       {
-        ingredient: "Oeuf",
+        ingredient: "Œuf",
         quantity: 3,
       },
       {
@@ -1642,7 +1642,7 @@ const recipes = [
         unit: "cl",
       },
       {
-        ingredient: "Oeuf",
+        ingredient: "Œuf",
         quantity: 2,
       },
       {
@@ -1685,7 +1685,7 @@ const recipes = [
         unit: "sachets",
       },
       {
-        ingredient: "Oeuf",
+        ingredient: "Œuf",
         quantity: 4,
       },
       {
@@ -1823,7 +1823,7 @@ const recipes = [
         unit: "grammes",
       },
       {
-        ingredient: "Oeuf",
+        ingredient: "Œuf",
         quantity: 6,
       },
       {

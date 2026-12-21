@@ -29,6 +29,10 @@ http://127.0.0.1:5500/index.html
 
 Au bout de trois secondes d’attente, un message propose de recharger la page. Si le téléchargement se termine entre-temps, le menu partagé s’ouvre automatiquement. Le catalogue et les filtres fonctionnent dès que les recettes sont chargées, même si le module de mesure est encore en cours de téléchargement.
 
+## Retrouver une recette avec les ingrédients disponibles
+
+Sélectionnez Poulet, Lait de coco, Tomate et Chocolat dans les raccourcis. Aucun plat ne réunit les quatre. Retirez Tomate et Chocolat avec la suggestion pour retrouver le poulet coco réunionnais. Chaque proposition retire le moins de filtres possible à recherche et durée constantes. Le nombre entre parenthèses indique combien de recettes resteront.
+
 ## Préparer un menu pour quatre
 
 Sélectionnez le nom d’un plat en haut du menu pour rejoindre sa fiche, même si la liste de courses est ouverte. « Retour au menu » après la dernière étape ramène au même nom, sans perdre les étapes cochées.
