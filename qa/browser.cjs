@@ -80,6 +80,7 @@ async function check(page) {
   assert.match(await page.locator('.compare-ings .is-hit').first().innerText(), /Poulet/i)
   const expand = page.locator('[data-compare-expand]').first()
   await expand.click()
+  assert(await page.locator('.preparation:visible ol li').count() >= 2)
   assert(await expand.evaluate(el => document.getElementById(el.getAttribute('aria-controls')).getBoundingClientRect().top >= el.getBoundingClientRect().bottom))
   assert(await retainedMenu.evaluate(field => field.isConnected && field.closest('details').open))
   await page.locator('#portions').selectOption('8')

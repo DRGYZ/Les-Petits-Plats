@@ -30,7 +30,7 @@ const recipes = [
     ],
     time: 10,
     description:
-      "Mettre les glaçons à votre goût dans le blender, ajouter le lait, la crème de coco, le jus de 2 citrons et le sucre. Mixer jusqu'à avoir la consistence désirée",
+      "Mettre les glaçons dans le blender. Ajouter le lait et la crème de coco, le jus de 2 citrons et le sucre. Mixer jusqu’à obtenir la consistance souhaitée.",
     appliance: "Blender",
     ustensils: ["cuillère à Soupe", "verres", "presse citron"],
   },
@@ -69,7 +69,7 @@ const recipes = [
     ],
     time: 60,
     description:
-      "Découper le thon en dés, mettre dans un plat et recouvrir de jus de citron vert (mieux vaut prendre un plat large et peu profond). Laisser reposer au réfrigérateur au moins 2 heures. (Si possible faites-le le soir pour le lendemain. Après avoir laissé mariner le poisson, coupez le concombre en fines rondelles sans la peau et les tomates en prenant soin de retirer les pépins. Rayer la carotte. Ajouter les légumes au poissons avec le citron cette fois ci dans un Saladier. Ajouter le lait de coco. Pour ajouter un peu plus de saveur vous pouvez ajouter 1 à 2 cuillères à soupe de Crème de coco",
+      "Découper le thon en dés et le répartir dans un plat large et peu profond. Recouvrir de jus de citron vert et laisser mariner au réfrigérateur au moins 2 heures, éventuellement jusqu’au lendemain. Peler le concombre et le couper en fines rondelles. Épépiner et couper les tomates, puis râper la carotte. Dans un saladier, mélanger les légumes, le poisson et le jus de citron. Verser le lait de coco et, selon le goût, ajouter 1 à 2 cuillères à soupe de crème de coco.",
     appliance: "Saladier",
     ustensils: ["presse citron"],
   },
@@ -109,7 +109,7 @@ const recipes = [
     ],
     time: 80,
     description:
-      "Découper le poulet en morceaux, les faire dorer dans une cocotte avec de l'huile d'olive. Salez et poivrez. Une fois doré, laisser cuire en ajoutant de l'eau. Au bout de 30 minutes, ajouter le coulis de tomate, le lait de coco ainsi que le poivron et l'oignon découpés en morceaux. Laisser cuisiner 30 minutes de plus. Servir avec du riz",
+      "Découper le poulet en morceaux et les faire dorer dans une cocotte avec de l’huile d’olive. Saler, poivrer et ajouter de l’eau. Après 30 minutes de cuisson, ajouter le coulis de tomate, le lait de coco, le poivron et l’oignon coupés en morceaux. Laisser cuire encore 30 minutes. Servir avec du riz.",
     appliance: "Cocotte",
     ustensils: ["couteau"],
   },
@@ -150,7 +150,7 @@ const recipes = [
     ],
     time: 50,
     description:
-      "Faire cuire le riz. Une fois le riz cuit, le laisser refroidir. Couper les oeufs dur en quarts ou en lamelle au choix, coupez le tomates en dés, ajouter au riz les oeufs, les tomates, le poisson, le maïs et la vinaigrette. Ajouter au gout de chacun des corniches, olives etc..",
+      "Faire cuire le riz et le laisser refroidir. Couper les œufs durs en quartiers ou en lamelles et les tomates en dés. Mélanger au riz avec le thon, le maïs et la vinaigrette. Ajouter des cornichons ou des olives selon le goût.",
     appliance: "Cuiseur de riz",
     ustensils: ["saladier", "passoire"],
   },
@@ -191,7 +191,7 @@ const recipes = [
     ],
     time: 45,
     description:
-      "Étaler la pâte feuilleté aux dimensions du moule, étaler la moutarde sur la pâte feuilleté, ajouter le thon. Découper les tomates en rondelles et les poser sur le poisson, ajouter un peu de crème fraîche sur toute la tarte et recouvrez de gruyère râpé. Cuire au four 30 minutes",
+      "Étaler la pâte feuilletée dans le moule et la tartiner de moutarde. Répartir le thon puis les tomates coupées en rondelles. Napper de crème fraîche et recouvrir de gruyère râpé. Cuire au four 30 minutes.",
     appliance: "Four",
     ustensils: ["moule à tarte", "râpe à fromage", "couteau"],
   },
@@ -231,7 +231,7 @@ const recipes = [
     ],
     time: 50,
     description:
-      "Commencez par mélanger les oeufs le sucre et le sucre vanillé dans un saladier, découper les pommes en tranches, ajouter la crème fraîche aux oeufs. Une fois que tout est pret, étalez la tarte dans le moule. N'oubliez pas de piquer le fond avec une fourchette avant de positionner les pommes sur la tarte. Finalement verser la préparation à base d'oeufs et de crème fraîche. Laisser cuire au four pendant 30 minutes",
+      "Mélanger les œufs, le sucre et le sucre vanillé dans un saladier. Ajouter la crème fraîche et couper les pommes en tranches. Étaler la pâte dans le moule et piquer le fond avec une fourchette. Disposer les pommes et verser la préparation aux œufs. Cuire au four 30 minutes.",
     appliance: "Four",
     ustensils: ["moule à tarte", "saladier", "fourchette"],
   },
@@ -267,7 +267,7 @@ const recipes = [
     ],
     time: 50,
     description:
-      "Étaler la pate dans les moules à tartelette. Faire cuire la pate 30 minutes. Découper le chocolat en morceau et le faire chauffer, y ajouter la crème liquide, ajouter le beurre et remuer jusqu'à avoir une pâte homogène. Verser la pate sur les tartelettes. Couper les fraises en 2 et les positionner sur ",
+      "Étaler la pâte dans les moules à tartelettes et la faire cuire 30 minutes. Couper le chocolat en morceaux et le faire chauffer avec la crème liquide. Incorporer le beurre et remuer jusqu’à obtenir une ganache homogène. Verser la ganache sur les fonds de tartelettes. Couper les fraises en deux et les disposer sur le chocolat.",
     appliance: "Four",
     ustensils: ["moule à tartelettes (6)", "casserole"],
   },
@@ -309,14 +309,14 @@ const recipes = [
     ],
     time: 60,
     description:
-      "Hachez les noix grossièrement. Faire fondre le chocolat avec le beurre. Mélanger les oeufs et le sucre et mélanger au chocolat. Ajouter la farine. Mélanger afin d'avoir quelque chose d'homogène puis incorporer les noix. Verser la préparation dans un moule de préférence rectangulaire. Cuire 2O à 25 minutes à 180°. Sortez du four et attendez quelques minutes pour démouler. Servir avec une boule de glace pour plus de gourmandise.",
+      "Hacher grossièrement les noix. Faire fondre le chocolat avec le beurre. Battre les œufs avec le sucre et incorporer le chocolat fondu. Ajouter la farine, mélanger puis incorporer les noix. Verser dans un moule rectangulaire et cuire 20 à 25 minutes à 180 °C. Attendre quelques minutes avant de démouler. Servir avec une boule de glace si désiré.",
     appliance: "Four",
-    ustensils: ["moule à gateaux", "casserole"],
+    ustensils: ["moule à gâteaux", "casserole"],
   },
   {
     id: 9,
     image: "Recette09.jpg",
-    name: "Salade Méditerannéene fraîche au chèvre",
+    name: "Salade méditerranéenne fraîche au chèvre",
     servings: 4,
     ingredients: [
       {
@@ -332,7 +332,7 @@ const recipes = [
         unit: "grammes",
       },
       {
-        ingredient: "Vinaigre Balsamic",
+        ingredient: "Vinaigre balsamique",
       },
       {
         ingredient: "Huile d'olive",
@@ -343,7 +343,7 @@ const recipes = [
     ],
     time: 15,
     description:
-      "Peler le concombre le couper 2, retirer les pépins. Couper les olives en morceaux, ainsi que le fromage de chèvre. Ajouter le basilic ainsi que le vinaigre balsamic et l'huile d'olives à votre gout.",
+      "Peler le concombre, le couper en deux et retirer les pépins. Couper les olives et le fromage de chèvre en morceaux. Mélanger le tout avec le basilic et assaisonner de vinaigre balsamique et d’huile d’olive.",
     appliance: "Saladier",
     ustensils: ["cuillère en bois", "couteau"],
   },
@@ -380,7 +380,7 @@ const recipes = [
     ],
     time: 60,
     description:
-      "Commencer par cuire les pommes de terre dans l'eau bouillante. Puis épluchez les et coupez les en rondelles. Émincer les oignons puis les faire dorer dans du beurre. Ajouter le jambon fumé coupé en en morceaux ainsi que les pommes de terres. Salez, poivrez à votre gout ( et celui de vos convives ) Laissez cuisiner durant environ 10 minutes puis ajouter le vin blanc. Après 5 minutes, mettre le tout dans un plat à gratin. Coupez le reblochon, soit en tranches, soit le couper en 2 dans le sens de l'épaisseur et recouvrir les pommes de terre. Cuire au four (environ 220°) durant 25 minutes. C'est prêt !",
+      "Cuire les pommes de terre dans l’eau bouillante, les éplucher et les couper en rondelles. Faire dorer les oignons émincés dans du beurre. Ajouter le jambon fumé en morceaux et les pommes de terre. Saler, poivrer et cuire environ 10 minutes. Verser le vin blanc et cuire encore 5 minutes. Transférer dans un plat à gratin et recouvrir de reblochon coupé en tranches ou en deux dans l’épaisseur. Enfourner 25 minutes à environ 220 °C.",
     appliance: "Four",
     ustensils: ["plat à gratin", "couteau", "Économe"],
   },
@@ -401,7 +401,7 @@ const recipes = [
         unit: "grammes",
       },
       {
-        ingredient: "Jambon de parme",
+        ingredient: "Jambon de Parme",
         quantity: 4,
         unit: "tranches",
       },
@@ -421,7 +421,7 @@ const recipes = [
     ],
     time: 10,
     description:
-      "Commencer par couper les feuilles de salade, ajouter les tomates cerises et le fromage découpé en cubes ou en boules avec la cuillère à melon. Découper le jambon de parme en fines lamelles. Ajouter la pomme elle aussi découpée en petit morceaux. Assaisonnez à votre gout. ",
+      "Couper la salade et ajouter les tomates cerises. Détailler la mozzarella en cubes ou former des boules avec une cuillère à melon. Couper le jambon de Parme en fines lamelles et la pomme en petits morceaux. Mélanger et assaisonner de vinaigrette.",
     appliance: "Saladier",
     ustensils: ["couteau", "cuillère à melon"],
   },
@@ -453,14 +453,14 @@ const recipes = [
     ],
     time: 40,
     description:
-      "Éplucher les fruits et les couper en morceaux, les mettre dans une casserole en ajoutant l'eau et le sucre vanillé. Laisser cuire 15 minutes en remuant régulièrement.",
+      "Éplucher les fruits et les couper en morceaux. Les mettre dans une casserole avec l’eau et le sucre vanillé. Laisser cuire 15 minutes en remuant régulièrement.",
     appliance: "Casserole",
     ustensils: ["couteau", "économe"],
   },
   {
     id: 13,
     image: "Recette13.jpg",
-    name: "Salade mâchée de patates",
+    name: "Salade de mâche et pommes de terre",
     servings: 2,
     ingredients: [
       {
@@ -490,7 +490,7 @@ const recipes = [
     ],
     time: 40,
     description:
-      "Cuire les pommes de terre environ 30 minutes. Découper les échalotes finement. Durant la cuisson des pommes de terre. Préparez la vinaigrette avec l'huile d'olive et le vinaigre de cidre. Salez poivrez à discrétion. Dans un saladier, mettre le mâche. Ajouter",
+      "Cuire les pommes de terre environ 30 minutes. Pendant la cuisson, émincer les échalotes et préparer la vinaigrette avec l’huile d’olive et le vinaigre de cidre. Saler et poivrer. Dans un saladier, réunir la mâche, les pommes de terre et les échalotes. Ajouter la vinaigrette et mélanger.",
     appliance: "Casserole",
     ustensils: ["couteau", "saladier", "cuillère en bois"],
   },
@@ -530,7 +530,7 @@ const recipes = [
     ],
     time: 100,
     description:
-      "Mélanger la farine et les oeufs, faire fondre 25 grammes de beurre et ajouter à la pâte. Ajouter du sel. Laisser reposer 1 heure. Faire les galettes et laisser refroidir. Faire chauffer les saucisses avec du beurre et l'oignon. Enrouler les saucisses dans les crêpes avec une partie du fromage. Mettre le reste du fromage à raclette par dessus les crêpes. Passer four pendant 20 minutes",
+      "Mélanger la farine et les œufs. Faire fondre 25 g de beurre et les incorporer à la pâte. Saler et laisser reposer 1 heure. Cuire les galettes et les laisser refroidir. Faire chauffer les saucisses avec du beurre et l’oignon. Rouler les saucisses dans les galettes avec une partie du fromage. Répartir le reste du fromage sur les galettes et enfourner 20 minutes.",
     appliance: "Four",
     ustensils: ["poêle à frire", "couteau"],
   },
@@ -571,7 +571,7 @@ const recipes = [
     ],
     time: 60,
     description:
-      "Mélangez dans un saladier, la farine, les oeufs, et le lait. Battez jusqu'à avoir une masse homogène. Pendant ce temps faites fondre le beurre et ajoutez en une partie à la pâte à crêpes. Faire fondre le chocolat ( avec le reste du beurre salé ). Lorsque vous chauffez les crêpes. Ajouter le chocolat fondu et les bananes coupées en rondelles. Ajoutez une touche de chantilly pour les gourmands",
+      "Battre la farine, les œufs et le lait dans un saladier jusqu’à obtenir une pâte homogène. Faire fondre le beurre et en incorporer une partie à la pâte. Faire fondre le chocolat avec le reste du beurre salé. Cuire les crêpes et les garnir de chocolat fondu et de rondelles de banane. Ajouter un peu de chantilly si désiré.",
     appliance: "Poêle à crêpe",
     ustensils: ["saladier", "louche", "cuillère en bois"],
   },
@@ -609,7 +609,7 @@ const recipes = [
     ],
     time: 45,
     description:
-      "Faire cuire les pâtes si vous n'avez pas de pennes des coquillettes peuvent faire l'affaire. Découper les tomates en petits morceaux, soit en tranches soit en dés. Coupez le basilic en petites morceaux et mélangez le aux tomates.  Coupez la mozzarella en tranche. Préchauffez le four à 200°. Alternez entre couches de pattes et couches de tomates, terminez par une couche de pates et recouvrir du fromage. Laisser au four 30 minutes et régalez vous ! Une recette simple qui fera plaisir au petits comme aux grands.",
+      "Cuire les pennes ou, à défaut, des coquillettes. Couper les tomates en tranches ou en dés et les mélanger avec le basilic ciselé. Couper la mozzarella en tranches. Préchauffer le four à 200 °C. Alterner les couches de pâtes et de tomates dans le plat, en terminant par les pâtes. Recouvrir de mozzarella et enfourner 30 minutes.",
     appliance: "Four",
     ustensils: ["plat à gratin", "couteau", "râpe à fromage"],
   },
@@ -643,7 +643,7 @@ const recipes = [
     ],
     time: 15,
     description:
-      "Coupez les fraises en morceaux, découpez la chaire de la pastèque en retirant les pépins. Mettre le tout dans le blender. Ajouter un cuillère à soupe de juste de citron ainsi que les glaçons. Ajoutez quelques feuilles de menthe pour plus de fraîcheur. Mixez le tout. Servir et déguster.",
+      "Couper les fraises en morceaux. Épépiner la pastèque et découper sa chair. Mettre les fruits dans le blender avec une cuillère à soupe de jus de citron, les glaçons et quelques feuilles de menthe. Mixer et servir.",
     appliance: "Blender",
     ustensils: ["verres", "couteau", "presse citron"],
   },
@@ -670,7 +670,7 @@ const recipes = [
     ],
     time: 10,
     description:
-      "Séparez 1/5ème d'Ananas ( une belle tranche qui servira pour la décoration des verres ), mettre le reste coupé en cubes au blender, ajouter la glace à la vanille et le lait. Mixez. Servir et décorer avec l'ananas restant. C'est prêt",
+      "Réserver un cinquième de l’ananas pour décorer les verres. Couper le reste en cubes et mixer avec la glace à la vanille et le lait. Verser dans les verres et décorer avec l’ananas réservé.",
     appliance: "Blender",
     ustensils: ["verres", "couteau"],
   },
@@ -705,14 +705,14 @@ const recipes = [
     ],
     time: 0,
     description:
-      "Coupez les fruits en morceaux, ajouter le jus de citron et le lait ainsi que le sucre glace. Mixez. Ajoutez des glaçons si le lait n'a pas été mis au frais.",
+      "Couper les fruits en morceaux. Ajouter le jus de citron, le lait et le sucre glace. Mixer et ajouter des glaçons si le lait n’est pas frais.",
     appliance: "Blender",
     ustensils: ["couteau", "verres", "presse citron"],
   },
   {
     id: 20,
     image: "Recette20.jpg",
-    name: "Pates Carbonara",
+    name: "Pâtes carbonara",
     servings: 5,
     ingredients: [
       {
@@ -743,7 +743,7 @@ const recipes = [
     ],
     time: 30,
     description:
-      "Faire cuire les pates comme indiqué sur le paquet. Dorer les lardons dans une sauteuse avec l'huile d'olive. Ajouter la crème fraîche et baisser le feu au minimum. Quand les Tagliatelles sont prêtes les mettre dans la sauteuse et bien mélanger le tout en ajoutant le jaune d'oeuf. Servir et ajouter le parmesan râpé.",
+      "Cuire les tagliatelles selon les indications du paquet. Faire dorer les lardons dans une sauteuse avec l’huile d’olive. Ajouter la crème fraîche et réduire le feu au minimum. Verser les pâtes dans la sauteuse et mélanger avec le jaune d’œuf. Servir avec le parmesan râpé.",
     appliance: "Sauteuse",
     ustensils: ["râpe à fromage", "cuillère en bois"],
   },
@@ -785,7 +785,7 @@ const recipes = [
     ],
     time: 30,
     description:
-      "Cuisiner la viande hachée dans une poêle à frire. Dans une autre faire cuire les oignons découpés en fins dés avec un peu de beurre. Ajouter du vin rouge. Mélanger les oignons avec la viande hachée. Faire cuire les pates le temps indiqué sur le paquet. Ajouter le coulis de tomates à la viande hachée. Une fois que les pates sont cuites, ajouter la crème fraîche à la viande hachée. Servir.",
+      "Faire cuire la viande hachée dans une poêle. Dans une autre, faire revenir les oignons coupés en petits dés avec un peu de beurre. Verser le vin rouge et mélanger les oignons avec la viande. Cuire les spaghettis selon les indications du paquet. Ajouter le coulis de tomate à la viande puis, une fois les pâtes cuites, incorporer la crème fraîche. Servir.",
     appliance: "Casserole",
     ustensils: ["Cuillère en bois", "louche", "couteau"],
   },
@@ -822,9 +822,9 @@ const recipes = [
     ],
     time: 30,
     description:
-      "Faire fondre le chocolat et le beurre au bain marie. Dans un saladier battre les oeufs avec le sucre jusqu'à obtenir une texture de type mousse. Ajouter la farine ainsi que le mélange de beurre et chocolat fondu. Beurrez le moule à gateaux. Mettre au four préchauffé à 200° puis faites chauffer pendant 15 minutes. C'est prêt. Servir avec une boule de glace ou une crème dessert.",
+      "Faire fondre le chocolat et le beurre au bain-marie. Battre les œufs et le sucre jusqu’à obtenir un mélange mousseux. Incorporer la farine puis le chocolat fondu avec le beurre. Verser dans un moule beurré et cuire 15 minutes au four préchauffé à 200 °C. Servir avec une boule de glace ou une crème dessert.",
     appliance: "Four",
-    ustensils: ["moule à gateaux", "fouet", "casserole"],
+    ustensils: ["moule à gâteaux", "fouet", "casserole"],
   },
   {
     id: 23,
@@ -864,9 +864,9 @@ const recipes = [
     ],
     time: 60,
     description:
-      "Étaler la pate dans un moule et la piquer.Parsemer de beurre. Faire chauffer les lardon dans une poêle. Battre les oeufs en ajoutant la crème fraîche et le lait. Finalement ajouter les lardons, salez poivrez à votre gout. Verser l'ensemble sur la pâte. Cuire environ 50 minutes.",
+      "Étaler la pâte dans un moule, la piquer et la parsemer de beurre. Faire revenir les lardons à la poêle. Battre les œufs avec la crème fraîche et le lait. Incorporer les lardons, saler et poivrer. Verser sur la pâte et cuire environ 50 minutes.",
     appliance: "Four",
-    ustensils: ["moule à gateaux", "rouleau à patisserie", "fouet"],
+    ustensils: ["moule à gâteaux", "rouleau à pâtisserie", "fouet"],
   },
   {
     id: 24,
@@ -905,7 +905,7 @@ const recipes = [
     ],
     time: 40,
     description:
-      "Découper le concombre et les tomates en dés, les mettre dans un saladier avec le mais et les miettes de poisson, ajouter les pates. Ajouter la mayonnaise. Mélanger le tout et servir frais.",
+      "Couper le concombre et les tomates en dés. Dans un saladier, les mélanger avec le maïs, le thon émietté et les macaronis cuits. Ajouter la mayonnaise, mélanger et servir frais.",
     appliance: "Saladier",
     ustensils: ["couteau", "cuillère en bois"],
   },
@@ -942,7 +942,7 @@ const recipes = [
     ],
     time: 30,
     description:
-      "Faire fondre le beurre et le mélanger avec le sucre. Finalement ajouter l'oeuf. Ajouter la farine tout en mélangeant peu pa peu pour avoir une masse sans grumeaux. Ajouter les pépites de chocolat. Faire, une plaque de cuisson de petites boules pour les cookies. Mettre au four à 180° pour 10 minutes.",
+      "Faire fondre le beurre et le mélanger au sucre. Incorporer l’œuf puis la farine petit à petit en remuant pour éviter les grumeaux. Ajouter les pépites de chocolat. Former de petites boules de pâte et les déposer sur une plaque de cuisson. Enfourner 10 minutes à 180 °C.",
     appliance: "Four",
     ustensils: ["fouet", "saladier", "plaque de cuisson"],
   },
@@ -975,7 +975,7 @@ const recipes = [
     ],
     time: 25,
     description:
-      "Verser de l'huile dans une cocotte minute couper les légumes et les verser dans l'huile chaude. Laisser cuire et remuer pendant 10 minutes. Passer aux mixer. Servir.",
+      "Faire chauffer l’huile dans une cocotte-minute. Couper les légumes et les ajouter à l’huile chaude. Cuire 10 minutes en remuant, puis mixer et servir.",
     appliance: "Mixer",
     ustensils: ["cocotte minute", "couteau"],
   },
@@ -1011,7 +1011,7 @@ const recipes = [
     ],
     time: 15,
     description:
-      "Faire fondre l'oseille avec du beurre demi sel, ajouter un litre d'eau. Ajouter les vermicelles. Laisser cuire. une fois prêt, sortir du feu et après 5 minutes ajouter le jaune d'oeuf et la crème fraîche",
+      "Faire fondre l’oseille dans le beurre demi-sel. Verser un litre d’eau, ajouter les vermicelles et laisser cuire. Retirer du feu et attendre 5 minutes avant d’incorporer le jaune d’œuf et la crème fraîche.",
     appliance: "Casserole",
     ustensils: ["couteau", "cuillère en bois"],
   },
@@ -1048,7 +1048,7 @@ const recipes = [
     ],
     time: 80,
     description:
-      "Émincer les blanc de poireaux et les faire chauffer dans 25 grammes de beurre. AJouter les pommes de terres coupées en morceaux. Ajouter l'eau et laisser mijoter pour 45 minutes. Chauffer l'oseille avec le beurre restant puis incorporer le tout. Mixez. Ajoutez la crème. Bon appetit.",
+      "Émincer les blancs de poireaux et les faire revenir dans 25 g de beurre. Ajouter les pommes de terre en morceaux et l’eau. Laisser mijoter 45 minutes. Faire chauffer l’oseille avec le reste du beurre et l’incorporer à la soupe. Mixer et ajouter la crème.",
     appliance: "Mixer",
     ustensils: ["casserole", "couteau"],
   },
@@ -1081,7 +1081,7 @@ const recipes = [
     ],
     time: 30,
     description:
-      "Prendre les pois chiches, les mettre dans le mixer avec de l'huile d'olive, ajouter le jus des 2 citrons et du paprika selon le gout.",
+      "Mettre les pois chiches et l’ail dans le mixeur avec l’huile d’olive. Ajouter le jus des 2 citrons et du paprika selon le goût. Mixer.",
     appliance: "Mixer",
     ustensils: ["cuillère en bois", "presse citron"],
   },
@@ -1108,7 +1108,7 @@ const recipes = [
     ],
     time: 60,
     description:
-      "Mettre tous les ingrédients dans une cocotte. ajouter de l'eau pour recouvrir l'ensemble et laisser cuire à petit feu pour 1 heure. Passer au mixer. Salez, poivrez. C'est prêt",
+      "Réunir les ingrédients dans une cocotte et les couvrir d’eau. Laisser cuire à feu doux pendant 1 heure. Mixer, saler et poivrer.",
     appliance: "Mixer",
     ustensils: ["casserole", "cuillère en bois"],
   },
@@ -1132,7 +1132,7 @@ const recipes = [
         unit: "grammes",
       },
       {
-        ingredient: "Petits poids",
+        ingredient: "Petits pois",
         quantity: 100,
         unit: "grammes",
       },
@@ -1144,7 +1144,7 @@ const recipes = [
     ],
     time: 60,
     description:
-      "Découper en cubes les carottes et pommes de terre. Faire revenir dans du beurre. Ajouter les lardons, une fois les lardons dorés, ajouter un grand verre d'eau. Ajouter les petit poids et les haricots verts ( tous deux pré cuits ). Ajouter Sel, poivre, thyms et laurier",
+      "Couper les carottes et les pommes de terre en cubes et les faire revenir dans du beurre. Ajouter les lardons et les faire dorer. Verser un grand verre d’eau. Ajouter les petits pois et les haricots verts précuits. Assaisonner de sel, de poivre, de thym et de laurier.",
     appliance: "Poêle",
     ustensils: ["Couteau", "économe"],
   },
@@ -1187,7 +1187,7 @@ const recipes = [
     ],
     time: 20,
     description:
-      "Beurrer les tranches de pain, ajouter entre 2 tranches de pain de mie 1 tranche d’emmental, une de blanc de dinde, et une autre d'emmental. Dans un récipient, mélanger le gruyère rappé avec le lait et la noix de muscade. Mettre sur les croque monsieur. Placer au four durant 10 minutes.",
+      "Beurrer les tranches de pain de mie. Entre deux tranches, disposer une tranche d’emmental, une de blanc de dinde puis une autre d’emmental. Mélanger le gruyère râpé avec le lait et la noix de muscade. Répartir sur les croque-monsieur et enfourner 10 minutes.",
     appliance: "Four",
     ustensils: ["râpe à fromage", "cuillère à Soupe", "couteau"],
   },
@@ -1224,7 +1224,7 @@ const recipes = [
     ],
     time: 5,
     description:
-      "Mélanger le fromage blanc avec le citron. Ajouter un peu de sel et poivre à votre gout. Faire dorer le pain de mie. Puis étaler le mélange. Ajouter une feuille de salade puis le saumon fumé. C'est prêt.",
+      "Mélanger le fromage blanc avec le jus de citron, saler et poivrer. Faire dorer le pain de mie et le tartiner de fromage blanc citronné. Ajouter une feuille de salade puis le saumon fumé.",
     appliance: "Four",
     ustensils: ["couteau", "cuillère en bois"],
   },
@@ -1254,7 +1254,7 @@ const recipes = [
     ],
     time: 25,
     description:
-      "Éplucher les patates douces et coupez les en morceaux. Les faire cuire durant 20 minute dans une casserole d'eau bouillante. Passer au mixer en ajoutant la crème et l'huile d'olive à son gout. Salez, poivrez. Pressez l'orange et ajouter le jus à l'ensemble. Servir.",
+      "Éplucher les patates douces et les couper en morceaux. Les cuire 20 minutes dans une casserole d’eau bouillante. Mixer avec la crème et l’huile d’olive, puis saler et poivrer. Presser l’orange et incorporer son jus à la purée.",
     appliance: "Mixer",
     ustensils: ["couteau", "économe", "cuillère en bois"],
   },
@@ -1295,7 +1295,7 @@ const recipes = [
     ],
     time: 25,
     description:
-      "Éplucher les légumes, les couper en morceaux et les mettre à cuire dans une cocotte minute environ 15 minutes. Mixer en ajoutant le beurre, la crème. Ajouter le cumin et la noix de muscade.",
+      "Éplucher les légumes et les couper en morceaux. Les cuire à la cocotte-minute environ 15 minutes. Mixer avec le beurre et la crème. Ajouter le cumin et la noix de muscade.",
     appliance: "Mixer",
     ustensils: ["cocotte minute", "couteau", "cuillère en bois"],
   },
@@ -1336,7 +1336,7 @@ const recipes = [
     ],
     time: 35,
     description:
-      "Raper les courgette et les faire revenir durant 15 minutes. Ajouter les fromages de chèvre frais. Préparer la béchamel avec le lait et la maïzena. Salez poivrez, ajouter de la noix de muscade selon les gouts. Dans un plat, mettre un peu de sauces au fond, puis des lasagnes, puis des courgettes etc... terminer par de la sauces et ajouter le gruyère. Passer au four à 180° durant 20 à 25 minutes.",
+      "Râper les courgettes et les faire revenir 15 minutes. Ajouter le fromage de chèvre frais. Préparer la béchamel avec le lait et la Maïzena. Saler, poivrer et ajouter la noix de muscade. Dans un plat, alterner les couches de sauce, de lasagnes et de courgettes. Terminer par la sauce et le gruyère. Cuire 20 à 25 minutes à 180 °C.",
     appliance: "Four",
     ustensils: ["plat à gratin", "râpe à fromage", "fouet"],
   },
@@ -1377,7 +1377,7 @@ const recipes = [
     ],
     time: 60,
     description:
-      "Couper les courgettes dans le sens de la longueur. Vider les courgette dans un saladier. Réserver.Faire revenir la chair des courgettes dans 25cl d'huile d'olive. Ajouter l'oignon puis la viande hachée. Mettre la farce dans les courgettes. Ajouter le coulis de tomates. Mettre au four pendant 30 minutes. Avant la fin de la cuisson ajouter le fromage râpé",
+      "Couper les courgettes en deux dans la longueur et les évider. Faire revenir la chair dans 25 cl d’huile d’olive. Ajouter l’oignon puis la viande hachée. Garnir les courgettes de farce et les napper de coulis de tomate. Enfourner 30 minutes et ajouter le fromage râpé avant la fin de la cuisson.",
     appliance: "Four",
     ustensils: ["couteau", "cuillère en bois", "Poêle à frire"],
   },
@@ -1409,7 +1409,7 @@ const recipes = [
     ],
     time: 20,
     description:
-      "Fouettez les oeufs, le sucre et le lait. tremper les tranches de pain. Le cuire au four pendant environ 10 minutes à 180°. Servir",
+      "Fouetter les œufs avec le sucre et le lait. Tremper les tranches de pain dans le mélange. Cuire au four environ 10 minutes à 180 °C et servir.",
     appliance: "Four",
     ustensils: ["fouet", "bol", "Cuillère à Soupe"],
   },
@@ -1441,7 +1441,7 @@ const recipes = [
     ],
     time: 40,
     description:
-      "Découper les pommes en dé. Mélanger dans un saladier la farine, le sucre et le beurre. Bien mélanger. Beurrer le moule et ajouter les pommes. Par dessus placez la pate que vous avez obtenu. Cuire 20 minutes au four",
+      "Couper les pommes en dés. Mélanger la farine, le sucre et le beurre dans un saladier. Beurrer le moule, y déposer les pommes et les recouvrir de pâte à crumble. Cuire 20 minutes au four.",
     appliance: "Four",
     ustensils: ["saladier", "couteau", "fouet"],
   },
@@ -1473,7 +1473,7 @@ const recipes = [
     ],
     time: 10,
     description:
-      "Dans un saladier mettre l'eau, le jus des citrons et le sucre. Bien mélanger. Ajouter le bicarbonate. Servir. Ajouter des glaçon et une feuille de menthe pour la déco.",
+      "Dans un saladier, mélanger l’eau, le jus des citrons et le sucre. Ajouter le bicarbonate. Servir avec des glaçons et une feuille de menthe.",
     appliance: "Saladier",
     ustensils: ["cuillère en bois"],
   },
@@ -1500,14 +1500,14 @@ const recipes = [
     ],
     time: 20,
     description:
-      "Séparer les blancs d'oeufs. Faire fondre le chocolat au bain marie. Ajouter les jaunes et le sucre au chocolat hors du feu. Battre les blancs en neige. Ajouter les blancs au mélange de chocolat. Mélangez délicatement avec une spatule. Servir dans un plat ou dans des verres. Mettre au frais",
+      "Séparer les blancs des jaunes d’œufs. Faire fondre le chocolat au bain-marie. Hors du feu, ajouter les jaunes et le sucre. Battre les blancs en neige et les incorporer délicatement au chocolat à la spatule. Verser dans un plat ou dans des verres et mettre au frais.",
     appliance: "Casserole",
     ustensils: ["fouet", "spatule", "verres"],
   },
   {
     id: 42,
     image: "Recette42.jpg",
-    name: "Charlotte au poires",
+    name: "Charlotte aux poires",
     servings: 3,
     ingredients: [
       {
@@ -1531,7 +1531,7 @@ const recipes = [
     ],
     time: 60,
     description:
-      "Commencez par préparer la mousse au chocolat au moins 2 heures avant. Quand la mousse est prête et a reposée. Alors mouiller les boudoirs dans le jus des poires. Disposer. Alterner : mousse au chocolat, boudoirs et poires. Mettre au frais.",
+      "Préparer la mousse au chocolat au moins 2 heures à l’avance. Après ce temps de repos, imbiber les boudoirs de jus de poire. Dans le moule, alterner les couches de mousse, de boudoirs et de poires. Mettre au frais.",
     appliance: "Moule à charlotte",
     ustensils: ["saladier", "couteau", "fouet"],
   },
@@ -1566,9 +1566,9 @@ const recipes = [
     ],
     time: 50,
     description:
-      "Préchauffez le fours à 200°. Étaler la pate. La mettre dans un moule. Battre les oeufs avec le sucre. Ajouter le jus de citron et le beurre. Verser le tout sur la pate. Au four 30 minutes. Bon appetit ",
+      "Préchauffer le four à 200 °C. Étaler la pâte et la placer dans un moule. Battre les œufs avec le sucre et incorporer le jus de citron et le beurre. Verser sur la pâte et enfourner 30 minutes.",
     appliance: "Four",
-    ustensils: ["rouleau à patisserie", "moule à tarte", "presse citron"],
+    ustensils: ["rouleau à pâtisserie", "moule à tarte", "presse citron"],
   },
   {
     id: 44,
@@ -1604,7 +1604,7 @@ const recipes = [
     ],
     time: 15,
     description:
-      "Mélanger la farine et le beurre fondu en ajoutant le lait peu à peu. Ajouter du sucre après la cuisson. Bien mélanger. Ajouter le chocolat en morceaux et laisser chauffer 8 minutes en mélangeant avec une cuillère en bois. Mettre dans des verres",
+      "Mélanger la farine et le beurre fondu en incorporant le lait petit à petit. Faire cuire puis ajouter le sucre et bien mélanger. Incorporer le chocolat en morceaux et faire chauffer 8 minutes en remuant avec une cuillère en bois. Répartir dans des verres.",
     appliance: "Casserole",
     ustensils: ["cuillère en bois"],
   },
@@ -1636,7 +1636,7 @@ const recipes = [
     ],
     time: 30,
     description:
-      "Faire bouillir le lait ( on peut y ajouter de l'essence de vanille. Battre les oeufs et le sucre, ajouter la farine puis finalement ajouter le lait chaud. Remettre à feu doux pour faire épaissir en remuant pendant 5 à 10 minutes.",
+      "Faire bouillir le lait, éventuellement avec de l’essence de vanille. Battre les œufs avec le sucre et incorporer la farine. Verser le lait chaud et remettre sur feu doux. Remuer pendant 5 à 10 minutes pour faire épaissir la crème.",
     appliance: "Casserole",
     ustensils: ["fouet", "saladier"],
   },
@@ -1678,7 +1678,7 @@ const recipes = [
     ],
     time: 60,
     description:
-      "Mélanger la farine avec le sucre et les oeufs en ajoutant du sucre vanillé. Ajouter le lait petit à petit. Ajouter un petit vers de rhum. Verser la masse dans un plat beurré y placer les pruneaux et faire cuire à 200° pendant 45 minutes",
+      "Mélanger la farine, le sucre, les œufs et le sucre vanillé. Verser le lait petit à petit puis ajouter un petit verre de rhum. Verser la pâte dans un plat beurré et y répartir les pruneaux. Cuire 45 minutes à 200 °C.",
     appliance: "Four",
     ustensils: ["fouet", "moule", "verres"],
   },
@@ -1711,7 +1711,7 @@ const recipes = [
     ],
     time: 5,
     description:
-      "Mélanger le jus de citron avec le sucre et la mascarpone. Ajouter la crème fraîche. Mélanger le tout et mettre au congélateur pendant 1 heure. Servir",
+      "Mélanger le jus de citron avec le sucre et le mascarpone. Incorporer la crème fraîche et mélanger. Mettre au congélateur pendant 1 heure et servir.",
     appliance: "Saladier",
     ustensils: ["fouet", "verres", "cuillère en bois"],
   },
@@ -1736,7 +1736,7 @@ const recipes = [
         unit: "barquettes",
       },
       {
-        ingredient: "Champignons de paris",
+        ingredient: "Champignons de Paris",
         quantity: 1,
         unit: "boites",
       },
@@ -1748,9 +1748,9 @@ const recipes = [
     ],
     time: 40,
     description:
-      "Étaler la pate a pizza. Écraser les tomates pelées, les étaler sur la pâte, ajouter les lardons et les champignons. Ajouter le gruyère eet passer au four à 220° durant 20 minutes",
+      "Étaler la pâte à pizza. Écraser les tomates pelées et les répartir sur la pâte. Ajouter les lardons, les champignons et le gruyère. Enfourner 20 minutes à 220 °C.",
     appliance: "Four",
-    ustensils: ["rouleau à patisserie", "râpe à fromage", "couteau"],
+    ustensils: ["rouleau à pâtisserie", "râpe à fromage", "couteau"],
   },
   {
     id: 49,
@@ -1783,7 +1783,7 @@ const recipes = [
     ],
     time: 0,
     description:
-      "Découper les fruits. Le passer au blender jusqu'à obtenir une texture liquide. Mettre au frais. Servir",
+      "Couper les fruits en morceaux. Les mixer au blender avec le miel jusqu’à obtenir une texture liquide. Mettre au frais et servir.",
     appliance: "Blender",
     ustensils: ["couteau", "verres"],
   },
@@ -1803,7 +1803,7 @@ const recipes = [
         quantity: 6,
       },
       {
-        ingredient: "Poudre d'amendes",
+        ingredient: "Poudre d’amandes",
         quantity: 500,
         unit: "grammes",
       },
@@ -1820,8 +1820,8 @@ const recipes = [
     ],
     time: 60,
     description:
-      "Préparer la frangipane : Mélanger le sucre la poudre d'amandes, le beurre et les oeufs. Étaler la moitié de la pate feuilleté et mettre dans un moule à tarte. Garnir de frangipane et recouvrir du reste de pate feuilletée. Mettre au four 30 minutes",
+      "Mélanger le sucre glace, la poudre d’amandes, le beurre et les œufs pour préparer la frangipane. Étaler la moitié de la pâte feuilletée dans un moule à tarte. Garnir de frangipane et recouvrir du reste de pâte feuilletée. Cuire au four 30 minutes.",
     appliance: "Four",
-    ustensils: ["rouleau à patisserie", "fouet"],
+    ustensils: ["rouleau à pâtisserie", "fouet"],
   },
 ];

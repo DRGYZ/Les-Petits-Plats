@@ -690,7 +690,10 @@ function renderComparison() {
                 ${state.portions && state.portions !== r.servings
                   ? `<p>Utilisez les quantités de la liste pour ${state.portions} pers. Les étapes d’origine sont prévues pour ${r.servings} pers.</p>`
                   : ""}
-                <p class="card-description is-expanded">${escapeHTML(r.description || "")}</p>
+                <ol class="card-description is-expanded">
+                  ${r.description.split(/(?<=[.!?])\s+(?=\p{Lu})/u)
+                    .map(step => `<li>${escapeHTML(step)}</li>`).join("")}
+                </ol>
               </div>
             </div>`;
         })

@@ -1760,6 +1760,10 @@ html:has(.compare-dock:not([hidden])) { scroll-padding-bottom: 6rem; }
 .shopping-menu { display: none; }
 .preparation h4 { margin: 1rem 0 .4rem; }
 .preparation p { margin: .4rem 0; }
+.preparation ol { padding-left: 1.6rem; list-style: decimal; }
+.preparation li { padding-left: .2rem; }
+.preparation li + li { margin-top: .55rem; }
+.preparation li::marker { font-weight: 800; color: var(--ink); }
 
 @media print {
   body:has(.shopping[open], .print-recipes) {
@@ -1803,7 +1807,8 @@ html:has(.compare-dock:not([hidden])) { scroll-padding-bottom: 6rem; }
   .print-recipes .compare-ings { font-size: 11pt; }
   .print-recipes .compare-ings li { border-bottom: 1px solid #ddd; padding: 2pt 0; }
   .print-recipes .preparation[hidden] { display: block !important; }
-  .print-recipes .preparation p { color: black; font-size: 11pt; line-height: 1.45; }
+  .print-recipes .preparation li + li { margin-top: 3pt; }
+  .print-recipes .preparation :is(p, ol) { color: black; font-size: 11pt; line-height: 1.45; }
   .shopping[open] summary { display: block; font-size: 18pt; }
   .shopping[open] summary::before { content: "Les Petits Plats · "; }
   .shopping-menu { display: block; margin-top: 8pt; }
