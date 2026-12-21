@@ -224,7 +224,7 @@ body {
   .lab-time { display: none; }
 }
 
-#engine-lab {
+:is(#engine-lab, #kitchen) {
   margin: auto;
   width: min(94vw, 32rem);
   max-height: 90dvh;
@@ -239,9 +239,9 @@ body {
   font-size: .9rem;
   line-height: 1.55;
 }
-#engine-lab::backdrop { background: rgb(10 17 20 / 72%); }
-#engine-lab h2 { clear: both; margin: 0; line-height: 1.2; }
-#engine-lab button {
+:is(#engine-lab, #kitchen)::backdrop { background: rgb(10 17 20 / 72%); }
+:is(#engine-lab, #kitchen) h2 { clear: both; margin: 0; line-height: 1.2; }
+:is(#engine-lab, #kitchen) button {
   min-height: 44px;
   padding-inline: 14px;
   border: 1px solid var(--border-strong);
@@ -253,8 +253,31 @@ body {
   cursor: pointer;
 }
 #engine-lab button:disabled { background: var(--bg-subtle); cursor: wait; }
-#engine-lab form { float: right; margin-bottom: 12px; }
-#engine-lab form button { background: transparent; }
+:is(#engine-lab, #kitchen) form { float: right; margin-bottom: 12px; }
+:is(#engine-lab, #kitchen) form button { background: transparent; }
+[data-cook] { display: none; }
+@media screen {
+  .kitchen-ready [data-cook] { display: block; min-height: 44px; margin-block: 8px; }
+}
+@media print { #kitchen { display: none; } }
+body:has(#kitchen[open]) { overflow: hidden; }
+#step-position { font: 700 1rem var(--font-mono); color: var(--basil); }
+#instruction { font-size: 1.4rem; line-height: 1.45; margin: .75rem 0 1.25rem; }
+.step-controls { display: flex; flex-wrap: wrap; gap: 8px; }
+.step-controls button { flex: 1; }
+#kitchen button[aria-disabled=true] { background: var(--bg-subtle); color: var(--ink-muted); cursor: default; }
+#kitchen label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  margin-block: 12px;
+  cursor: pointer;
+  font-weight: 700;
+}
+#step-done { width: 22px; height: 22px; flex-shrink: 0; accent-color: var(--basil); }
+#kitchen summary { padding-block: 12px; border-top: 1px solid var(--border-strong); font-weight: 700; cursor: pointer; }
+#kitchen .compare-ings { font-size: 1rem; }
 #engine-lab .lab-kicker { color: var(--basil); font: 700 .8rem var(--font-mono); }
 #engine-lab dl { background: var(--bg-workbench); color: white; border-radius: 12px; padding: 6px 16px; }
 #engine-lab dl div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px; padding-block: 10px; font: 600 .85rem var(--font-mono); }

@@ -233,6 +233,24 @@
       </div>
     </main>
 
+    <dialog id="kitchen" aria-labelledby="dish-name">
+      <form method="dialog"><button autofocus>Fermer ×</button></form>
+      <h2 id="dish-name"></h2>
+      <div aria-live="polite" aria-atomic="true">
+        <p id="step-position"></p>
+        <p id="instruction"></p>
+      </div>
+      <div class="step-controls">
+        <button id="previous-step">Précédente</button>
+        <button id="next-step">Suivante</button>
+      </div>
+      <label><input id="step-done" type="checkbox" autocomplete="off"> Étape terminée</label>
+      <details>
+        <summary></summary>
+        <div id="dish-amounts"></div>
+      </details>
+    </dialog>
+
     <dialog id="engine-lab" aria-labelledby="lab-heading">
       <form method="dialog"><button autofocus>Fermer ×</button></form>
       <p class="lab-kicker">Atelier de recherche</p>
@@ -325,6 +343,7 @@
     <script src="src/data/recipes.js" defer></script>
     <script src="src/search.js" defer></script>
     <script src="src/menu.js" defer></script>
+    <script src="src/kitchen.js" async></script>
     <script id="lab-script" src="src/engineLab.js" async></script>
     <script src="src/app.js" defer></script>
   </body>

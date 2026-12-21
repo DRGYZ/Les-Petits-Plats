@@ -732,6 +732,8 @@ function renderComparison() {
               </div>
               <div class="preparation" id="preparation-${r.id}" ${isExp ? "" : "hidden"}>
                 <h4>Préparation</h4>
+                <button type="button" class="card-expand-btn" data-cook aria-haspopup="dialog">Mode cuisine</button>
+                ${r.pantry ? `<p><strong>À vérifier</strong> · ${escapeHTML(r.pantry)}</p>` : ""}
                 <span class="step-count" role="status">${stepCount(completed.size, steps.length)}</span>
                 ${state.portions && state.portions !== r.servings
                   ? `<p>Utilisez les quantités de la liste pour ${state.portions} pers. Les étapes d’origine sont prévues pour ${r.servings} pers.</p>`
