@@ -1,31 +1,4 @@
 // ---- Utilities ----
-function normalize(str = "") {
-  return str
-    .toLowerCase()
-    .replace(/œ/g, "oe")
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .replace(/[^\p{L}\p{N}\s]/gu, " ")
-    .replace(/\s+/g, " ")
-    .trim();
-}
-
-// Exact catalogue aliases only. "Pommes de terre" must stay distinct from "Pomme".
-const ingredientAliases = new Map([
-  ["bananes", "banane"], ["kiwis", "kiwi"], ["pommes", "pomme"],
-  ["coulis de tomates", "coulis de tomate"], ["huile d olives", "huile d olive"],
-]);
-
-function ingredientKey(label) {
-  const key = normalize(label);
-  return ingredientAliases.get(key) ?? key;
-}
-
-function tokenize(str) {
-  const n = normalize(str);
-  return n ? n.split(" ") : [];
-}
-
 function debounce(fn, ms = 200) {
   let id;
   return (...args) => {
@@ -101,39 +74,10 @@ const state = {
   expandedIds: new Set(),
 };
 
-// Cache normalized blobs and normalized facet sets once per recipe id
-const BLOBS = new Map();
-const FACET_SETS = new Map();
-const FACET_LABELS = {
-  ingredients: new Map(),
-  appliances: new Map(),
-  ustensils: new Map(),
-};
-
-function getBlob(r) {
-  if (BLOBS.has(r.id)) return BLOBS.get(r.id);
-  const blob = buildBlob(r);
-  BLOBS.set(r.id, blob);
-  return blob;
-}
-
-function getRecipeFacetSets(r) {
-  if (FACET_SETS.has(r.id)) return FACET_SETS.get(r.id);
-  const sets = {
-    ingredients: new Set(
-      (r.ingredients || []).map((x) =>
-        ingredientKey(typeof x === "string" ? x : x.ingredient || "")
-      )
-    ),
-    appliances: r.appliance ? new Set([normalize(r.appliance)]) : new Set(),
-    ustensils: new Set((r.ustensils || []).map((u) => normalize(u))),
-  };
-  FACET_SETS.set(r.id, sets);
-  return sets;
-}
+const FACET_LABELS = {};
 
 function getFacetLabel(type, norm) {
-  return FACET_LABELS[type].get(norm) || norm;
+  return FACET_LABELS[type]?.get(norm) || norm;
 }
 
 // ---- Formatting helpers ----
@@ -186,19 +130,18 @@ function formatIngredientAmount(item, servings = 0, portions = 0) {
     : `${qty} ${unit}`;
 }
 
-function isIngredientMatched(ingredientName) {
+function isIngredientMatched(ingredientName, tokens = tokenize(state.query)) {
   const normIng = ingredientKey(ingredientName);
   if (!normIng) return false;
   if (state.selected.ingredients.has(normIng)) return true;
 
   const trimmed = state.query.trim();
   if (trimmed.length < 3) return false;
-  const tokens = tokenize(trimmed);
   return tokens.some((t) => normIng.includes(t));
 }
 
 // ---- Rendering: Cards ----
-function createCard(r, index) {
+function createCard(r, index, tokens) {
   const title = escapeHTML(r.name || r.title || "Recette");
   const desc = escapeHTML(r.description || "");
   const imgPath = r.image ? `public/assets/images/${escapeHTML(r.image)}` : "";
@@ -208,16 +151,15 @@ function createCard(r, index) {
   const unmatched = [];
   for (const item of rawIngredients) {
     const name = typeof item === "string" ? item : (item && item.ingredient) || "";
-    if (isIngredientMatched(name)) matched.push(item);
-    else unmatched.push(item);
+    const hit = isIngredientMatched(name, tokens);
+    const group = hit ? matched : unmatched;
+    group.push({ name, item, hit });
   }
   const orderedIngredients = [...matched, ...unmatched];
 
   const ingredientsHTML = orderedIngredients
-    .map((item) => {
-      const name = typeof item === "string" ? item : (item && item.ingredient) || "";
+    .map(({ name, item, hit }) => {
       const amount = formatIngredientAmount(item);
-      const hit = isIngredientMatched(name);
       return `
         <div class="ingredient-item${hit ? " is-hit" : ""}">
           <div class="ingredient-name">${hit ? "✓ " : ""}${escapeHTML(name)}</div>
@@ -367,7 +309,8 @@ function toggleSteps(id) {
 function render(list) {
   cardsEl.innerHTML = "";
   const frag = document.createDocumentFragment();
-  list.forEach((r, idx) => frag.appendChild(createCard(r, idx)));
+  const tokens = tokenize(state.query);
+  list.forEach((r, idx) => frag.appendChild(createCard(r, idx, tokens)));
   cardsEl.appendChild(frag);
   if (countEl) {
     countEl.textContent = `${pad2(list.length)} recette${
@@ -376,124 +319,7 @@ function render(list) {
   }
 }
 
-// ---- Search implementations ----
-function buildBlob(r) {
-  const name = r.name || r.title || "";
-  const desc = r.description || "";
-  const ingreds = (r.ingredients || [])
-    .map((x) => (typeof x === "string" ? x : x.ingredient || ""))
-    .join(" ");
-  const appliance = r.appliance || "";
-  const ustensils = Array.isArray(r.ustensils) ? r.ustensils.join(" ") : "";
-  return normalize(`${name} ${desc} ${ingreds} ${appliance} ${ustensils}`);
-}
-
-function searchFunctional(arr, q) {
-  const tokens = tokenize(q);
-  if (tokens.length < 1) return arr;
-  return arr.filter((r) => tokens.every((t) => getBlob(r).includes(t)));
-}
-
-function searchLoops(arr, q) {
-  const tokens = tokenize(q);
-  if (tokens.length < 1) return arr;
-  const out = [];
-  for (let i = 0; i < arr.length; i++) {
-    const r = arr[i];
-    const blob = getBlob(r);
-    let ok = true;
-    for (let j = 0; j < tokens.length; j++) {
-      if (!blob.includes(tokens[j])) {
-        ok = false;
-        break;
-      }
-    }
-    if (ok) out.push(r);
-  }
-  return out;
-}
-
-let SEARCH_IMPL = searchFunctional;
-
-// ---- Tag Filtering (shared by applyAll + empty-state recovery) ----
-function matchesTagSelection(r, selectedObj) {
-  const sets = getRecipeFacetSets(r);
-  for (const type of ["ingredients", "appliances", "ustensils"]) {
-    const wanted = selectedObj[type];
-    if (wanted.size === 0) continue;
-    for (const token of wanted) {
-      if (!sets[type].has(token)) return false;
-    }
-  }
-  return true;
-}
-
-function runFilterPipeline(recipesArr, query, selectedObj, maxMinutes = 0) {
-  const trimmed = (query || "").trim();
-  const base = trimmed.length >= 3 ? SEARCH_IMPL(recipesArr, trimmed) : recipesArr;
-  return base.filter((r) =>
-    (!maxMinutes || (r.time > 0 && r.time <= maxMinutes)) && matchesTagSelection(r, selectedObj)
-  );
-}
-
 // ---- Facets + tags ----
-function collectFacets(list) {
-  const ing = new Map();
-  const app = new Map();
-  const ust = new Map();
-  const counts = {
-    ingredients: new Map(),
-    appliances: new Map(),
-    ustensils: new Map(),
-  };
-
-  for (const r of list) {
-    const seenIng = new Set();
-    (r.ingredients || []).forEach((x) => {
-      const label = typeof x === "string" ? x : x.ingredient || "";
-      const norm = ingredientKey(label);
-      if (norm) {
-        if (!ing.has(norm)) ing.set(norm, label);
-        if (!seenIng.has(norm)) {
-          seenIng.add(norm);
-          counts.ingredients.set(norm, (counts.ingredients.get(norm) || 0) + 1);
-        }
-      }
-    });
-
-    if (r.appliance) {
-      const norm = normalize(r.appliance);
-      if (norm) {
-        if (!app.has(norm)) app.set(norm, r.appliance);
-        counts.appliances.set(norm, (counts.appliances.get(norm) || 0) + 1);
-      }
-    }
-
-    const seenUst = new Set();
-    (r.ustensils || []).forEach((u) => {
-      const norm = normalize(u);
-      if (norm) {
-        if (!ust.has(norm)) ust.set(norm, u);
-        if (!seenUst.has(norm)) {
-          seenUst.add(norm);
-          counts.ustensils.set(norm, (counts.ustensils.get(norm) || 0) + 1);
-        }
-      }
-    });
-  }
-
-  const sortMap = (m, countMap) =>
-    [...m.entries()]
-      .sort((a, b) => a[1].localeCompare(b[1], "fr"))
-      .map(([norm, label]) => [norm, label, countMap.get(norm) || 0]);
-
-  return {
-    ingredients: sortMap(ing, counts.ingredients),
-    appliances: sortMap(app, counts.appliances),
-    ustensils: sortMap(ust, counts.ustensils),
-  };
-}
-
 function renderQuickPantry() {
   if (!quickPantryEl) return;
   QUICK_INGREDIENTS.forEach((label, index) => {
@@ -1015,15 +841,11 @@ function init() {
   }
 
   // Prebuild search blobs and permanent facet label index
-  recipes.forEach((r) => {
-    BLOBS.set(r.id, buildBlob(r));
-    getRecipeFacetSets(r);
-  });
-
+  recipes.forEach(getBlob);
   const allFacets = collectFacets(recipes);
-  allFacets.ingredients.forEach(([n, l]) => FACET_LABELS.ingredients.set(n, l));
-  allFacets.appliances.forEach(([n, l]) => FACET_LABELS.appliances.set(n, l));
-  allFacets.ustensils.forEach(([n, l]) => FACET_LABELS.ustensils.set(n, l));
+  for (const type of facetTypes) {
+    FACET_LABELS[type] = new Map(allFacets[type]);
+  }
 
   const shared = readComparison(new URLSearchParams(location.search), recipes);
   state.compareIds = shared.ids;

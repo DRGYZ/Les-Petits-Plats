@@ -178,3 +178,29 @@ test("ingredient filters group known variants and normalize the French ligature"
     assert.equal(bananas.length, facets.find(([key]) => key === "banane")[2]);
   }
 });
+
+test("every displayed facet count matches the recipes it actually returns", () => {
+  const collectFacets = runInContext("collectFacets", context);
+  for (const list of [recipes, searchFunctional(recipes, "coco")]) {
+    for (const [type, entries] of Object.entries(collectFacets(list))) {
+      for (const [key, label, count] of entries) {
+        const filters = selectFacets({ [type]: [key] });
+        assert.equal(runFilterPipeline(list, "", filters).length, count, label);
+      }
+    }
+  }
+});
+
+test("replacing a recipe with the same id refreshes its text and facets", () => {
+  const original = { id: 1, ingredients: ["Pomme", "Pommes"] };
+  const replacement = { id: 1, ingredients: ["Poire"] };
+  const collectFacets = runInContext("collectFacets", context);
+  const apples = selectFacets({ ingredients: ["pomme"] });
+  for (const engine of [searchFunctional, searchLoops]) {
+    assert.equal(engine([original], "pomme").length, 1);
+    assert.equal(engine([replacement], "pomme").length, 0);
+  }
+  assert.equal(collectFacets([original]).ingredients[0][2], 1);
+  assert.equal(runFilterPipeline([original], "", apples).length, 1);
+  assert.equal(runFilterPipeline([replacement], "", apples).length, 0);
+});

@@ -16,7 +16,7 @@ export const context = createContext({
   },
 });
 
-for (const file of ["src/data/recipes.js", "src/app.js"]) {
+for (const file of ["src/data/recipes.js", "src/search.js", "src/app.js"]) {
   const source = readFileSync(new URL(`../${file}`, import.meta.url), "utf8");
   runInContext(source, context, { filename: file });
 }
