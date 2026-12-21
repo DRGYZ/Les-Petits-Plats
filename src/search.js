@@ -20,6 +20,15 @@ function ingredientKey(label) {
   return ingredientAliases.get(key) ?? key;
 }
 
+// Expand only known ingredient labels. Never stem the full recipe text.
+const ingredientTerms = new Map();
+for (const [alias, key] of ingredientAliases) {
+  ingredientTerms.set(key, (ingredientTerms.get(key) || key) + " " + alias);
+}
+function ingredientText(key) {
+  return ingredientTerms.get(key) || key;
+}
+
 function tokenize(str) {
   const n = normalize(str);
   return n ? n.split(" ") : [];
@@ -56,9 +65,7 @@ function getRecipeFacets(recipe) {
 function buildBlob(r) {
   const name = r.name || r.title || "";
   const desc = r.description || "";
-  const ingreds = (r.ingredients || [])
-    .map((x) => (typeof x === "string" ? x : x.ingredient || ""))
-    .join(" ");
+  const ingreds = Array.from(getRecipeFacets(r).ingredients.keys(), ingredientText).join(" ");
   const appliance = r.appliance || "";
   const ustensils = Array.isArray(r.ustensils) ? r.ustensils.join(" ") : "";
   return normalize(`${name} ${desc} ${ingreds} ${appliance} ${ustensils}`);

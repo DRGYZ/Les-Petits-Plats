@@ -148,3 +148,25 @@ test("replacing a recipe with the same id refreshes its text and facets", () => 
   assert.equal(runFilterPipeline([original], "", apples).length, 1);
   assert.equal(runFilterPipeline([replacement], "", apples).length, 0);
 });
+
+test("known ingredient variants agree in search, card highlights and both engines", () => {
+  const match = runInContext("isIngredientMatched", context);
+  const old = { query: state.query, selected: state.selected };
+  state.selected = selectFacets();
+  try {
+    for (const [alias, canonical] of runInContext("ingredientAliases", context)) {
+      state.query = alias;
+      assert(match(canonical), alias);
+      for (const engine of [searchFunctional, searchLoops]) {
+        const ids = resultIds(engine, alias, state.selected);
+        const exact = resultIds(engine, "", selectFacets({ ingredients: [canonical] }));
+        assert(exact.length > 0);
+        assert(exact.every(id => ids.includes(id)), alias);
+        assert.equal(engine([{ ingredients: [canonical] }], alias).length, 1);
+      }
+    }
+    assert.equal(searchLoops([{ ingredients: ["Pomme de terre"] }], "pommes").length, 0);
+  } finally {
+    Object.assign(state, old);
+  }
+});
