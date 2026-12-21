@@ -82,6 +82,8 @@ const state = {
   compareIds: new Set(),
   compareOpen: false,
   portions: 0,
+  shoppingOpen: false,
+  checkedItems: new Set(),
   expandedIds: new Set(),
 };
 
@@ -576,6 +578,48 @@ function updateSearchStatus() {
   statusEl.textContent = "Recherche active dès 3 caractères, sans accents.";
 }
 
+// Combine only identical ingredients and units, before rounding for display.
+function shoppingList(selection, portions) {
+  const groups = new Map();
+  for (const recipe of selection) {
+    const factor = portions && recipe.servings ? portions / recipe.servings : 1;
+    for (const item of recipe.ingredients) {
+      const name = typeof item === "string" ? item : item.ingredient;
+      const unit = humanizeUnit(item.unit || item.unite);
+      const raw = fmtQty(item.quantity).trim();
+      const numeric = raw !== "" && Number.isFinite(Number(raw));
+      const key = JSON.stringify([normalize(name), unit, numeric ? null : raw]);
+      if (!groups.has(key)) groups.set(key, { name, unit, quantity: numeric ? 0 : raw });
+      if (numeric) groups.get(key).quantity += Number(raw) * factor;
+    }
+  }
+  return Array.from(groups.values(), ({ name, unit, quantity }) => {
+    const amount = formatIngredientAmount({ quantity, unit }, 1, 1);
+    return { name, amount, key: JSON.stringify([name, unit, quantity]) };
+  }).sort((a, b) => a.name.localeCompare(b.name, "fr"));
+}
+
+function shoppingMarkup(selection) {
+  const items = shoppingList(selection, state.portions);
+  const keys = new Set(items.map(item => item.key));
+  for (const key of state.checkedItems) {
+    if (!keys.has(key)) state.checkedItems.delete(key);
+  }
+  const remaining = items.length - state.checkedItems.size;
+  return `<details class="shopping" ${state.shoppingOpen ? "open" : ""}>
+    <summary>Liste de courses <span role="status">${remaining} / ${items.length} à prendre</span></summary>
+    <div class="shopping-items">
+      ${items.map(({ name, key, amount }) => `
+        <label>
+          <input type="checkbox" data-shop="${escapeHTML(key)}" ${state.checkedItems.has(key) ? "checked" : ""}>
+          <span>${escapeHTML(name)}</span>
+          <b>${escapeHTML(amount || "à prévoir")}</b>
+        </label>`).join("")}
+    </div>
+    <button type="button" class="card-expand-btn" data-shop-reset>Tout décocher</button>
+  </details>`;
+}
+
 function renderComparison() {
   const compareRecipes = recipes.filter((r) => state.compareIds.has(r.id));
   const count = compareRecipes.length;
@@ -595,6 +639,7 @@ function renderComparison() {
   }
 
   if (!comparePanelEl) return;
+  if (count === 0) state.checkedItems.clear();
   if (!state.compareOpen || count === 0) {
     comparePanelEl.hidden = true;
     comparePanelEl.innerHTML = "";
@@ -625,6 +670,7 @@ function renderComparison() {
         ? `Ingrédients ajustés pour ${state.portions} pers. (arrondis). Étapes et temps d’origine.`
         : "Choisissez le même nombre de parts pour toutes les recettes."}</span>
     </div>
+    ${shoppingMarkup(compareRecipes)}
     <div class="compare-grid">
       ${compareRecipes
         .map((r) => {
@@ -1048,19 +1094,39 @@ function init() {
   if (compareDockClearBtn) {
     compareDockClearBtn.addEventListener("click", () => {
       state.compareIds.clear();
+      state.checkedItems.clear();
       state.compareOpen = false;
       applyAll(recipes);
     });
   }
 
   if (comparePanelEl) {
+    comparePanelEl.addEventListener("toggle", (event) => {
+      if (event.target.matches(".shopping")) state.shoppingOpen = event.target.open;
+    }, true);
     comparePanelEl.addEventListener("change", (event) => {
+      const { shop } = event.target.dataset;
+      if (shop) {
+        if (event.target.checked) state.checkedItems.add(shop);
+        else state.checkedItems.delete(shop);
+        const list = event.target.closest(".shopping");
+        const total = list.querySelectorAll("[data-shop]").length;
+        const remaining = list.querySelectorAll("[data-shop]:not(:checked)").length;
+        list.querySelector("[role=status]").textContent = `${remaining} / ${total} à prendre`;
+        return;
+      }
       if (event.target.id !== "portions") return;
       state.portions = Number(event.target.value);
       renderComparison();
       document.getElementById("portions").focus({ preventScroll: true });
     });
     comparePanelEl.addEventListener("click", (e) => {
+      if (e.target.closest("[data-shop-reset]")) {
+        state.checkedItems.clear();
+        renderComparison();
+        comparePanelEl.querySelector("[data-shop-reset]").focus();
+        return;
+      }
       const closeBtn = e.target.closest('[data-compare-action="close"]');
       if (closeBtn) {
         state.compareOpen = false;

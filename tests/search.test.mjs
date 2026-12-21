@@ -106,3 +106,20 @@ test("comparison scales from original quantities and preserves missing units", (
   assert.equal(format({ unit: "g" }, 4, 2), "g");
   assert.equal(format("Sel", 4, 2), "");
 });
+
+test("shopping list adds before rounding and keeps incompatible units separate", () => {
+  const list = runInContext("shoppingList", context);
+  const recipe = { servings: 3, ingredients: [
+    { ingredient: "Sucre", quantity: 1, unit: "grammes" },
+    { ingredient: "sucre", quantity: "1", unit: "g" },
+    { ingredient: "Sucre", quantity: 1, unit: "kg" },
+    "Sel",
+  ] };
+  const rows = list([recipe], 1);
+  assert.equal(rows.length, 3);
+  assert.equal(rows[0].name, "Sel");
+  assert.equal(rows[0].amount, "");
+  assert.equal(rows[1].amount, "0,67g");
+  assert.equal(rows[2].amount, "0,33kg");
+  assert.equal(list([recipe, recipe], 0)[1].amount, "4g");
+});
