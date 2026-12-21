@@ -69,6 +69,7 @@ const state = {
   compareOpen: false,
   portions: 0,
   shoppingOpen: false,
+  onlyMissing: false,
   checkedItems: new Set(),
   expandedIds: new Set(),
 };
@@ -259,6 +260,7 @@ function refreshComparison() {
   if (!state.compareIds.size) {
     state.portions = 0;
     state.shoppingOpen = false;
+    state.onlyMissing = false;
   }
   syncComparisonLink();
   for (const button of cardsEl.querySelectorAll("[data-compare-id]")) {
@@ -492,6 +494,10 @@ function shoppingMarkup(selection, items) {
     <summary>Liste de courses <span role="status">${remaining} / ${items.length} à prendre</span></summary>
     <p class="shopping-menu">${selection.map(recipe => escapeHTML(recipe.name)).join(" · ")}
       — ${state.portions ? state.portions + " pers." : "quantités d’origine"}</p>
+    <label class="shopping-filter">
+      <input type="checkbox" autocomplete="off" data-shop-filter ${state.onlyMissing ? "checked" : ""}>
+      Masquer les ingrédients cochés
+    </label>
     <div class="shopping-items">
       ${items.map(({ name, key, amount }) => `
         <label>
@@ -500,6 +506,7 @@ function shoppingMarkup(selection, items) {
           <b>${escapeHTML(amount || "à prévoir")}</b>
         </label>`).join("")}
     </div>
+    <p class="shopping-complete">Tout est prêt pour ce menu.</p>
     <button type="button" class="card-expand-btn" data-shop-print>Imprimer la liste</button>
     <button type="button" class="card-expand-btn" data-shop-save ${remaining ? "" : "disabled"}>
       Télécharger le reste (.txt)
@@ -1125,6 +1132,10 @@ function init() {
       if (event.target.matches(".shopping")) state.shoppingOpen = event.target.open;
     }, true);
     comparePanelEl.addEventListener("change", (event) => {
+      if (event.target.matches("[data-shop-filter]")) {
+        state.onlyMissing = event.target.checked;
+        return;
+      }
       const { shop } = event.target.dataset;
       if (shop) {
         if (event.target.checked) state.checkedItems.add(shop);
@@ -1132,6 +1143,14 @@ function init() {
         const list = event.target.closest(".shopping");
         const total = list.querySelectorAll("[data-shop]").length;
         const remaining = list.querySelectorAll("[data-shop]:not(:checked)").length;
+        if (state.onlyMissing && event.target.checked) {
+          // Follow the next unchecked row when the active one disappears.
+          const boxes = Array.from(list.querySelectorAll("[data-shop]"));
+          const index = boxes.indexOf(event.target);
+          const next = boxes.slice(index + 1).find(box => !box.checked)
+            || boxes.slice(0, index).reverse().find(box => !box.checked);
+          (next || list.querySelector("[data-shop-filter]")).focus();
+        }
         list.querySelector("[data-shop-save]").disabled = remaining === 0;
         list.querySelector("[role=status]").textContent = `${remaining} / ${total} à prendre`;
         return;

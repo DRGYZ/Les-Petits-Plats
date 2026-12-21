@@ -14,6 +14,8 @@ Dans la liste de courses, cochez ce que vous avez déjà. « Télécharger le re
 
 Les deux moteurs reconnaissent les variantes connues du catalogue. Par exemple, « bananes » retrouve aussi les recettes dont l’ingrédient est « Banane ». Cette correspondance s’applique aussi au surlignage.
 
+Pendant les courses, « Masquer les ingrédients cochés » garde uniquement ce qui reste à prendre, y compris à l’impression. Décocher cette option permet de corriger un oubli sans perdre les autres coches.
+
 ## Lancer le projet
 
 Le projet est **100% statique**. La première photo de recette se charge immédiatement. Les suivantes sont demandées à l’approche de la zone visible. Le filtrage conserve les photos des cartes toujours présentes.
