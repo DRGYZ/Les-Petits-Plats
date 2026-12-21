@@ -837,7 +837,7 @@ function applyAll(recipesArr) {
   const filtered = runFilterPipeline(recipesArr, state.query, state.selected, state.maxMinutes);
   const elapsed = performance.now() - t0;
 
-  if (perfEl) perfEl.textContent = `${elapsed.toFixed(2)} ms`;
+  if (perfEl) perfEl.textContent = elapsed < 0.01 ? "< 0,01 ms" : elapsed.toFixed(2).replace(".", ",") + " ms";
   updateSearchStatus();
   renderComparison();
   render(filtered);
@@ -892,6 +892,10 @@ function init() {
     state.maxMinutes = Number(durationEl.value);
     applyAll(recipes);
   });
+
+  const labButton = document.getElementById("search-perf");
+  if (typeof setupEngineLab === "function") setupEngineLab(labButton, state, submitQuery);
+  else labButton.hidden = true;
 
   // Algorithm switch
   if (implEl) {
@@ -1052,7 +1056,11 @@ function init() {
           if (state.compareIds.size >= 3) return;
           state.compareIds.add(id);
         }
+        // The toolbar can wrap and the comparison panel grows above the grid.
+        const top = compareBtn.getBoundingClientRect().top;
         refreshComparison();
+        const shift = compareBtn.getBoundingClientRect().top - top;
+        if (shift) window.scrollBy({ top: shift, behavior: "instant" });
         return;
       }
 

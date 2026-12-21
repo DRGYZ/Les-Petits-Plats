@@ -111,9 +111,9 @@ function matchesTagSelection(r, selectedObj) {
   return true;
 }
 
-function runFilterPipeline(recipesArr, query, selectedObj, maxMinutes = 0) {
+function runFilterPipeline(recipesArr, query, selectedObj, maxMinutes = 0, engine = SEARCH_IMPL) {
   const trimmed = (query || "").trim();
-  const base = trimmed.length >= 3 ? SEARCH_IMPL(recipesArr, trimmed) : recipesArr;
+  const base = trimmed.length >= 3 ? engine(recipesArr, trimmed) : recipesArr;
   return base.filter((r) =>
     (!maxMinutes || (r.time > 0 && r.time <= maxMinutes)) && matchesTagSelection(r, selectedObj)
   );

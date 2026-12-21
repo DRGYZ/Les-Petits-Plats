@@ -6,6 +6,8 @@ Application front-end réalisée en **JavaScript vanilla** dans le cadre du proj
 
 Le projet compare **deux implémentations de la même recherche** sur un jeu de 50 recettes. Dans la démo, le sélecteur **Moteur JS** permet de changer d’implémentation en conservant la requête et les filtres actifs.
 
+Cliquez sur le temps de filtrage pour ouvrir « Deux moteurs, une recherche ». Les deux moteurs utilisent la même requête et les mêmes filtres, sans changer l’affichage du catalogue. Si le texte est trop court, l’atelier propose « coco ». Il vérifie d’abord les identifiants et leur ordre, puis alterne le premier moteur de chaque série. La médiane de huit séries limite l’effet des fluctuations. Chaque série comporte 100 essais par moteur, moins pour les longues saisies. Ces mesures locales, hors rendu, ne désignent pas de gagnant universel.
+
 Dans la liste de courses, cochez ce que vous avez déjà. « Télécharger le reste » crée un fichier texte avec les plats, les portions et les ingrédients encore à acheter. Les cases cochées restent privées.
 
 Les deux moteurs reconnaissent les variantes connues du catalogue. Par exemple, « bananes » retrouve aussi les recettes dont l’ingrédient est « Banane ». Cette correspondance s’applique aussi au surlignage.
@@ -196,6 +198,7 @@ Le test utilise les fichiers locaux. Chromium vérifie aussi un parcours tactile
 ├── src/
 │   ├── app.js
 │   ├── search.js
+│   ├── engineLab.js
 │   ├── menu.js
 │   ├── data/
 │   │   └── recipes.js

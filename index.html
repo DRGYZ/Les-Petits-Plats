@@ -3,6 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="Trouvez une recette parmi 50 plats, comparez deux moteurs de recherche et préparez une liste de courses adaptée à vos portions." />
     <title>Les Petits Plats — Atelier Ardoise &amp; Citron</title>
     <link rel="stylesheet" href="src/styles/main.css" />
   </head>
@@ -35,11 +36,10 @@
                 <option value="functional">searchFunctional</option>
                 <option value="loops">searchLoops</option>
               </select>
-              <span
-                id="search-perf"
-                class="perf-badge"
-                title="Calcul de la recherche et des filtres, hors rendu"
-              ><span>Filtrage · </span><span id="elapsed">…</span></span>
+              <button type="button" id="search-perf" class="perf-badge" aria-haspopup="dialog"
+                aria-label="Comparer les moteurs de recherche" aria-describedby="elapsed" title="Comparer les moteurs de recherche">
+                <span>Comparer · </span><span id="elapsed">…</span> ↗
+              </button>
             </div>
 
             <nav class="branch-links" aria-label="Branches des moteurs de recherche">
@@ -266,6 +266,21 @@
       </div>
     </main>
 
+    <dialog id="engine-lab" aria-labelledby="lab-heading">
+      <form method="dialog"><button autofocus>Fermer ×</button></form>
+      <p class="lab-kicker">Atelier de recherche</p>
+      <h2 id="lab-heading">Deux moteurs, une recherche</h2>
+      <p id="lab-query"></p>
+      <dl>
+        <div><dt>searchFunctional</dt><dd id="lab-functional">—</dd></div>
+        <div><dt>searchLoops</dt><dd id="lab-loops">—</dd></div>
+      </dl>
+      <p role="status" id="lab-status"></p>
+      <p>Le premier moteur combine <code>filter</code> et <code>every</code>. Le second parcourt les mêmes recettes avec des boucles <code>for</code>.</p>
+      <p id="lab-method"></p>
+      <button type="button" id="lab-repeat">Mesurer à nouveau</button>
+    </dialog>
+
     <div id="compare-dock" class="compare-dock" hidden>
       <div class="compare-dock-inner">
         <span id="compare-dock-label" class="compare-dock-label"></span>
@@ -305,6 +320,7 @@
     <script src="src/data/recipes.js" defer></script>
     <script src="src/search.js" defer></script>
     <script src="src/menu.js" defer></script>
+    <script src="src/engineLab.js" defer></script>
     <script src="src/app.js" defer></script>
   </body>
 </html>

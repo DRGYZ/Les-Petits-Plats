@@ -210,6 +210,9 @@ body {
 }
 
 .perf-badge {
+  cursor: pointer;
+  border: 1px solid currentColor;
+  min-height: 28px;
   white-space: nowrap;
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
@@ -220,6 +223,45 @@ body {
   background: rgba(16, 185, 129, 0.16);
   color: #6ee7b7;
 }
+
+#engine-lab {
+  margin: auto;
+  width: min(94vw, 32rem);
+  max-height: 90dvh;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  border: none;
+  border-radius: var(--radius-lg);
+  padding: clamp(16px, 4vw, 28px);
+  color: var(--ink);
+  background: var(--bg-card);
+  box-shadow: var(--shadow-lg);
+  font-size: .9rem;
+  line-height: 1.55;
+}
+#engine-lab::backdrop { background: rgb(10 17 20 / 72%); }
+#engine-lab h2 { clear: both; margin: 0; line-height: 1.2; }
+#engine-lab button {
+  min-height: 44px;
+  padding-inline: 14px;
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  font: inherit;
+  font-weight: 700;
+  background: var(--citron);
+  color: var(--ink);
+  cursor: pointer;
+}
+#engine-lab button:disabled { background: var(--bg-subtle); cursor: wait; }
+#engine-lab form { float: right; margin-bottom: 12px; }
+#engine-lab form button { background: transparent; }
+#engine-lab .lab-kicker { color: var(--basil); font: 700 .8rem var(--font-mono); }
+#engine-lab dl { background: var(--bg-workbench); color: white; border-radius: 12px; padding: 6px 16px; }
+#engine-lab dl div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px; padding-block: 10px; font: 600 .85rem var(--font-mono); }
+#engine-lab dl div + div { border-top: 1px solid #465052; }
+#engine-lab dd { color: var(--citron); margin: 0; }
+#lab-status { font-weight: 700; }
+#lab-method { color: var(--ink-muted); font-size: .82rem; }
 
 .branch-links {
   display: inline-flex;
