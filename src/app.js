@@ -56,7 +56,6 @@ const QUICK_INGREDIENTS = [
   "Chocolat",
 ];
 
-// ---- State ----
 // The three conflicting times describe less than the required wait alone.
 // Avoid guessing a total when some preparation may overlap the wait.
 function durationLabel(recipe) {
@@ -68,6 +67,7 @@ function planningNote(recipe) {
   return recipe.wait ? `<p class="planning-note">${escapeHTML(recipe.wait.note)}</p>` : "";
 }
 
+// ---- State ----
 const state = {
   selected: {
     ingredients: new Set(),
@@ -83,6 +83,7 @@ const state = {
   showSources: false,
   onlyMissing: false,
   checkedItems: new Set(),
+  clearedItems: null,
   expandedIds: new Set(),
 };
 
@@ -560,7 +561,18 @@ function highlightMenu() {
   }
 }
 
+function updateShoppingStatus(list) {
+  const total = list.querySelectorAll("[data-shop]").length;
+  const remaining = total - state.checkedItems.size;
+  list.querySelector("[data-shop-save]").disabled = remaining === 0;
+  list.querySelector("[data-shop-reset]").textContent = state.clearedItems
+    ? "Annuler la remise à zéro" : "Tout décocher";
+  list.querySelector("[role=status]").textContent = `${remaining} / ${total} à prendre`;
+}
+
 function renderComparison() {
+  // Undo belongs to the current list and portions only.
+  state.clearedItems = null;
   const compareRecipes = selectedRecipes(recipes, state.compareIds);
   const count = compareRecipes.length;
 
@@ -1211,8 +1223,7 @@ function init() {
         if (event.target.checked) state.checkedItems.add(shop);
         else state.checkedItems.delete(shop);
         const list = event.target.closest(".shopping");
-        const total = list.querySelectorAll("[data-shop]").length;
-        const remaining = list.querySelectorAll("[data-shop]:not(:checked)").length;
+        state.clearedItems = null;
         if (state.onlyMissing && event.target.checked) {
           // Follow the next unchecked row when the active one disappears.
           const boxes = Array.from(list.querySelectorAll("[data-shop]"));
@@ -1221,8 +1232,7 @@ function init() {
             || boxes.slice(0, index).reverse().find(box => !box.checked);
           (next || list.querySelector("[data-shop-filter]")).focus();
         }
-        list.querySelector("[data-shop-save]").disabled = remaining === 0;
-        list.querySelector("[role=status]").textContent = `${remaining} / ${total} à prendre`;
+        updateShoppingStatus(list);
         return;
       }
       if (event.target.id !== "portions") return;
@@ -1256,10 +1266,24 @@ function init() {
         setTimeout(() => URL.revokeObjectURL(url), 1000);
         return;
       }
-      if (e.target.closest("[data-shop-reset]")) {
-        state.checkedItems.clear();
-        renderComparison();
-        comparePanelEl.querySelector("[data-shop-reset]").focus();
+      const reset = e.target.closest("[data-shop-reset]");
+      if (reset) {
+        if (state.clearedItems) {
+          state.checkedItems = state.clearedItems;
+          state.clearedItems = null;
+        } else {
+          if (!state.checkedItems.size) return;
+          state.clearedItems = state.checkedItems;
+          state.checkedItems = new Set();
+        }
+        // Keep the menu, images and focused controls mounted. With hidden
+        // purchases the list can grow by several screens beneath the pointer.
+        const list = reset.closest(".shopping");
+        for (const box of list.querySelectorAll("[data-shop]")) {
+          box.checked = state.checkedItems.has(box.dataset.shop);
+        }
+        updateShoppingStatus(list);
+        reset.scrollIntoView({ block: "nearest", behavior: "instant" });
         return;
       }
       const closeBtn = e.target.closest('[data-compare-action="close"]');
