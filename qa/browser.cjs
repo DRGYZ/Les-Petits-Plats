@@ -163,13 +163,32 @@ async function check(page) {
   assert.equal(await page.locator('.preparation:visible').count(), 0)
 }
 
+async function checkTouch(page) {
+  await page.goto(origin)
+  const compare = page.locator('[data-compare-id]').first()
+  await compare.waitFor()
+  assert((await compare.boundingBox()).height >= 44)
+  assert(await page.locator('.card-media').evaluateAll(cards => cards.every(card =>
+    card.querySelector('.card-media-badges').getBoundingClientRect().right <=
+    card.querySelector('.card-compare-btn').getBoundingClientRect().left)))
+  await compare.tap()
+  await page.locator('#compare-dock-open').tap()
+  await page.locator('.shopping summary').tap()
+  await page.locator('.shopping-items label').first().tap()
+  assert(await page.locator('[data-shop]').first().isChecked())
+  await page.locator('[data-compare-remove]').tap()
+  assert(await page.locator('#portions').isHidden())
+}
+
 async function run() {
   const browser = await browserType.launch({
     executablePath: engine === 'chromium' ? process.env.CHROMIUM_PATH : undefined,
   })
   try {
-    for (const width of [320, 1366]) {
-      const page = await browser.newPage({ viewport: { width, height: 820 }, reducedMotion: 'reduce' })
+    const cases = [{ width: 320 }, { width: 1366 }]
+    if (engine === 'chromium') cases.push({ width: 360, touch: true })
+    for (const { width, touch = false } of cases) {
+      const page = await browser.newPage({ viewport: { width, height: 820 }, hasTouch: touch, reducedMotion: 'reduce' })
       page.setDefaultTimeout(5000)
       const errors = []
       page.on('pageerror', error => errors.push(error.message))
@@ -182,11 +201,15 @@ async function run() {
         if (!file.startsWith(root + path.sep)) return route.abort()
         return route.fulfill({ path: file })
       })
-      await check(page)
+      if (touch) {
+        await checkTouch(page)
+      } else {
+        await check(page)
+      }
       assert.deepEqual(errors, [])
       assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
       await page.close()
-      console.log(engine, width + 'px OK')
+      console.log(engine, width + 'px', touch ? 'touch OK' : 'OK')
     }
   } finally {
     await browser.close()

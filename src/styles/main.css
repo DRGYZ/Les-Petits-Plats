@@ -1048,6 +1048,10 @@ body {
 
 .card-media-badges {
   position: absolute;
+  /* Keep the appliance clear of the comparison control on narrow cards. */
+  right: 112px;
+  align-items: flex-start;
+  overflow-wrap: anywhere;
   top: 12px;
   left: 12px;
   display: flex;
@@ -1750,3 +1754,15 @@ body:not(.no-recipes) .startup-message,
 }
 .startup-message { color: white; }
 .startup-message button { margin-top: 1rem; }
+
+@media screen and (pointer: coarse) {
+  .logo, .algo-select, .hero-input, .hero-btn, .pantry-pill, .dd-search, .dd-list button,
+  .duration-filter select, .compare-toggle-btn, .compare-close-btn, .compare-dock-btn,
+  .card-compare-btn, .compare-remove-btn, .card-expand-btn, .shopping .card-expand-btn,
+  #portions { min-height: 44px; }
+  .hero-btn, .hero-clear, .dd-clear, .compare-dock-clear { min-width: 44px; min-height: 44px; }
+  .dd-search { padding-right: 50px; font-size: 16px; }
+  .dd-clear { right: 0; }
+  .shopping summary { padding-block: .7rem; }
+  .compare-dock-inner { gap: 6px; padding: 8px; }
+}
