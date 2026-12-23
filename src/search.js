@@ -1,0 +1,250 @@
+function normalize(str = "") {
+  return str
+    .toLowerCase()
+    .replace(/œ/g, "oe")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^\p{L}\p{N}\s]/gu, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+// Exact catalogue aliases only. "Pommes de terre" must stay distinct from "Pomme".
+const ingredientAliases = new Map([
+  ["bananes", "banane"], ["kiwis", "kiwi"], ["pommes", "pomme"],
+  ["coulis de tomates", "coulis de tomate"], ["huile d olives", "huile d olive"],
+]);
+
+function ingredientKey(label) {
+  const key = normalize(label);
+  return ingredientAliases.get(key) ?? key;
+}
+
+// Expand only known ingredient labels. Never stem the full recipe text.
+const ingredientTerms = new Map();
+for (const [alias, key] of ingredientAliases) {
+  ingredientTerms.set(key, (ingredientTerms.get(key) || key) + " " + alias);
+}
+function ingredientText(key) {
+  return ingredientTerms.get(key) || key;
+}
+
+// Fold only known produce and pantry terms. A substring search for "oeuf"
+// would also return "boeuf", and "poire" would pick up "poireau".
+const wordForms = new Map();
+for (const singular of [
+  "oeuf", "poire", "poireau", "pruneau", "oignon", "carotte", "citron", "orange",
+  "mangue", "fraise", "courgette", "tomate", "concombre", "poivron", "glacon",
+  "eau", "ail", "lait", "coco", "ble", "vin", "jus", "mie", "parme", "pois", "vinaigre",
+  "patate", "douce", "echalote", "champignon", "haricot", "amande", "olive",
+]) {
+  const forms = [singular];
+  if (!singular.endsWith("s")) forms.push(singular + (singular.endsWith("eau") ? "x" : "s"));
+  if (singular === "ail") forms.push("aulx");
+  const pattern = new RegExp("\\b(?:" + forms.join("|") + ")\\b");
+  for (const form of forms) wordForms.set(form, pattern);
+}
+
+function matchesTerm(text, term) {
+  const pattern = wordForms.get(term);
+  return pattern ? pattern.test(text) : text.includes(term);
+}
+
+// Only skip French articles when the query includes a searchable term.
+// Keep the original ingredient keys and exact facet labels intact.
+const articles = new Set(["le", "la", "les", "du", "de", "des", "un", "une", "au", "aux", "d", "l"]);
+
+function tokenize(str) {
+  const n = normalize(str);
+  if (!n) return [];
+  const tokens = n.split(" ");
+  if (tokens.length === 1) return tokens;
+  const terms = tokens.filter(word => !articles.has(word));
+  return terms.some(word => word.length >= 3) ? terms : tokens;
+}
+
+// Recipes are immutable. Replacing a recipe with the same id must rebuild its index.
+const blobs = new WeakMap();
+const recipeFacets = new WeakMap();
+const facetTypes = ["ingredients", "appliances", "ustensils"];
+
+function getBlob(recipe) {
+  if (!blobs.has(recipe)) blobs.set(recipe, buildBlob(recipe));
+  return blobs.get(recipe);
+}
+
+// One label per normalized key makes each recipe count once, even with aliases.
+function getRecipeFacets(recipe) {
+  if (recipeFacets.has(recipe)) return recipeFacets.get(recipe);
+  const facets = { ingredients: new Map(), appliances: new Map(), ustensils: new Map() };
+  function add(map, label, key = normalize(label)) {
+    if (key && !map.has(key)) map.set(key, label);
+  }
+  for (const item of recipe.ingredients || []) {
+    const label = typeof item === "string" ? item : item.ingredient;
+    add(facets.ingredients, label, ingredientKey(label));
+  }
+  if (recipe.appliance) add(facets.appliances, recipe.appliance);
+  for (const label of recipe.ustensils || []) add(facets.ustensils, label);
+  recipeFacets.set(recipe, facets);
+  return facets;
+}
+
+// ---- Search implementations ----
+function buildBlob(r) {
+  const name = r.name || r.title || "";
+  const desc = r.description || "";
+  const ingreds = Array.from(getRecipeFacets(r).ingredients.keys(), ingredientText).join(" ");
+  const appliance = r.appliance || "";
+  const ustensils = Array.isArray(r.ustensils) ? r.ustensils.join(" ") : "";
+  return normalize(`${name} ${desc} ${ingreds} ${appliance} ${ustensils}`);
+}
+
+function searchFunctional(arr, q) {
+  const tokens = tokenize(q);
+  if (tokens.length < 1) return arr;
+  return arr.filter((r) => tokens.every((t) => matchesTerm(getBlob(r), t)));
+}
+
+function searchLoops(arr, q) {
+  const tokens = tokenize(q);
+  if (tokens.length < 1) return arr;
+  const out = [];
+  for (let i = 0; i < arr.length; i++) {
+    const r = arr[i];
+    const blob = getBlob(r);
+    let ok = true;
+    for (let j = 0; j < tokens.length; j++) {
+      if (!matchesTerm(blob, tokens[j])) {
+        ok = false;
+        break;
+      }
+    }
+    if (ok) out.push(r);
+  }
+  return out;
+}
+
+let SEARCH_IMPL = searchFunctional;
+
+// ---- Tag Filtering (shared by applyAll + empty-state recovery) ----
+function matchesTagSelection(r, selectedObj) {
+  const facets = getRecipeFacets(r);
+  for (const type of facetTypes) {
+    const wanted = selectedObj[type];
+    if (wanted.size === 0) continue;
+    for (const token of wanted) {
+      if (!facets[type].has(token)) return false;
+    }
+  }
+  return true;
+}
+
+function matchesTime(recipe, maxMinutes) {
+  return !maxMinutes || (recipe.time > 0 && recipe.time <= maxMinutes &&
+    (!recipe.wait || recipe.wait.minutes < maxMinutes));
+}
+
+function runFilterPipeline(recipesArr, query, selectedObj, maxMinutes = 0, engine = SEARCH_IMPL) {
+  const trimmed = (query || "").trim();
+  const base = trimmed.length >= 3 ? engine(recipesArr, trimmed) : recipesArr;
+  return base.filter(r => matchesTime(r, maxMinutes) && matchesTagSelection(r, selectedObj));
+}
+
+// Each eligible dish tells us exactly which filters would need to go.
+// Group the smallest such sets instead of enumerating all subsets. A dish
+// matching the retained filters cannot miss fewer than this minimum, so
+// the size of each group is exactly the resulting number of matches.
+function closestFacetChanges(catalogue, query, selected, maxMinutes) {
+  const criteria = facetTypes.flatMap(type => [...selected[type]].map(key => [type, key]));
+  if (!criteria.length) return [];
+  const base = query.trim().length >= 3 ? SEARCH_IMPL(catalogue, query) : catalogue;
+  const groups = new Map();
+  let minimum = Infinity;
+  for (const recipe of base) {
+    if (!matchesTime(recipe, maxMinutes)) continue;
+    const facets = getRecipeFacets(recipe);
+    const missing = criteria.filter(([type, key]) => !facets[type].has(key));
+    if (!missing.length) return [];
+    if (missing.length > minimum) continue;
+    if (missing.length < minimum) {
+      groups.clear();
+      minimum = missing.length;
+    }
+    const key = JSON.stringify(missing);
+    if (!groups.has(key)) groups.set(key, { missing, count: 0 });
+    groups.get(key).count++;
+  }
+  return [...groups.values()].sort((a, b) => b.count - a.count);
+}
+
+// Reuse the matches without a time cap. Only suggest limits the visitor
+// can actually select, and leave the other criteria intact.
+function suggestDuration(matches, current, limits) {
+  if (!matches.length || !current) return null;
+  for (const minutes of limits) {
+    if (minutes <= current) continue;
+    const count = matches.filter(recipe => matchesTime(recipe, minutes)).length;
+    if (count) return { minutes, count };
+  }
+  return { minutes: 0, count: matches.length };
+}
+
+function collectFacets(list) {
+  const groups = { ingredients: new Map(), appliances: new Map(), ustensils: new Map() };
+  for (const recipe of list) {
+    const facets = getRecipeFacets(recipe);
+    for (const type of facetTypes) {
+      for (const [key, label] of facets[type]) {
+        const entry = groups[type].get(key);
+        if (entry) entry.count++;
+        else groups[type].set(key, { label, count: 1 });
+      }
+    }
+  }
+
+  const result = {};
+  for (const type of facetTypes) {
+    result[type] = [...groups[type]]
+      .map(([key, { label, count }]) => [key, label, count])
+      .sort((a, b) => a[1].localeCompare(b[1], "fr"));
+  }
+  return result;
+}
+
+// Offer a correction only after an empty search. Keep both search engines
+// exact, and never silently rewrite what the visitor typed.
+function oneEditApart(left, right) {
+  if (left.length > right.length) return oneEditApart(right, left);
+  if (right.length - left.length > 1 || left === right) return false;
+  let i = 0;
+  while (left[i] === right[i]) i++;
+  if (left.length < right.length) return left.slice(i) === right.slice(i + 1);
+  if (left.slice(i + 1) === right.slice(i + 1)) return true;
+  return left[i] === right[i + 1] && left[i + 1] === right[i] &&
+    left.slice(i + 2) === right.slice(i + 2);
+}
+
+function suggestCorrection(catalogue, tokens, selected, maxMinutes) {
+  if (!tokens.length || tokens.length > 12 || tokens.some(word => word.length > 32)) return null;
+  const unknown = tokens.filter(word => !catalogue.some(recipe => matchesTerm(getBlob(recipe), word)));
+  if (unknown.length !== 1 || unknown[0].length < 4) return null;
+  const typo = unknown[0];
+  const rest = tokens.filter(word => word !== typo);
+  const candidates = new Set();
+  for (const recipe of runFilterPipeline(catalogue, "", selected, maxMinutes)) {
+    if (!rest.every(word => matchesTerm(getBlob(recipe), word))) continue;
+    const ingredients = [...getRecipeFacets(recipe).ingredients.keys()];
+    for (const label of [recipe.name, ...ingredients]) {
+      for (const word of tokenize(label)) {
+        if (word.length >= 4 && oneEditApart(typo, word)) candidates.add(word);
+      }
+    }
+  }
+  // An ambiguous spelling should not steer the cook to an arbitrary dish.
+  if (candidates.size !== 1) return null;
+  const [replacement] = candidates;
+  const query = tokens.map(word => word === typo ? replacement : word).join(" ");
+  const count = runFilterPipeline(catalogue, query, selected, maxMinutes).length;
+  return count ? { query, count } : null;
+}

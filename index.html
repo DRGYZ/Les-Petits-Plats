@@ -1,80 +1,46 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="fr" class="no-recipes">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="Trouvez une recette parmi 50 plats, comparez deux moteurs de recherche et préparez une liste de courses adaptée à vos portions." />
     <title>Les Petits Plats — Atelier Ardoise &amp; Citron</title>
+    <script>document.documentElement.classList.remove("no-recipes");</script>
     <link rel="stylesheet" href="src/styles/main.css" />
   </head>
   <body>
+    <a class="skip-link" href="#results">Aller aux résultats</a>
     <header class="hero">
-      <img
-        class="hero-bg"
-        src="public/assets/images/hero.jpg"
-        alt=""
-        aria-hidden="true"
-        width="1600"
-        height="900"
-        fetchpriority="high"
-        decoding="async"
-      />
-      <div class="hero-scrim" aria-hidden="true"></div>
-
       <div class="hero-inner container">
         <div class="hero-topbar">
           <a class="logo" href="#" aria-label="Les Petits Plats — Réinitialiser">
-            <span class="logo-monogram" aria-hidden="true">LP</span>
-            <span class="logo-wordmark">LES PETITS PLATS</span>
+            <svg width="35" height="32" viewBox="0 0 35 32" aria-hidden="true">
+              <path d="M3 15Q3 10 8 10H27Q32 10 32 15Q31 25 22 27L23 30H12L13 27Q4 25 3 15" fill="#ffcf36"/>
+              <path d="M8 16Q17 20 27 16" stroke="#154136" fill="none" stroke-width="2"/>
+              <path d="M16 9Q6 10 7 2Q16 1 16 9M18 9Q17 1 29 1Q27 9 18 9" fill="#a5ce8d"/>
+            </svg>
+            <span class="logo-wordmark">Les Petits Plats</span>
           </a>
 
-          <div class="hero-tools">
-            <div class="algo-switch">
-              <label for="impl" class="algo-label">Moteur JS</label>
-              <select id="impl" class="algo-select">
-                <option value="functional">searchFunctional</option>
-                <option value="loops">searchLoops</option>
-              </select>
-              <span
-                id="search-perf"
-                class="perf-badge"
-                aria-live="polite"
-                title="Calcul de la recherche et des filtres, hors rendu"
-              >Filtrage · …</span>
-            </div>
-
-            <nav class="branch-links" aria-label="Branches des moteurs de recherche">
-              <a
-                href="https://github.com/DRGYZ/Les-Petits-Plats/tree/search-functional"
-                target="_blank"
-                rel="noopener noreferrer"
-                class="branch-link"
-              >
-                search-functional
-              </a>
-              <a
-                href="https://github.com/DRGYZ/Les-Petits-Plats/tree/search-loops"
-                target="_blank"
-                rel="noopener noreferrer"
-                class="branch-link"
-              >
-                search-loops
-              </a>
-            </nav>
-          </div>
+          <button type="button" id="search-perf" class="perf-badge" hidden aria-haspopup="dialog"
+            aria-label="Labo · Comparer les moteurs de recherche" aria-describedby="elapsed">
+            Labo<span class="lab-time"> · <span id="elapsed">…</span></span> ↗
+          </button>
         </div>
 
         <div class="hero-workbench">
           <div class="hero-copy">
-            <h1 class="hero-title">
-              Des ingrédients en tête&nbsp;? Trouvez quoi cuisiner.
-            </h1>
-            <p class="hero-subtitle">
-              50 recettes du quotidien — filtrez par placard, appareil ou ustensile.
-            </p>
+            <h1 class="hero-title">On cuisine <em>quoi&nbsp;?</em></h1>
+            <p class="hero-subtitle">50 recettes à trouver avec ce que vous avez sous la main.</p>
           </div>
 
-          <div class="hero-search-col">
-            <form class="hero-search" role="search" onsubmit="return false;">
+          <div class="startup-message">
+            <noscript>Activez JavaScript pour chercher une recette ou ouvrir un menu.</noscript>
+            <p role="status" hidden></p>
+            <button type="button" class="card-expand-btn" hidden>Recharger la page</button>
+          </div>
+          <div class="hero-search-col" data-catalogue inert>
+            <form class="hero-search" role="search">
               <label for="main-search" class="sr-only">Rechercher des recettes</label>
               <div class="search-wrapper">
                 <input
@@ -82,7 +48,7 @@
                   class="hero-input"
                   type="search"
                   autocomplete="off"
-                  placeholder="Rechercher un plat, un ingrédient (ex : poulet coco)…"
+                  placeholder="Plat ou ingrédient…"
                 />
                 <button
                   class="hero-clear"
@@ -91,7 +57,7 @@
                 >
                   ×
                 </button>
-                <button class="hero-btn" type="button" aria-label="Rechercher">
+                <button class="hero-btn" type="submit" aria-label="Rechercher">
                   <svg
                     xmlns="http://www.w3.org/2000/svg"
                     viewBox="0 0 24 24"
@@ -117,14 +83,17 @@
           </div>
         </div>
 
-        <div class="pantry-row" aria-label="Ingrédients rapides du placard">
-          <span class="pantry-label">Placard :</span>
-          <div id="quick-pantry" class="pantry-chips"></div>
+        <div class="pantry-row" data-catalogue inert>
+          <span class="pantry-label">Placard</span>
+          <button type="button" class="pantry-toggle" aria-expanded="false" aria-controls="quick-pantry">
+            Placard <span aria-hidden="true">+</span>
+          </button>
+          <div id="quick-pantry" class="pantry-chips" role="toolbar" aria-label="Placard · recettes par ingrédient"></div>
         </div>
       </div>
     </header>
 
-    <section class="controls-bar" aria-label="Filtres et résultats">
+    <section class="controls-bar" data-catalogue inert aria-label="Filtres et résultats">
       <div class="container">
         <div class="controls">
           <div class="selects">
@@ -141,7 +110,7 @@
                 </div>
                 <div class="dd-input">
                   <input
-                    class="dd-search"
+                    class="dd-search" autocomplete="off"
                     type="text"
                     placeholder="Filtrer (ingrédient)…"
                     aria-label="Filtrer les ingrédients"
@@ -150,7 +119,7 @@
                     ×
                   </button>
                 </div>
-                <ul class="dd-list" role="listbox" aria-label="Ingrédients"></ul>
+                <ul class="dd-list" aria-label="Ingrédients"></ul>
               </div>
             </details>
 
@@ -167,7 +136,7 @@
                 </div>
                 <div class="dd-input">
                   <input
-                    class="dd-search"
+                    class="dd-search" autocomplete="off"
                     type="text"
                     placeholder="Filtrer (appareil)…"
                     aria-label="Filtrer les appareils"
@@ -176,7 +145,7 @@
                     ×
                   </button>
                 </div>
-                <ul class="dd-list" role="listbox" aria-label="Appareils"></ul>
+                <ul class="dd-list" aria-label="Appareils"></ul>
               </div>
             </details>
 
@@ -193,7 +162,7 @@
                 </div>
                 <div class="dd-input">
                   <input
-                    class="dd-search"
+                    class="dd-search" autocomplete="off"
                     type="text"
                     placeholder="Filtrer (ustensile)…"
                     aria-label="Filtrer les ustensiles"
@@ -202,14 +171,26 @@
                     ×
                   </button>
                 </div>
-                <ul class="dd-list" role="listbox" aria-label="Ustensiles"></ul>
+                <ul class="dd-list" aria-label="Ustensiles"></ul>
               </div>
             </details>
           </div>
 
           <div class="results-toolbar">
+            <label class="duration-filter">
+              <span class="sr-only">Durée maximale</span>
+              <select id="duration" autocomplete="off">
+                <option value="0">Toute durée</option>
+                <option value="15">15 min max.</option>
+                <option value="30">30 min max.</option>
+                <option value="45">45 min max.</option>
+                <option value="60">1 h max.</option>
+              </select>
+            </label>
             <button
               id="compare-toggle-btn"
+              aria-controls="compare-panel"
+              aria-expanded="false"
               type="button"
               class="compare-toggle-btn"
               hidden
@@ -229,8 +210,9 @@
       </div>
     </section>
 
-    <main class="slab">
+    <main id="results" class="slab" tabindex="-1">
       <div class="container">
+        <p id="menu-notice" role="status" hidden></p>
         <section
           id="compare-panel"
           class="compare-panel"
@@ -249,11 +231,74 @@
       </div>
     </main>
 
+    <dialog id="kitchen" aria-labelledby="dish-name">
+      <div class="kitchen-header">
+        <div>
+          <div id="kitchen-progress" role="status"></div>
+          <div id="step-track" aria-hidden="true"></div>
+        </div>
+        <form method="dialog"><button autofocus>Fermer ×</button></form>
+      </div>
+      <h2 id="dish-name"></h2>
+      <div aria-live="polite" aria-atomic="true">
+        <p id="step-position" tabindex="-1"></p>
+        <p id="instruction"></p>
+      </div>
+      <div class="step-controls">
+        <button id="previous-step">Précédente</button>
+        <button id="next-step">Suivante</button>
+      </div>
+      <label><input id="step-done" type="checkbox" autocomplete="off"> Étape terminée</label>
+      <button id="resume-step" type="button" hidden></button>
+      <details>
+        <summary></summary>
+        <label id="solo-portion-label">Pour cette recette
+          <select id="solo-portions" autocomplete="off"></select>
+        </label>
+        <div id="dish-amounts"></div>
+      </details>
+    </dialog>
+
+    <dialog id="engine-lab" aria-labelledby="lab-heading">
+      <form method="dialog"><button autofocus>Fermer ×</button></form>
+      <p class="lab-kicker">Atelier de recherche</p>
+      <h2 id="lab-heading">Deux moteurs, une recherche</h2>
+      <p id="lab-query"></p>
+      <dl>
+        <div><dt>searchFunctional</dt><dd id="lab-functional">—</dd></div>
+        <div><dt>searchLoops</dt><dd id="lab-loops">—</dd></div>
+      </dl>
+      <p role="status" id="lab-status"></p>
+      <button type="button" id="lab-repeat">Mesurer à nouveau</button>
+      <div class="algo-switch">
+        <label for="impl">Moteur du catalogue</label>
+        <select autocomplete="off" id="impl" class="algo-select">
+          <option value="functional">searchFunctional</option>
+          <option value="loops">searchLoops</option>
+        </select>
+      </div>
+      <p>Le premier moteur combine <code>filter</code> et <code>every</code>. Le second parcourt les mêmes recettes avec des boucles <code>for</code>.</p>
+      <ol id="lab-path" aria-label="Recettes restantes à chaque étape"></ol>
+      <details id="lab-source">
+        <summary>Lire le code exécuté</summary>
+        <p>Les deux moteurs cherchent les mots dans le même index. La durée et les filtres sont ensuite appliqués en commun.</p>
+        <pre><code></code></pre>
+        <pre><code></code></pre>
+      </details>
+      <p id="lab-method"></p>
+      <nav class="branch-links" aria-label="Code des moteurs sur GitHub">
+        <a href="https://github.com/DRGYZ/Les-Petits-Plats/tree/search-functional"
+          target="_blank" rel="noopener noreferrer">Branche initiale · filter ↗</a>
+        <a href="https://github.com/DRGYZ/Les-Petits-Plats/tree/search-loops"
+          target="_blank" rel="noopener noreferrer">Branche initiale · for ↗</a>
+      </nav>
+    </dialog>
+
     <div id="compare-dock" class="compare-dock" hidden>
       <div class="compare-dock-inner">
         <span id="compare-dock-label" class="compare-dock-label"></span>
         <div class="compare-dock-actions">
-          <button id="compare-dock-open" type="button" class="compare-dock-btn">
+          <button id="compare-dock-open" aria-controls="compare-panel" type="button" class="compare-dock-btn">
             Ouvrir le comparatif
           </button>
           <button
@@ -268,7 +313,46 @@
       </div>
     </div>
 
+    <script>
+      (() => {
+        const message = document.querySelector(".startup-message p");
+        const reload = document.querySelector(".startup-message button");
+        reload.onclick = () => location.reload();
+
+        // A stalled deferred script also delays DOMContentLoaded. A late
+        // response can still finish opening the original shared menu.
+        function showNotice(text) {
+          document.documentElement.classList.add("no-recipes");
+          message.hidden = reload.hidden = false;
+          message.textContent = text;
+        }
+        const slow = setTimeout(() => {
+          showNotice("Les recettes tardent à arriver. Vous pouvez patienter ou recharger la page.");
+        }, 3000);
+
+        document.addEventListener("DOMContentLoaded", () => {
+          clearTimeout(slow);
+          if (typeof recipes === "undefined" || !Array.isArray(recipes) ||
+              typeof runFilterPipeline !== "function" || typeof shoppingList !== "function" ||
+              typeof init !== "function") {
+            showNotice("Les recettes sont indisponibles. Vérifiez votre connexion.");
+            return;
+          }
+          const retryFocused = document.activeElement === reload;
+          document.documentElement.classList.remove("no-recipes");
+          document.querySelectorAll("[data-catalogue]").forEach(el => el.inert = false);
+          init();
+          if (retryFocused && document.activeElement === document.body) {
+            document.getElementById("main-search").focus();
+          }
+        });
+      })();
+    </script>
     <script src="src/data/recipes.js" defer></script>
+    <script src="src/search.js" defer></script>
+    <script src="src/menu.js" defer></script>
+    <script src="src/kitchen.js" async></script>
+    <script id="lab-script" src="src/engineLab.js" async></script>
     <script src="src/app.js" defer></script>
   </body>
 </html>

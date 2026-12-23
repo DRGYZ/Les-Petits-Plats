@@ -1,27 +1,7 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { createContext, runInContext } from "node:vm";
-
-// Load the same classic scripts as index.html without starting the browser UI.
-const searchStatus = {
-  innerHTML: "",
-  set textContent(value) {
-    this.innerHTML = value;
-  },
-};
-const context = createContext({
-  document: {
-    getElementById: (id) => (id === "search-status" ? searchStatus : null),
-    querySelector: () => null,
-    addEventListener: () => {},
-  },
-});
-
-for (const file of ["src/data/recipes.js", "src/app.js"]) {
-  const source = readFileSync(new URL(`../${file}`, import.meta.url), "utf8");
-  runInContext(source, context, { filename: file });
-}
+import { runInContext } from "node:vm";
+import { context, searchStatus } from "./load-app.mjs";
 
 const {
   recipes, state, normalize, searchFunctional, searchLoops,
@@ -55,6 +35,14 @@ const cases = [
   ["empty search", "", {}, Array.from(recipes, (recipe) => recipe.id)],
   ["accented query", "crème", {}, creamIds],
   ["unaccented query", "creme", {}, creamIds],
+  ["French articles", "des poires", {}, [42]],
+  ["elided articles", "de l’ail", {}, [26, 29, 30]],
+  ["articles with facets", "du lait de coco", cocoFacets, [1]],
+  ["almond meal", "poudre amandes", {}, [50]],
+  ["water without knife or pieces", "eau", {}, [3, 10, 12, 27, 28, 30, 31, 34, 40]],
+  ["garlic without détailler", "ail", {}, [26, 29, 30]],
+  ["green peas", "petits pois", { ingredients: ["Petits pois"] }, [31]],
+  ["balsamic vinegar", "balsamique", {}, [9]],
   ["combined terms", "poulet coco", {}, [3]],
   ["combined terms in reverse order", "coco poulet", {}, [3]],
   ["ingredient facet", "coco", { ingredients: cocoFacets.ingredients }, [1, 2, 3]],
@@ -76,7 +64,7 @@ for (const [label, query, facets, expected] of cases) {
 
 test("the coco shortcut count reflects the facets it will keep", () => {
   state.query = "poulet coco";
-  for (const [facets, expected] of [[{}, [1, 2, 3, 26, 30, 35]], [cocoFacets, [1]]]) {
+  for (const [facets, expected] of [[{}, [1, 2, 3]], [cocoFacets, [1]]]) {
     state.selected = selectFacets(facets);
     for (const engine of [searchFunctional, searchLoops]) {
       assert.deepEqual(resultIds(engine, "coco", state.selected), expected);
@@ -94,4 +82,232 @@ test("the coco shortcut is hidden when the active facet leaves no matches", () =
     updateSearchStatus();
     assert.doesNotMatch(searchStatus.innerHTML, /Voir aussi/);
   }
+});
+
+test("time caps include the boundary, exclude unknown durations and preserve both engines", () => {
+  const fixtures = [
+    { id: 1001, time: 0, name: "Riz" },
+    { id: 1002, time: 15, name: "Riz" },
+    { id: 1003, time: 16, name: "Riz" },
+    { id: 1004, time: 10, name: "Pâtes" },
+  ];
+  for (const engine of [searchFunctional, searchLoops]) {
+    setEngine(engine);
+    const ids = limit => Array.from(runFilterPipeline(fixtures, "riz", selectFacets(), limit), row => row.id);
+    assert.deepEqual(ids(15), [1002]);
+    assert.deepEqual(ids(0), [1001, 1002, 1003]);
+    assert.equal(runFilterPipeline(recipes, "", selectFacets(), 15).length, 9);
+  }
+});
+
+test("empty searches offer the first usable duration with an exact result count", () => {
+  const suggest = runInContext("suggestDuration", context);
+  const limits = [15, 30, 45, 60];
+  const queries = new Set(recipes.flatMap(recipe => [recipe.name, ...recipe.name.split(" ")]));
+  for (const engine of [searchFunctional, searchLoops]) {
+    for (const query of queries) {
+      const results = limit => runFilterPipeline(recipes, query, selectFacets(), limit, engine);
+      const all = results(0);
+      for (const limit of limits) {
+        if (!all.length || results(limit).length) continue;
+        const expected = limits.find(value => value > limit && results(value).length) ?? 0;
+        const actual = suggest(all, limit, limits);
+        assert.equal(actual.minutes, expected, query);
+        assert.equal(actual.count, results(expected).length, query);
+      }
+    }
+  }
+  assert.equal(suggest([], 15, limits), null);
+});
+
+test("recovery can remove a leading typo while preserving the time limit", () => {
+  const recover = runInContext("buildRecoveryOptions", context);
+  state.selected = selectFacets();
+  state.maxMinutes = 15;
+  state.query = "xyzzy citron";
+  for (const engine of [searchFunctional, searchLoops]) {
+    setEngine(engine);
+    const count = runFilterPipeline(recipes, "citron", state.selected, 15).length;
+    assert.ok(count > 0);
+    const labels = Array.from(recover(), item => item.label);
+    assert.ok(labels.includes(`Essayer « citron » (${count})`));
+    assert.equal(labels.at(-1), "Tout afficher (50)");
+    assert.ok(labels.every(label => !label.includes("coco")));
+    updateSearchStatus();
+    assert.ok(searchStatus.innerHTML.includes("Voir aussi « citron »"));
+  }
+  state.maxMinutes = 0;
+});
+
+test("ingredient filters group known variants and normalize the French ligature", () => {
+  const facets = runInContext("collectFacets(recipes).ingredients", context);
+  assert.equal(facets.filter(([key]) => key.startsWith("banane")).length, 1);
+  for (const engine of [searchFunctional, searchLoops]) {
+    const eggs = resultIds(engine, "oeuf", selectFacets());
+    assert.ok(eggs.length > 0);
+    assert.deepEqual(resultIds(engine, "œuf", selectFacets()), eggs);
+    const bananas = resultIds(engine, "", selectFacets({ ingredients: ["Banane"] }));
+    assert.equal(bananas.length, facets.find(([key]) => key === "banane")[2]);
+  }
+});
+
+test("every displayed facet count matches the recipes it actually returns", () => {
+  const collectFacets = runInContext("collectFacets", context);
+  for (const list of [recipes, searchFunctional(recipes, "coco")]) {
+    for (const [type, entries] of Object.entries(collectFacets(list))) {
+      for (const [key, label, count] of entries) {
+        const filters = selectFacets({ [type]: [key] });
+        assert.equal(runFilterPipeline(list, "", filters).length, count, label);
+      }
+    }
+  }
+});
+
+test("replacing a recipe with the same id refreshes its text and facets", () => {
+  const original = { id: 1, ingredients: ["Pomme", "Pommes"] };
+  const replacement = { id: 1, ingredients: ["Poire"] };
+  const collectFacets = runInContext("collectFacets", context);
+  const apples = selectFacets({ ingredients: ["pomme"] });
+  for (const engine of [searchFunctional, searchLoops]) {
+    assert.equal(engine([original], "pomme").length, 1);
+    assert.equal(engine([replacement], "pomme").length, 0);
+  }
+  assert.equal(collectFacets([original]).ingredients[0][2], 1);
+  assert.equal(runFilterPipeline([original], "", apples).length, 1);
+  assert.equal(runFilterPipeline([replacement], "", apples).length, 0);
+});
+
+test("known ingredient variants agree in search, card highlights and both engines", () => {
+  const match = runInContext("isIngredientMatched", context);
+  const old = { query: state.query, selected: state.selected };
+  state.selected = selectFacets();
+  try {
+    for (const [alias, canonical] of runInContext("ingredientAliases", context)) {
+      state.query = alias;
+      assert(match(canonical), alias);
+      for (const engine of [searchFunctional, searchLoops]) {
+        const ids = resultIds(engine, alias, state.selected);
+        const exact = resultIds(engine, "", selectFacets({ ingredients: [canonical] }));
+        assert(exact.length > 0);
+        assert(exact.every(id => ids.includes(id)), alias);
+        assert.equal(engine([{ ingredients: [canonical] }], alias).length, 1);
+      }
+    }
+    assert.equal(searchLoops([{ ingredients: ["Pomme de terre"] }], "pommes").length, 0);
+  } finally {
+    Object.assign(state, old);
+  }
+});
+
+test("empty searches can fix one misspelled ingredient without widening filters", () => {
+  const suggest = runInContext("suggestCorrection", context);
+  for (const engine of [searchFunctional, searchLoops]) {
+    setEngine(engine);
+    for (const word of ["pouelt", "poulett", "pouet", "pouletz", "poulat"]) {
+      const result = suggest(recipes, [word, "coco"], selectFacets({ ingredients: ["Lait de coco"] }), 0);
+      assert.equal(result?.query, "poulet coco");
+      assert.equal(result.count, 1);
+      assert.equal(suggest(recipes, [word, "coco"], selectFacets(), 15), null);
+    }
+    assert.equal(suggest(recipes, ["pouelt", "coco"], selectFacets({ appliances: ["Blender"] }), 0), null);
+    assert.equal(suggest(recipes, ["poulet", "coco"], selectFacets(), 0), null);
+    assert.equal(suggest(recipes, ["pouelt", "ccoo"], selectFacets(), 0), null);
+    assert.equal(suggest(recipes, ["x".repeat(10000)], selectFacets(), 0), null);
+    assert.equal(suggest([{ name: "Riz blanc et flanc" }], ["clanc"], selectFacets(), 0), null);
+  }
+});
+
+test("shortlists account for mandatory waiting even when the source time is shorter", () => {
+  for (const engine of [searchFunctional, searchLoops]) {
+    const ids = limit => Array.from(runFilterPipeline(recipes, "", selectFacets(), limit, engine), r => r.id);
+    for (const id of [2, 42, 47]) {
+      assert.ok(ids(0).includes(id));
+      assert.ok(!ids(60).includes(id));
+    }
+    assert.ok(ids(60).includes(8));
+  }
+});
+
+test("known plurals match without confusing eggs and beef or pears and leeks", () => {
+  for (const engine of [searchFunctional, searchLoops]) {
+    const ids = q => resultIds(engine, q, selectFacets());
+    assert.deepEqual(ids("bœuf"), [37]);
+    assert.ok(!ids("œuf").includes(37));
+    for (const [one, many] of [["œuf", "oeufs"], ["poire", "poires"], ["poireau", "poireaux"],
+      ["orange", "oranges"], ["oignon", "oignons"], ["patate douce", "patates douces"]]) {
+      assert.ok(ids(one).length > 0);
+      assert.deepEqual(ids(one), ids(many));
+    }
+    assert.ok(!ids("poire").some(id => ids("poireaux").includes(id)));
+    assert.ok(ids("poiv").length > 0);
+  }
+});
+
+test("ingredient words inside unrelated preparation and tool names are not hits", () => {
+  const unrelated = { description: "Détailler la laitue jusqu’à obtenir des morceaux de poisson",
+    ustensils: ["Couteau", "Cocotte", "Blender"], ingredients: ["Poisson", "Miel", "Parmesan", "Vinaigrette"] };
+  for (const engine of [searchFunctional, searchLoops]) {
+    for (const term of ["ail", "lait", "jus", "eau", "coco", "blé", "pois", "mie", "parme", "vin", "vinaigre"]) {
+      assert.equal(engine([unrelated, { name: term }], term).length, 1, term);
+    }
+    assert.equal(engine([unrelated], "cocot").length, 1);
+    assert.equal(engine([unrelated], "laitue").length, 1);
+  }
+});
+
+test("every title, ingredient, appliance and utensil finds its own recipe in both engines", () => {
+  for (const recipe of recipes) {
+    const labels = [recipe.name, recipe.appliance, ...recipe.ustensils,
+      ...recipe.ingredients.map(item => item.ingredient)];
+    for (const label of labels) {
+      const expected = searchFunctional(recipes, label);
+      assert(expected.includes(recipe), recipe.name + " · " + label);
+      assert.deepEqual(searchLoops(recipes, label), expected, label);
+    }
+  }
+});
+
+test("every empty pantry combination has exact suggestions removing the fewest ingredients", () => {
+  const { closestFacetChanges, QUICK_INGREDIENTS } = runInContext("({closestFacetChanges, QUICK_INGREDIENTS})", context);
+  const combinations = Array.from({ length: 2 ** QUICK_INGREDIENTS.length }, (_, mask) => {
+    const ingredients = QUICK_INGREDIENTS.filter((_, i) => mask & (1 << i));
+    const selected = selectFacets({ ingredients });
+    return { mask, selected, count: runFilterPipeline(recipes, "", selected).length };
+  });
+  for (const { mask, selected, count } of combinations) {
+    const found = closestFacetChanges(recipes, "", selected, 0);
+    if (count) {
+      assert.equal(found.length, 0);
+      continue;
+    }
+    const viable = combinations.filter(item => item.count && (item.mask & mask) === item.mask);
+    const most = Math.max(...viable.map(item => item.selected.ingredients.size));
+    const expected = viable.filter(item => item.selected.ingredients.size === most);
+    assert.equal(found.length, expected.length);
+    for (const change of found) {
+      const remaining = new Set(selected.ingredients);
+      for (const [type, key] of change.missing) {
+        assert.equal(type, "ingredients");
+        assert(remaining.delete(key));
+      }
+      assert.equal(remaining.size, most);
+      const matches = runFilterPipeline(recipes, "", { ...selected, ingredients: remaining });
+      assert.equal(matches.length, change.count);
+      assert(change.count > 0);
+    }
+  }
+});
+
+test("closest filters preserve the typed query and the duration in both engines", () => {
+  const closest = runInContext("closestFacetChanges", context);
+  const selected = selectFacets({ ingredients: ["Chocolat"], appliances: ["Four"] });
+  for (const engine of [searchFunctional, searchLoops]) {
+    setEngine(engine);
+    const changes = closest(recipes, "coco", selected, 15);
+    assert.equal(changes.length, 1);
+    assert.equal(changes[0].count, 1);
+    assert.equal(changes[0].missing.length, 2);
+    assert.equal(closest(recipes, "poulet coco", selected, 15).length, 0);
+  }
+  setEngine(searchFunctional);
 });
