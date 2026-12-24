@@ -171,6 +171,11 @@ async function check(page) {
   assert(await page.locator('.shopping-items').evaluate(list => list.scrollWidth <= list.clientWidth))
   await page.locator('[data-shop-sources]').uncheck()
   await page.locator('.shopping summary').click()
+  await spacing.evaluate(el => { el.textContent = el.textContent.replace('150%', '200%') })
+  const cardsWithTitles = page.locator('.card')
+  assert.equal(await cardsWithTitles.count(), 50)
+  assert(await cardsWithTitles.evaluateAll(cards => cards.every(card => card.scrollWidth <= card.clientWidth + 1)),
+    'The card border should not clip a title or its serving count at large text sizes')
   await spacing.evaluate(el => el.remove())
   const largeType = await page.addStyleTag({ content: 'html{font-size:200%!important}' })
   const groups = page.locator('.compare-ings:visible')
