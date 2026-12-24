@@ -1,6 +1,7 @@
 const assert = require('node:assert/strict')
 const path = require('node:path')
 const engine = process.argv[2] ?? 'chromium'
+const motion = process.argv.includes('--motion')
 assert(['chromium', 'firefox', 'webkit'].includes(engine), 'Unknown browser engine')
 const browserType = require('playwright-core')[engine]
 
@@ -632,6 +633,13 @@ async function check(page) {
   const buttons = page.locator('[data-compare-id]')
   assert.deepEqual(await buttons.evaluateAll(els => els.map(el => Number(el.dataset.compareId))),
     Array.from({ length: 50 }, (_, index) => index + 1))
+  // Exercise an element that really transitions, then restore the run's preference.
+  const transition = () => page.locator('.card').first().evaluate(el =>
+    getComputedStyle(el).transitionDuration.split(',').some(time => parseFloat(time) > 0))
+  assert.equal(await transition(), motion)
+  await page.emulateMedia({ reducedMotion: motion ? 'reduce' : 'no-preference' })
+  assert.equal(await transition(), !motion)
+  await page.emulateMedia({ reducedMotion: motion ? 'no-preference' : 'reduce' })
   const firstImage = await page.locator('.card img').first().elementHandle()
   for (const index of [0, 1, 2]) await buttons.nth(index).click()
   assert(await buttons.nth(3).isDisabled())
@@ -1190,7 +1198,7 @@ async function run() {
         hasTouch: touch,
         deviceScaleFactor: touch ? 3 : 1,
         isMobile: touch && engine !== 'firefox',
-        reducedMotion: 'reduce',
+        reducedMotion: motion ? 'no-preference' : 'reduce',
       })
       page.setDefaultTimeout(5000)
       const errors = []
