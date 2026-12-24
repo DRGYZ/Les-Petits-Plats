@@ -45,6 +45,8 @@ const cases = [
   ["cream plural", "crèmes", {}, creamIds],
   ["accented query", "crème", {}, creamIds],
   ["unaccented query", "creme", {}, creamIds],
+  ["natural recipe request", "recette de brownie", {}, [8]],
+  ["recipe request with facets", "recettes avec du lait de coco et du citron", cocoFacets, [1]],
   ["French articles", "des poires", {}, [42]],
   ["elided articles", "de l’ail", {}, [26, 29, 30]],
   ["articles with facets", "du lait de coco", cocoFacets, [1]],
@@ -290,6 +292,19 @@ test("ingredient words inside unrelated preparation and tool names are not hits"
     }
     assert.equal(engine([unrelated], "cocot").length, 1);
     assert.equal(engine([unrelated], "laitue").length, 1);
+  }
+});
+
+test("recipe phrases preserve all 50 title searches and keep meaningful modifiers", () => {
+  const tokenize = runInContext("tokenize", context);
+  assert.deepEqual([...tokenize("recettes avec du lait et du chocolat")], ["lait", "chocolat"]);
+  assert.deepEqual([...tokenize("recette sans lait")], ["sans", "lait"]);
+  assert.deepEqual([...tokenize("avec")], ["avec"]);
+  for (const recipe of recipes) {
+    const expected = searchFunctional(recipes, recipe.name);
+    for (const engine of [searchFunctional, searchLoops]) {
+      assert.deepEqual(engine(recipes, "recette de " + recipe.name), expected, recipe.name);
+    }
   }
 });
 

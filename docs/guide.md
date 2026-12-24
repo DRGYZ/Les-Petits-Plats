@@ -149,7 +149,7 @@ Pour emporter la liste, ouvrez « Liste de courses » et choisissez « Imprimer 
 
 - Affichage d’un **état vide** si aucune recette ne correspond
 
-- « Des poires » retrouve la charlotte aux poires. La recherche et les surlignages ignorent les articles courants quand la saisie contient un autre mot de trois lettres ou plus. Les filtres restent exacts.
+- « Des poires » retrouve la charlotte aux poires. « Recettes avec du lait de coco et du citron » retrouve la limonade de coco et le poisson cru à la tahitienne. La recherche et les surlignages ignorent les articles, « recette », « recettes », « avec », « et » et « à » quand la saisie contient un autre mot de trois lettres ou plus. Les filtres restent exacts.
 - Si la recherche « pouelt coco » reste vide, le site propose « poulet coco » avec le nombre exact de recettes. La correction est facultative. Elle garde les autres mots et les filtres. Si aucune recette corrigée ne tient dans le temps choisi, le bouton précise la nouvelle durée avant tout changement. Par exemple, avec « puréee » et 15 minutes, essayez « puree » en 30 minutes pour retrouver deux plats. « Revenir aux suggestions » rétablit le texte et les 15 minutes. Deux corrections possibles ou plusieurs mots inconnus désactivent la suggestion.
 
 - Le raccourci **Voir aussi** reprend le dernier mot de la recherche et conserve les filtres et la durée. **Rétablir ma recherche** retrouve le texte complet. En l’absence de résultats, les suggestions indiquent combien de recettes retrouver en retirant un mot ou un critère. **Tout afficher** réinitialise la recherche.

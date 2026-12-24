@@ -71,9 +71,12 @@ function matchesTerm(text, term, tokens) {
   return pattern ? pattern.test(text) : text.includes(term);
 }
 
-// Only skip French articles when the query includes a searchable term.
-// Keep the original ingredient keys and exact facet labels intact.
-const articles = new Set(["le", "la", "les", "du", "de", "des", "un", "une", "au", "aux", "d", "l"]);
+// "Recettes avec du lait et du coco" asks for both terms, even when
+// the instructions never say "avec". Keep bare queries and exact facets.
+const queryFillers = new Set([
+  "le", "la", "les", "du", "de", "des", "un", "une", "au", "aux", "d", "l",
+  "a", "et", "avec", "recette", "recettes",
+]);
 
 function tokenize(str) {
   const n = normalize(str);
@@ -82,7 +85,7 @@ function tokenize(str) {
   // distinct word once, even when a long pasted list repeats ingredients.
   const tokens = [...new Set(n.split(" "))];
   if (tokens.length === 1) return tokens;
-  const terms = tokens.filter(word => !articles.has(word));
+  const terms = tokens.filter(word => !queryFillers.has(word));
   return terms.some(word => word.length >= 3) ? terms : tokens;
 }
 

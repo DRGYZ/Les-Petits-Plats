@@ -555,7 +555,7 @@ async function check(page) {
   await page.locator('#broaden-btn:focus').waitFor()
   assert.equal(await page.locator('#main-search').inputValue(), 'poulet coco')
   assert.equal(await page.locator('.card').count(), 1)
-  for (const [query, expected] of [['beurre salé', 2], ['salades', 6], ['soupe', 3], ['cuillère à soupe', 4], ['pommes', 4], ['pomme de terre', 6]]) {
+  for (const [query, expected] of [['recette de brownie', 1], ['recettes avec du lait de coco et du citron', 2], ['beurre salé', 2], ['salades', 6], ['soupe', 3], ['cuillère à soupe', 4], ['pommes', 4], ['pomme de terre', 6]]) {
     await page.locator('#main-search').fill(query)
     await page.locator('#main-search').press('Enter')
     assert.equal(await page.locator('.card').count(), expected)
