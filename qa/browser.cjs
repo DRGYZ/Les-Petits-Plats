@@ -1082,6 +1082,24 @@ async function checkTimer(page) {
   await advance(7)
   assert.equal(await shortcut.locator('strong').innerText(), '13:00')
   await audit(page, 'Minuteur dans le catalogue')
+  const viewport = page.viewportSize()
+  if (viewport.width === 320) {
+    await page.locator('[data-compare-action=close]').click()
+    const scaled = await page.addStyleTag({ content: 'html {font-size:200%} * {letter-spacing:.12em!important;line-height:1.5!important;word-spacing:.16em!important}' })
+    await page.setViewportSize({ width: 320, height: 568 })
+    await page.waitForFunction(() => {
+      const bar = document.querySelector('.controls-bar')
+      return bar.offsetHeight > innerHeight / 3 && getComputedStyle(bar).position === 'relative' &&
+        parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) === 0
+    })
+    await page.locator('.card').nth(4).evaluate(el => el.scrollIntoView({ behavior: 'instant' }))
+    assert((await page.locator('.controls-bar').boundingBox()).y < 0)
+    await page.setViewportSize({ width: 320, height: 1100 })
+    await page.waitForFunction(() => getComputedStyle(document.querySelector('.controls-bar')).position === 'sticky')
+    await scaled.evaluate(el => el.remove())
+    await page.setViewportSize(viewport)
+    await page.locator('#compare-dock-open').click()
+  }
   await page.locator('#preparation-8 [data-cook]').click()
   assert(await returnToStep.isVisible())
   await page.keyboard.press('Escape')

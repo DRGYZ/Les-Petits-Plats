@@ -2051,6 +2051,7 @@ body {
 }
 
 /* Keep the shopping list and the focused field clear of the filter bar. */
+.controls-bar.is-tall { position: relative; }
 @media (max-width: 760px) {
   body:has(.compare-panel:not([hidden])) .controls-bar { position: relative; }
 }

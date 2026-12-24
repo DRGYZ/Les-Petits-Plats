@@ -1229,10 +1229,15 @@ function init() {
 
   const bar = document.querySelector(".controls-bar");
   function measureControls() {
-    document.documentElement.style.setProperty("--controls-height", (bar.offsetHeight + 8) + "px");
+    // Wrapping filters and the timer can otherwise cover most of a recipe.
+    const height = bar.offsetHeight;
+    const oversized = height > window.innerHeight / 3;
+    bar.classList.toggle("is-tall", oversized);
+    document.documentElement.style.setProperty("--controls-height", oversized ? "0px" : (height + 8) + "px");
   }
   if (bar && typeof ResizeObserver !== "undefined") {
     new ResizeObserver(measureControls).observe(bar);
+    window.addEventListener("resize", measureControls);
   }
 
   // Prebuild search blobs and permanent facet label index
