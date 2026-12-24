@@ -292,6 +292,17 @@
         <div><dt>searchLoops</dt><dd id="lab-loops">—</dd></div>
       </dl>
       <p role="status" id="lab-status"></p>
+      <details id="lab-samples" hidden>
+        <summary>Voir les mesures par série</summary>
+        <table>
+          <caption>Temps moyen par recherche, en microsecondes (µs)</caption>
+          <thead>
+            <tr><th scope="col">Série</th><th scope="col">filter</th><th scope="col">for</th></tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+        <p>Les barres ont la même échelle. Le point indique le moteur testé en premier. Un tiret indique un temps trop court pour être mesuré.</p>
+      </details>
       <button type="button" id="lab-repeat">Mesurer à nouveau</button>
       <div class="algo-switch">
         <label for="impl">Moteur du catalogue</label>

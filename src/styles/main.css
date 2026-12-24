@@ -356,7 +356,23 @@ body {
   background: var(--bg-subtle);
 }
 #lab-path strong { display: block; font: 700 1.1rem var(--font-mono); }
-#lab-source summary { padding-block: 12px; cursor: pointer; font-weight: 700; }
+#lab-samples { margin-bottom: .75rem; border-block: 1px solid var(--border-strong); }
+#lab-samples table { width: 100%; border-spacing: 0 .35rem; table-layout: fixed; font: 600 .85rem var(--font-mono); }
+#lab-samples caption, #lab-samples p { text-align: left; font-size: .85rem; line-height: 1.5; }
+#lab-samples th:first-child { width: 23%; }
+#lab-samples td { padding: .35rem .25rem .65rem; position: relative; text-align: center; }
+#lab-samples td:has(span)::before { content: ""; display: inline-block; border: 3px solid; border-radius: 50%; margin: 0 .35rem .12rem 0; }
+#lab-samples td::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  left: 4%;
+  width: calc(.92 * var(--duration));
+  border-bottom: 5px solid var(--basil);
+  border-radius: 5px;
+}
+#lab-samples td:last-child::after { border-color: #976200; }
+#engine-lab details summary { padding-block: 12px; cursor: pointer; font-weight: 700; }
 #lab-source pre {
   padding: 12px;
   border-radius: 8px;

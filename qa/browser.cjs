@@ -58,7 +58,37 @@ async function check(page) {
   }
   await page.locator('#search-perf').click()
   await page.getByText(/3 recettes identiques/).waitFor()
+  await page.locator('#lab-samples summary').click()
+  const series = await page.locator('#lab-samples tbody tr').evaluateAll(rows => rows.map(row =>
+    [...row.querySelectorAll('td')].map(cell => ({
+      value: cell.firstChild.textContent,
+      first: Boolean(cell.querySelector('.sr-only')),
+      width: parseFloat(cell.style.getPropertyValue('--duration')),
+    }))
+  ))
+  assert.equal(series.length, 8)
+  const parseTime = text => Number(text.replace(/[\s\u202f]/g, '').replace(',', '.').replace('µs', '')) || 0
+  for (const [index, name] of ['functional', 'loops'].entries()) {
+    series.forEach((row, i) => assert.equal(row[index].first, i % 2 === index))
+    const times = series.map(row => parseTime(row[index].value)).sort((a, b) => a - b)
+    const median = parseTime(await page.locator('#lab-' + name).innerText())
+    assert(Math.abs(median - (times[3] + times[4]) / 2) <= .011)
+  }
+  const maxWidth = Math.max(...series.flat().map(cell => cell.width))
+  assert(maxWidth === 0 || Math.abs(maxWidth - 100) < .001)
   await audit(page, 'Mesure de recherche')
+  // An imprecise clock can leave every measured batch below its resolution.
+  await page.evaluate(() => {
+    performance.now = () => 10
+    document.querySelector('#lab-repeat').click()
+  })
+  await page.locator('#lab-repeat:enabled').waitFor()
+  assert.equal(await page.locator('#lab-functional').innerText(), 'Non mesurable')
+  assert.equal(await page.locator('#lab-samples td').count(), 16)
+  assert(await page.locator('#lab-samples td').evaluateAll(cells => cells.every(cell =>
+    cell.firstChild.textContent === '—' && cell.style.getPropertyValue('--duration') === '0%'
+  )))
+  await page.evaluate(() => { delete performance.now })
   await page.keyboard.press('Escape')
 
   await page.goto(origin + '/?recettes=999')
