@@ -586,16 +586,45 @@ async function copyMenuText(button, text, confirmation) {
     if (current()) message.textContent = confirmation;
   } catch {
     if (!current()) return;
-    const field = panel.querySelector("textarea, #menu-link");
-    field.value = text;
-    field.hidden = false;
-    message.textContent = "Copiez le texte dans le champ.";
-    if (document.activeElement === button) {
-      field.focus();
-      field.select();
-      field.scrollTop = 0;
-      field.scrollLeft = 0;
-    }
+    offerManualCopy(button, text, "Copiez le texte dans le champ.");
+  }
+}
+
+function offerManualCopy(button, text, instruction) {
+  const panel = button.closest("details");
+  const field = panel.querySelector("textarea, #menu-link");
+  field.value = text;
+  field.hidden = false;
+  panel.querySelector(".copy-result [role=status]").textContent = instruction;
+  if (document.activeElement === button) {
+    field.focus();
+    field.select();
+    field.scrollTop = 0;
+    field.scrollLeft = 0;
+  }
+}
+
+function exportShoppingNote(button) {
+  const selection = selectedRecipes(recipes, state.compareIds);
+  const note = shoppingNote(selection, state.portions, state.checkedItems, state.byAisle);
+  if (button.matches("[data-shop-copy]")) {
+    return copyMenuText(button, note, "Courses restantes copiées.");
+  }
+
+  resetCopy(button.closest("details"));
+  button.focus({ preventScroll: true });
+  let url;
+  try {
+    const link = document.createElement("a");
+    if (!("download" in link)) throw new Error("Download unavailable");
+    url = URL.createObjectURL(new Blob([note], { type: "text/plain;charset=utf-8" }));
+    link.href = url;
+    link.download = "courses.txt";
+    link.click();
+  } catch {
+    offerManualCopy(button, note, "Téléchargement indisponible. Copiez le texte dans le champ.");
+  } finally {
+    if (url) setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 }
 
@@ -1599,20 +1628,9 @@ function init() {
         copyMenuText(menuCopy, document.getElementById("menu-link").value, "Lien copié.");
         return;
       }
-      const copy = e.target.closest("[data-shop-copy]");
-      if (copy || e.target.closest("[data-shop-save]")) {
-        const selection = selectedRecipes(recipes, state.compareIds);
-        const note = shoppingNote(selection, state.portions, state.checkedItems, state.byAisle);
-        if (copy) {
-          copyMenuText(copy, note, "Courses restantes copiées.");
-          return;
-        }
-        const url = URL.createObjectURL(new Blob([note], { type: "text/plain;charset=utf-8" }));
-        const link = document.createElement("a");
-        link.href = url;
-        link.download = "courses.txt";
-        link.click();
-        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      const exportButton = e.target.closest("[data-shop-copy], [data-shop-save]");
+      if (exportButton) {
+        exportShoppingNote(exportButton);
         return;
       }
       const reset = e.target.closest("[data-shop-reset]");

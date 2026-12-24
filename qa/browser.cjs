@@ -661,9 +661,19 @@ async function check(page) {
   }))
   await copyNote.click()
   assert.equal(await page.evaluate(() => window.copied), note)
+  const manual = page.locator('.shopping textarea')
+  await save.evaluate(button => {
+    const create = URL.createObjectURL
+    URL.createObjectURL = () => { throw new DOMException('Denied', 'SecurityError') }
+    try { button.click() } finally { URL.createObjectURL = create }
+  })
+  assert.match(await page.locator('.shopping .copy-result').innerText(), /Téléchargement indisponible/)
+  assert.equal(await manual.inputValue(), note)
+  assert(await manual.evaluate(el => el.matches(':focus') && el.selectionEnd === el.value.length && el.selectionStart === 0))
+  await copyNote.click()
+  assert(await manual.isHidden())
   await page.evaluate(() => { navigator.clipboard.writeText = async () => { throw new Error('denied') } })
   await copyNote.press('Enter')
-  const manual = page.locator('.shopping textarea')
   assert.equal(await manual.inputValue(), note)
   assert(await manual.evaluate(el => el.matches(':focus') && el.selectionEnd === el.value.length && el.selectionStart === 0))
   const filter = page.locator('[data-shop-filter]')
