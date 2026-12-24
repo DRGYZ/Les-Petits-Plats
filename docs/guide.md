@@ -31,33 +31,61 @@ Au bout de trois secondes d’attente, un message propose de recharger la page. 
 
 ## Retrouver une recette avec les ingrédients disponibles
 
+Dans le placard, chaque ingrédient indique combien de recettes restent compatibles avec la recherche en cours. Utilisez les flèches gauche et droite pour parcourir les ingrédients, puis Espace pour modifier la sélection.
+
 Sur petit écran, dépliez « Placard » pour voir les huit raccourcis en deux ou quatre colonnes. Les flèches haut et bas changent de ligne sans quitter la colonne. Espace sélectionne ou retire un ingrédient.
 
 Sélectionnez Poulet, Lait de coco, Tomate et Chocolat dans les raccourcis. Aucun plat ne réunit les quatre. Retirez Tomate et Chocolat avec la suggestion pour retrouver le poulet coco réunionnais. « Revenir aux suggestions » rétablit les critères de départ pour essayer une autre piste. Un plat ajouté entre-temps reste dans le menu. Le bouton disparaît dès que vous modifiez la recherche ou ses filtres. Chaque proposition retire le moins de filtres possible à recherche et durée constantes. Le nombre entre parenthèses indique combien de recettes resteront.
 
 ## Préparer un menu pour quatre
 
+Ouvrez `index.html?recettes=1,3&parts=4` pour réunir la limonade de coco et le poulet coco réunionnais. Dépliez la liste de courses. Les deux recettes demandent au total 2 L de lait de coco. Cochez ce que vous avez déjà dans le placard.
+
 Sélectionnez le nom d’un plat en haut du menu pour rejoindre sa fiche, même si la liste de courses est ouverte. « Retour au menu » après la dernière étape ramène au même nom, sans perdre les étapes cochées.
-
-Ouvrez « Mode cuisine » directement sur une carte ou dans la préparation du menu pour lire une étape à la fois. Hors menu, ouvrez « Ingrédients » et choisissez de 1 à 12 personnes. Ce réglage reste propre à la recette pour cette visite, même si trois autres plats sont déjà sélectionnés. Ajouter ce plat au menu y transfère les étapes cochées et applique les portions du menu. Touchez un numéro pour relire une étape sans modifier les coches. L’étape en cours a un cadre jaune et un trait épais. Une coche indique les étapes terminées. Les flèches gauche et droite changent d’étape. Sur les numéros, Début et Fin rejoignent la première et la dernière instruction. « Étape terminée » met aussi à jour la fiche. Le bandeau indique les étapes cochées. Si vous avez sauté une étape, « Reprendre » vous ramène à la première étape non cochée. Le mode cuisine y revient aussi à la réouverture. Les quantités pour le nombre de personnes choisi sont sous « Ingrédients ».
-
-Le minuteur visuel propose les durées écrites dans l’étape. Pour le brownie, choisissez « Minuter 20 min » ou « Minuter 25 min ». À la fin des 20 minutes, « Poursuivre jusqu’à 25 min au total » compte uniquement le temps restant depuis le départ. Si vous revenez après 21 minutes, il reste 4 minutes. Après 25 minutes, cette option disparaît. Un seul décompte peut tourner à la fois. Il reste associé au plat et à l’étape de départ quand vous changez de recette dans le menu. « Revoir l’étape minutée » vous ramène à la bonne recette et à la bonne instruction, même après la fin du décompte. Le message « Temps écoulé » laisse la case « Étape terminée » à votre main. L’heure de fin apparaît dans la recette et dans le titre de l’onglet. Le titre passe à « Temps écoulé » à la fin, sans afficher le nom du plat. Le minuteur est silencieux, sans notification système. Gardez le mode cuisine ouvert et visible. Un onglet en arrière-plan peut retarder l’affichage. Le décompte se recale dès votre retour. Fermer le mode cuisine ou recharger la page arrête le décompte.
-
-Pour imprimer un seul plat, ouvrez « Ingrédients » puis « Imprimer cette recette ». La fiche contient le matériel, les quantités pour les portions choisies, les rappels et toutes les étapes. La commande d’impression du navigateur produit la même fiche en mode cuisine. Le menu et la liste de courses restent inchangés.
-
-Si le navigateur le permet, cochez « Garder l’écran allumé » pour lire la recette sans toucher l’appareil. Cette option consomme plus de batterie. Elle reste active quand vous changez de plat, puis se désactive à la fermeture du mode cuisine ou lorsque vous quittez l’onglet. Vous pouvez la décocher à tout moment. Si l’appareil refuse, la recette reste accessible.
-
-Avec deux ou trois plats au menu, « Continuer le menu » affiche les autres recettes et leur progression. Pendant la cuisson du poulet, passez à la limonade puis revenez au poulet. Vous retrouvez exactement l’étape consultée, même si vous en avez sauté une. Une fois la fenêtre fermée, la prochaine ouverture reprend à la première étape non cochée.
-
-![Préparation de la limonade avec une étape du poulet déjà cochée](screenshots/cuisine.png)
-
-Les fiches du comparatif présentent la préparation en étapes numérotées, aussi sur papier. Les textes des 50 recettes ont été relus et les fins coupées des tartelettes et de la salade de mâche complétées à partir des ingrédients indiqués. Les numéros, durées et quantités des ingrédients sont conservés. Pour le crumble aux pommes (nº 39), la fiche indiquait 40 personnes pour 2 pommes et 100 g de farine. La démo signale une estimation de 4 personnes comme base de calcul. Les listes de courses additionnent les ingrédients déclarés. Pour 20 plats, une ligne « À vérifier » rappelle les produits mentionnés uniquement dans les étapes, comme le jaune d’œuf de la carbonara. Elle précise aussi les accompagnements facultatifs. Ces rappels sont cochables, imprimables et inclus dans le texte à télécharger sans modifier les quantités calculées. L’eau de cuisson est omise.
-
-Dans le placard, chaque ingrédient indique combien de recettes restent compatibles avec la recherche en cours. Utilisez les flèches gauche et droite pour parcourir les ingrédients, puis Espace pour modifier la sélection.
 
 Dans « Lire la recette » du comparatif, cochez les étapes terminées. Chaque plat suit sa propre progression. Replier la recette ou ajuster les portions conserve les coches. Retirer le plat ou recharger la page les efface. Les liens partagés et les fiches imprimées restent vierges.
 
-Ouvrez `index.html?recettes=1,3&parts=4` pour réunir la limonade de coco et le poulet coco réunionnais. Dépliez la liste de courses. Les deux recettes demandent au total 2 L de lait de coco. Cochez ce que vous avez déjà dans le placard.
+Au troisième choix, les autres boutons de comparaison sont désactivés pour éviter de remplacer une recette sans prévenir. Retirez une recette pour libérer une place. Pendant une recherche, les recettes toujours visibles gardent leur carte et leur photo. Seuls les ingrédients repérés changent de place.
+
+Les colonnes, les liens et les fiches imprimées suivent l’ordre de sélection. « En premier » place le plat en tête. Retirer puis ajouter une recette la place en dernier.
+
+Fermez le panneau avec « Fermer » ou Échap pour retrouver la dernière recette ajoutée encore visible. Si vos filtres les masquent toutes, le focus rejoint le bouton du comparatif.
+
+### Suivre la préparation
+
+Ouvrez « Mode cuisine » depuis une carte ou la fiche d’un plat. Sous « Ingrédients », les quantités s’adaptent au nombre de personnes. Pour une recette hors menu, choisissez de 1 à 12 personnes. Ce réglage reste propre à la recette pendant votre visite. Si vous ajoutez le plat au menu, il adopte les portions du menu et conserve les étapes cochées.
+
+- Touchez un numéro pour relire une étape. Le fond jaune indique l’étape en cours. Les coches indiquent les étapes terminées.
+- Au clavier, utilisez les flèches gauche et droite. Quand un numéro a le focus, Début et Fin rejoignent la première et la dernière instruction.
+- Cochez « Étape terminée » pour mettre à jour la fiche. Si vous avez sauté une étape, « Reprendre » revient à la première étape non cochée.
+
+Avec deux ou trois plats, « Continuer le menu » affiche les autres recettes et leur progression. Pendant la cuisson du poulet, passez à la limonade puis revenez au poulet. Vous retrouvez exactement l’étape consultée. Après fermeture du mode cuisine, chaque recette reprend à la première étape non cochée.
+
+![Préparation de la limonade avec une étape du poulet déjà cochée](screenshots/cuisine.png)
+
+### Surveiller la cuisson
+
+Ouvrez [le brownie et la limonade en local](http://127.0.0.1:5500/index.html?recettes=8,1) et passez en mode cuisine sur le brownie.
+
+1. Allez à l’étape 5. La recette indique 20 à 25 minutes à 180 °C. Choisissez « Minuter 20 min » ou « Minuter 25 min ».
+2. Passez à la limonade. « Revoir l’étape minutée » ramène au brownie, même après la fin du décompte.
+3. Si vous avez choisi 20 minutes, « Poursuivre jusqu’à 25 min au total » compte uniquement le temps restant. Après 21 minutes, il reste 4 minutes. Après 25 minutes, cette option disparaît.
+
+Le minuteur est **silencieux**, sans notification système. Un seul décompte peut tourner à la fois. L’heure de fin apparaît dans la recette et dans le titre de l’onglet. À la fin, le titre indique « Temps écoulé » sans nommer le plat. Vous décidez quand cocher l’étape.
+
+Gardez le mode cuisine ouvert. Fermer la fenêtre de cuisine ou recharger la page arrête le décompte. En arrière-plan, l’affichage peut prendre du retard et se recale à votre retour. Si votre navigateur propose « Garder l’écran allumé », cette option consomme plus de batterie. Elle reste active quand vous changez de plat et se désactive à la fermeture ou lorsque vous quittez l’onglet. Vous pouvez la décocher à tout moment. Si l’appareil refuse, la recette reste accessible.
+
+### Imprimer une recette ou un menu
+
+Pour un seul plat, ouvrez « Ingrédients » puis « Imprimer cette recette ». La fiche contient le matériel, les quantités ajustées, les rappels et toutes les étapes. La commande d’impression du navigateur produit la même fiche en mode cuisine. Le menu et la liste de courses restent inchangés.
+
+« Imprimer les fiches recettes » prépare une page par plat, avec le matériel, les ingrédients et la préparation complète. Si vous avez changé les portions, suivez les quantités de la liste. Une indication rappelle le nombre de personnes prévu dans le texte d’origine.
+
+Les fiches du comparatif présentent la préparation en étapes numérotées, aussi sur papier. Les textes des 50 recettes ont été relus et les fins coupées des tartelettes et de la salade de mâche complétées à partir des ingrédients indiqués. Les numéros, durées et quantités des ingrédients sont conservés. Pour le crumble aux pommes (nº 39), la fiche indiquait 40 personnes pour 2 pommes et 100 g de farine. La démo signale une estimation de 4 personnes comme base de calcul.
+
+### Ajuster les portions et préparer les courses
+
+Les listes de courses additionnent les ingrédients déclarés. Pour 20 plats, une ligne « À vérifier » rappelle les produits mentionnés uniquement dans les étapes, comme le jaune d’œuf de la carbonara. Elle précise aussi les accompagnements facultatifs. Ces rappels sont cochables, imprimables et inclus dans le texte à télécharger sans modifier les quantités calculées. L’eau de cuisson est omise.
 
 Ajoutez jusqu’à trois recettes au comparatif, puis choisissez de 1 à 12 personnes. Les quantités sont recalculées depuis la recette de base. Les consignes précisent les proportions quand un ingrédient est utilisé en plusieurs fois, comme le beurre des galettes. La limonade compte le jus en citrons pressés, d’après sa préparation, et le smoothie à la fraise en cuillères. Les pièces et les cuillères affichent les fractions courantes exactes, par exemple 1/3 ou 1 1/2. Les mesures métriques et les autres quantités sont arrondies à deux décimales. Quand cet arrondi ferait perdre en précision, la recette passe en grammes ou en millilitres. Par exemple, un litre de lait pour six donne 166,67 ml pour une personne. Les étapes, les temps de cuisson et les quantités non renseignées restent inchangés. Sélectionnez « D’origine » pour revenir aux valeurs initiales.
 
@@ -71,17 +99,11 @@ Dans la liste de courses, cochez ce que vous avez déjà. « Copier le reste » 
 
 Pendant les courses, « Masquer les ingrédients cochés » garde uniquement ce qui reste à prendre, y compris à l’impression. Décocher cette option permet de corriger un oubli sans perdre les autres coches.
 
+### Annuler une modification
+
 Après « Tout décocher », utilisez le même bouton pour retrouver les coches. Cette option reste disponible jusqu’à la prochaine coche, au changement de portions ou à la modification du menu. Replier le comparatif conserve cette possibilité.
 
 Après avoir vidé le comparatif avec la croix ou retiré le dernier plat, « Restaurer le menu » retrouve les recettes dans le même ordre, les portions, les courses cochées et les étapes terminées. Cette copie temporaire disparaît si vous fermez le message, commencez un autre menu ou quittez la page. Les coches restent hors des liens et de l’historique.
-
-Au troisième choix, les autres boutons de comparaison sont désactivés pour éviter de remplacer une recette sans prévenir. Retirez une recette pour libérer une place. Pendant une recherche, les recettes toujours visibles gardent leur carte et leur photo. Seuls les ingrédients repérés changent de place.
-
-« Imprimer les fiches recettes » prépare une page par plat, avec le matériel, les ingrédients et la préparation complète. Si vous avez changé les portions, suivez les quantités de la liste. Une indication rappelle le nombre de personnes prévu dans le texte d’origine.
-
-Fermez le panneau avec « Fermer » ou Échap pour retrouver la dernière recette ajoutée encore visible. Si vos filtres les masquent toutes, le focus rejoint le bouton du comparatif.
-
-Les colonnes, les liens et les fiches imprimées suivent l’ordre de sélection. Retirer puis ajouter une recette la place en dernier.
 
 ### Partager un menu
 
