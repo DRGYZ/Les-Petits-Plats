@@ -603,6 +603,29 @@ function resetLabel() {
   return state.clearedItems ? "Annuler la remise à zéro" : "Tout décocher";
 }
 
+function shoppingRows(selection, items) {
+  return shoppingGroups(items, state.byAisle).map(([label, rows]) => `
+    <div class="shopping-group">
+      ${label ? `<h3>${escapeHTML(label)}</h3>` : ""}
+      <div class="shopping-items">
+        ${rows.map(({ name, key, amount, sources, dish }) => `
+          <div class="shopping-row${dish ? " shopping-extra" : ""}">
+            <label>
+              <input type="checkbox" autocomplete="off" data-shop="${escapeHTML(key)}" ${state.checkedItems.has(key) ? "checked" : ""}>
+              <span>${escapeHTML(dish ? (label ? dish : "À vérifier pour " + dish) : name)}</span>
+              <b>${escapeHTML(dish ? name : amount || "à prévoir")}</b>
+            </label>
+            ${sources && selection.length > 1 ? `<ul class="shopping-sources" aria-label="${escapeHTML(name)} par recette">
+              ${sources.map(source => `<li>
+                  <span>${escapeHTML(source.recipe)}</span>
+                  ${sources.length > 1 ? `<strong>${escapeHTML(source.amount || "à prévoir")}</strong>` : ""}
+                </li>`).join("")}
+            </ul>` : ""}
+          </div>`).join("")}
+      </div>
+    </div>`).join("");
+}
+
 function shoppingMarkup(selection, items) {
   const remaining = items.length - state.checkedItems.size;
   return `<details class="shopping" ${state.shoppingOpen ? "open" : ""}>
@@ -617,22 +640,11 @@ function shoppingMarkup(selection, items) {
       <input type="checkbox" autocomplete="off" data-shop-sources ${state.showSources ? "checked" : ""}>
       Voir les quantités par recette
     </label>` : ""}
-    <div class="shopping-items">
-      ${items.map(({ name, key, amount, sources, dish }) => `
-        <div class="shopping-row${dish ? " shopping-extra" : ""}">
-          <label>
-            <input type="checkbox" autocomplete="off" data-shop="${escapeHTML(key)}" ${state.checkedItems.has(key) ? "checked" : ""}>
-            <span>${escapeHTML(dish ? "À vérifier pour " + dish : name)}</span>
-            <b>${escapeHTML(dish ? name : amount || "à prévoir")}</b>
-          </label>
-          ${sources && selection.length > 1 ? `<ul class="shopping-sources" aria-label="${escapeHTML(name)} par recette">
-            ${sources.map(source => `<li>
-                <span>${escapeHTML(source.recipe)}</span>
-                ${sources.length > 1 ? `<strong>${escapeHTML(source.amount || "à prévoir")}</strong>` : ""}
-              </li>`).join("")}
-          </ul>` : ""}
-        </div>`).join("")}
-    </div>
+    <label class="shopping-filter">
+      <input type="checkbox" autocomplete="off" data-shop-aisles ${state.byAisle ? "checked" : ""}>
+      Regrouper par rayon
+    </label>
+    <div class="shopping-groups">${shoppingRows(selection, items)}</div>
     <p class="shopping-complete">Tout est coché pour ce menu.</p>
     <button type="button" class="card-expand-btn" data-shop-print>Imprimer la liste</button>
     <button type="button" class="card-expand-btn" data-shop-copy ${remaining ? "" : "disabled"}>Copier le reste</button>
@@ -1518,6 +1530,14 @@ function init() {
         markStep(id, index, input.checked);
         return;
       }
+      if (event.target.matches("[data-shop-aisles]")) {
+        state.byAisle = event.target.checked;
+        const list = event.target.closest(".shopping");
+        const selection = selectedRecipes(recipes, state.compareIds);
+        list.querySelector(".shopping-groups").innerHTML = shoppingRows(selection, menuItems(state, selection));
+        resetCopy(list);
+        return;
+      }
       if (event.target.matches("[data-shop-sources]")) {
         state.showSources = event.target.checked;
         return;
@@ -1572,7 +1592,7 @@ function init() {
       const copy = e.target.closest("[data-shop-copy]");
       if (copy || e.target.closest("[data-shop-save]")) {
         const selection = selectedRecipes(recipes, state.compareIds);
-        const note = shoppingNote(selection, state.portions, state.checkedItems);
+        const note = shoppingNote(selection, state.portions, state.checkedItems, state.byAisle);
         if (copy) {
           copyMenuText(copy, note, "Courses restantes copiées.");
           return;

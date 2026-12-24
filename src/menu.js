@@ -5,6 +5,7 @@ function emptyMenu() {
     portions: 0,
     shoppingOpen: false,
     showSources: false,
+    byAisle: false,
     onlyMissing: false,
     checkedItems: new Set(),
     completedSteps: new Map(),
@@ -195,21 +196,69 @@ function shoppingList(selection, portions) {
   return totals;
 }
 
+// Use exact catalogue keys. For example, coconut milk belongs with the
+// shelf-stable goods, while milk and cream go together in the dairy aisle.
+const aisles = [
+  ["Fruits et légumes", [
+    "ail", "ananas", "banane", "basilic", "carotte", "champignons de paris", "citron", "citron vert", "jus de citron",
+    "concombre", "courgette", "echalote", "feuilles de laitue", "fraise", "haricots verts", "kiwi",
+    "mache", "mangue", "menthe", "oignon", "orange", "oseille", "pasteque", "patate douce", "petits pois",
+    "poireau", "poivron rouge", "pomme", "pommes de terre", "rhubarbe", "salade verte", "tomate", "tomates cerises",
+  ]],
+  ["Boulangerie", ["pain", "pain de mie"]],
+  ["Épicerie salée", [
+    "coulis de tomate", "creme de coco", "cumin", "huile d olive", "lait de coco", "lasagnes", "macaronis",
+    "mais", "mayonnaise", "moutarde de dijon", "noix de muscade", "olives", "paprika", "pennes", "pois casse",
+    "pois chiches", "riz blanc", "spaghettis", "tagliatelles", "thon en miettes", "tomates pelees", "vermicelles",
+    "vinaigre balsamique", "vinaigre de cidre", "vinaigrette",
+  ]],
+  ["Épicerie sucrée et pâtisserie", [
+    "bicarbonate", "boudoirs", "chocolat", "chocolat au lait", "chocolat noir", "chocolat noir en pepites",
+    "farine", "farine de ble noir", "maizena", "miel", "noix", "poires au jus", "poudre d amandes",
+    "pruneaux", "sucre", "sucre en poudre", "sucre glace", "sucre roux", "sucre vanille",
+  ]],
+  ["Boissons", ["eau", "vin blanc sec", "vin rouge"]],
+  ["Produits frais et œufs", [
+    "beurre", "beurre fondu", "beurre sale", "creme fraiche", "creme liquide", "emmental", "fromage a raclette",
+    "fromage blanc", "fromage de chevre", "gruyere", "gruyere rape", "lait", "mascarpone", "mozzarella", "oeuf",
+    "oeuf dur", "parmesan", "pate a pizza", "pate brisee", "pate feuilletee", "pate sablee", "reblochon",
+  ]],
+  ["Viandes et poissons", [
+    "blanc de dinde", "jambon de parme", "jambon fume", "lardons", "poulet", "saucisse bretonne ou de toulouse",
+    "saumon fume", "thon rouge ou blanc", "viande hachee", "viande hachee 1 de matiere grasse",
+  ]],
+  ["Surgelés", ["glace a la vanille", "glacons"]],
+];
+const aisleByKey = new Map(aisles.flatMap(([label, keys]) => keys.map(key => [key, label])));
+
+function shoppingGroups(items, byAisle) {
+  if (!byAisle) return [["", items]];
+  const labels = [...aisles.map(([label]) => label), "Autres", "À vérifier"];
+  const groups = new Map(labels.map(label => [label, []]));
+  for (const item of items) {
+    const label = item.dish ? "À vérifier" : aisleByKey.get(ingredientKey(item.name)) ?? "Autres";
+    groups.get(label).push(item);
+  }
+  return [...groups].filter(([, rows]) => rows.length);
+}
+
 // The link and the printed sheets follow the order chosen by the cook.
 function selectedRecipes(catalogue, ids) {
   return Array.from(ids, id => catalogue.find(recipe => recipe.id === id)).filter(Boolean);
 }
 
 // Plain text travels well between notes apps. Include only items still needed.
-function shoppingNote(selection, portions, checked) {
+function shoppingNote(selection, portions, checked, byAisle = false) {
   const remaining = shoppingList(selection, portions).filter(item => !checked.has(item.key));
   return [
     "Liste de courses · " + (portions ? portions + " pers." : "quantités d’origine"),
     selection.map(recipe => recipe.name).join(" · "),
-    "",
-    ...remaining.map(item => item.dish
-      ? "☐ À vérifier pour " + item.dish + " · " + item.name
-      : "☐ " + item.name + " — " + (item.amount || "à prévoir")),
+    ...shoppingGroups(remaining, byAisle).flatMap(([label, rows]) => [
+      "", ...(label ? [label] : []),
+      ...rows.map(item => item.dish
+        ? "☐ À vérifier pour " + item.dish + " · " + item.name
+        : "☐ " + item.name + " — " + (item.amount || "à prévoir")),
+    ]),
   ].join("\n");
 }
 

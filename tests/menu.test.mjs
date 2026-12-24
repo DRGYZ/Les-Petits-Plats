@@ -5,6 +5,31 @@ import { context } from "./load-app.mjs";
 
 const recipes = runInContext("recipes", context);
 
+test("every grocery has one aisle, without changing quantities or losing reminders", () => {
+  const { shoppingList, shoppingGroups } = context;
+  const items = shoppingList(recipes, 4);
+  const groups = new Map(shoppingGroups(items, true));
+  assert(!groups.has("Autres"));
+  const keys = rows => Array.from(rows, item => item.key).sort();
+  assert.deepEqual(keys([...groups.values()].flat()), keys(items));
+  assert.deepEqual(keys(groups.get("À vérifier")), keys(items.filter(item => item.dish)));
+  assert(groups.get("Fruits et légumes").some(item => item.name === "Jus de citron"));
+  assert(groups.get("Épicerie salée").some(item => item.name === "Lait de coco"));
+  assert(groups.get("Produits frais et œufs").some(item => item.name === "Lait"));
+  assert.equal(shoppingGroups([{ name: "Nouveauté" }], true)[0][0], "Autres");
+});
+
+test("copied groceries skip finished aisles and keep each remaining line intact", () => {
+  const { shoppingList, shoppingNote } = context;
+  const menu = [recipes[2], recipes[0]];
+  const taken = new Set(shoppingList(menu, 4).filter(item => item.name === "Poulet").map(item => item.key));
+  const grouped = shoppingNote(menu, 4, taken, true);
+  assert(!grouped.includes("Viandes et poissons"));
+  assert(grouped.includes("Fruits et légumes"));
+  const lines = note => note.split("\n").filter(line => line.startsWith("☐")).sort();
+  assert.deepEqual(lines(grouped), lines(shoppingNote(menu, 4, taken)));
+});
+
 test("the crumble shows its estimated yield and scales consistently in the kitchen and shopping list", () => {
   runInContext("Object.assign(state, emptyMenu())", context);
   const crumble = recipes.find(recipe => recipe.id === 39);

@@ -65,6 +65,8 @@ Pour répartir un ingrédient entre les plats, cochez « Voir les quantités par
 
 Dans la liste de courses, cochez ce que vous avez déjà. « Copier le reste » reprend les plats, les portions et les ingrédients encore à acheter. Collez le texte dans vos notes ou choisissez « Télécharger le reste » pour obtenir le même contenu dans un fichier. Si le navigateur refuse la copie, un champ permet de sélectionner le texte manuellement. Pour ne partager que les recettes et les portions, utilisez « Copier le lien » dans « Partager le menu ». Les cases cochées restent privées.
 
+« Regrouper par rayon » classe les produits des fruits et légumes aux surgelés. Les rappels restent à la fin. L’impression, la copie et le fichier texte suivent cet ordre. Décochez cette option pour retrouver l’ordre alphabétique sans perdre vos coches.
+
 Pendant les courses, « Masquer les ingrédients cochés » garde uniquement ce qui reste à prendre, y compris à l’impression. Décocher cette option permet de corriger un oubli sans perdre les autres coches.
 
 Après « Tout décocher », utilisez le même bouton pour retrouver les coches. Cette option reste disponible jusqu’à la prochaine coche, au changement de portions ou à la modification du menu. Replier le comparatif conserve cette possibilité.

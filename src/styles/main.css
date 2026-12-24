@@ -1833,6 +1833,14 @@ body {
   border: 1px solid var(--basil-border);
   border-radius: 12px;
 }
+.shopping-group h3 {
+  margin: 1.15rem 0 .25rem;
+  font-size: 1rem;
+  color: #166534;
+  break-after: avoid;
+}
+.shopping-group h3 + .shopping-items { margin-top: 0; }
+.shopping:has([data-shop-filter]:checked) .shopping-group:not(:has([data-shop]:not(:checked))) { display: none; }
 .shopping summary { cursor: pointer; font-weight: 700; }
 .shopping summary span { color: #166534; font-size: .85rem; margin-left: .5rem; }
 .shopping-items {
