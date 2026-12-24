@@ -234,3 +234,11 @@ test("kitchen cues preserve ranges, minimums and temperatures without interpreti
     }
   }
 });
+
+test("a step offers only stated durations, with both ends of a range", () => {
+  const minutes = runInContext("stepMinutes", context);
+  assert.deepEqual([...minutes("Cuire 20 à 25 minutes à 180 °C.")], [20, 25]);
+  assert.deepEqual([...minutes("Au moins 2 heures. Encore 1 minute.")], [120, 1]);
+  assert.deepEqual([...minutes("Environ 1 heure ou 60 minutes.")], [60]);
+  assert.deepEqual([...minutes("Chauffer quelques minutes à 200 °C.")], []);
+});

@@ -762,6 +762,40 @@ async function checkTouch(page) {
 }
 
 // Exercise wake lock lifetime without changing the host's power state.
+async function checkTimer(page) {
+  await page.goto(origin + '/?recettes=8,1')
+  await page.locator('[data-compare-expand="8"]').click()
+  await page.locator('#preparation-8 [data-cook]').click()
+  for (let i = 0; i < 4; i++) await page.locator('#next-step').click()
+  const start = page.locator('#timer-choices button').first()
+  await start.press('ArrowRight')
+  await page.locator('#step-position:focus').waitFor()
+  await page.keyboard.press('ArrowLeft')
+  assert.deepEqual(await page.locator('#timer-choices button').allInnerTexts(), ['Minuter 20 min', 'Minuter 25 min'])
+  await start.press('Enter')
+  await page.locator('#timer-stop:focus').waitFor()
+  await page.locator('#other-dishes button').click()
+  assert.match(await page.locator('#timer-label').innerText(), /Brownie · étape 5 · 20 min/)
+  await audit(page, 'Minuteur')
+  await page.evaluate(() => {
+    const now = Date.now()
+    Date.now = () => now + 21 * 60000
+  })
+  await page.locator('#timer-status').filter({ hasText: 'Temps écoulé · Brownie' }).waitFor()
+  assert.equal(await page.locator('#step-timer [role=timer]').innerText(), '0:00')
+  assert(!await page.locator('#step-done').isChecked())
+  await page.locator('#timer-stop').press('Enter')
+  await page.locator('#step-done:focus').waitFor()
+  await page.locator('#other-dishes button').click()
+  await start.press('Enter')
+  await page.keyboard.press('Escape')
+  await page.locator('#timer-active').waitFor({ state: 'hidden' })
+  await page.locator('#preparation-8 [data-cook]').click()
+  assert(await page.locator('#step-timer').isHidden())
+  assert.equal(await page.locator('#timer-status').textContent(), '')
+  await page.keyboard.press('Escape')
+}
+
 async function checkKitchenScreen(page) {
   await page.addInitScript(() => {
     const locks = []
@@ -889,6 +923,7 @@ async function run() {
         await checkEconomyPhotos(page)
       } else {
         await check(page)
+        await checkTimer(page)
         await checkKitchenScreen(page)
       }
       assert.deepEqual(errors, [])

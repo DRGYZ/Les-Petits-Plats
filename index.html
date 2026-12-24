@@ -248,6 +248,18 @@
         <button id="previous-step">Précédente</button>
         <button id="next-step">Suivante</button>
       </div>
+      <div id="step-timer" hidden>
+        <div id="timer-choices"></div>
+        <div id="timer-active" hidden>
+          <div id="timer-status" role="status"></div>
+          <span id="timer-label"></span>
+          <div class="timer-line">
+            <span role="timer" aria-labelledby="timer-label"></span>
+            <button type="button" id="timer-stop">Arrêter</button>
+          </div>
+        </div>
+        <small>Minuteur silencieux. Fermer le mode cuisine l’arrête.</small>
+      </div>
       <label><input id="step-done" type="checkbox" autocomplete="off"> Étape terminée</label>
       <button id="resume-step" type="button" hidden></button>
       <details>

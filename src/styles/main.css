@@ -280,6 +280,21 @@ body {
   }
   .preparation input:checked + span .step-cue { font-weight: inherit; }
 }
+#step-timer {
+  margin-top: .75rem;
+  padding: .75rem;
+  border-radius: 12px;
+  color: var(--bg-card);
+  background: var(--bg-workbench);
+}
+#timer-choices, .timer-line { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.timer-line { justify-content: space-between; margin-block: .35rem; }
+#timer-choices button { flex: auto; }
+#step-timer [role="timer"] { font: 700 1.75rem var(--font-mono); color: var(--citron); }
+#step-timer small { display: block; margin-top: .45rem; font-size: .85rem; }
+#step-timer button:focus-visible { outline: 2px solid white; outline-offset: 2px; }
+#timer-status:not(:empty) { color: var(--citron); font-weight: 700; font-size: 1.15rem; }
+#step-timer:has(#timer-status:not(:empty)) :is(#timer-label, small) { display: none; }
 .step-controls { display: flex; flex-wrap: wrap; gap: 8px; }
 .step-controls button { flex: 1; }
 #kitchen button[aria-disabled=true] { background: var(--bg-subtle); color: var(--ink-muted); cursor: default; }

@@ -56,12 +56,78 @@
     if (!resume.hidden) resume.textContent = "Reprendre à l’étape " + (missed + 1);
   }
 
+  // One visual timer follows the cook between dishes. Use a deadline so
+  // a background tab never has to replay missed one-second updates.
+  const timer = dialog.querySelector("#step-timer");
+  const choices = timer.querySelector("#timer-choices");
+  const active = timer.querySelector("#timer-active");
+  const clock = timer.querySelector('[role="timer"]');
+  const stop = timer.querySelector("#timer-stop");
+  const status = dialog.querySelector("#timer-status");
+  let interval;
+  let deadline = 0;
+
+  function resetTimer() {
+    clearInterval(interval);
+    deadline = 0;
+    status.textContent = "";
+    timer.hidden = true;
+  }
+
+  function showTimer() {
+    if (deadline) return;
+    const minutes = stepMinutes(dish.steps[index]);
+    timer.hidden = !minutes.length;
+    active.hidden = true;
+    choices.hidden = false;
+    const changingChoice = choices.contains(document.activeElement);
+    choices.replaceChildren(...minutes.map(value => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.textContent = "Minuter " + value + " min";
+      button.addEventListener("click", () => startTimer(value));
+      return button;
+    }));
+    if (changingChoice) dialog.querySelector("#step-position").focus();
+  }
+
+  function startTimer(minutes) {
+    const label = dish.name + " · étape " + (index + 1) + " · " + minutes + " min";
+    timer.querySelector("#timer-label").textContent = label;
+    choices.hidden = true;
+    active.hidden = false;
+    stop.textContent = "Arrêter";
+    stop.setAttribute("aria-label", "Arrêter le minuteur");
+    deadline = Date.now() + minutes * 60000;
+    function tick() {
+      const seconds = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+      const time = Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0");
+      if (clock.textContent !== time) clock.textContent = time;
+      if (!seconds) {
+        clearInterval(interval);
+        status.textContent = "Temps écoulé · " + label;
+        stop.textContent = "Terminer";
+        stop.setAttribute("aria-label", "Terminer le minuteur");
+      }
+    }
+    interval = setInterval(tick, 1000);
+    tick();
+    stop.focus();
+  }
+
+  stop.addEventListener("click", () => {
+    resetTimer();
+    showTimer();
+    (choices.firstElementChild ?? done).focus();
+  });
+
   function showStep(position) {
     if (position < 0 || position >= dish.steps.length) return;
     index = position;
     const heading = dialog.querySelector("#step-position");
     heading.textContent = `Étape ${index + 1} sur ${dish.steps.length}`;
     dialog.querySelector("#instruction").innerHTML = stepMarkup(dish.steps[index]);
+    showTimer();
     done.checked = dish.completed.has(index);
     showProgress();
     previous.setAttribute("aria-disabled", String(!index));
@@ -99,6 +165,7 @@
   dialog.addEventListener("close", () => {
     if (dialog.open) return;
     clearSheet();
+    resetTimer();
     dish = null;
     positions.clear();
     dialog.querySelector("#dish-amounts").replaceChildren();
@@ -134,6 +201,7 @@
   document.addEventListener("click", event => {
     const opener = event.target.closest("[data-cook], [data-cook-card]");
     if (!opener) return;
+    resetTimer();
     positions.clear();
     showDish(Number(opener.dataset.cook || opener.dataset.cookCard));
     opener.focus({ preventScroll: true });

@@ -10,7 +10,7 @@ node qa/node_modules/playwright-core/cli.js install chromium --only-shell
 node qa/browser.cjs
 ```
 
-Pour contrôler aussi l’accessibilité de cinq écrans, dont le mode cuisine, à chaque largeur de bureau, ajoutez `axe-core@4.13.0` à la commande d’installation de Playwright et lancez `node qa/browser.cjs chromium --axe`. Un échec indique la règle et les éléments concernés. Ces contrôles automatiques ne remplacent pas un essai au clavier et au lecteur d’écran.
+Pour contrôler aussi l’accessibilité de six écrans, dont le mode cuisine et son minuteur, à chaque largeur de bureau, ajoutez `axe-core@4.13.0` à la commande d’installation de Playwright et lancez `node qa/browser.cjs chromium --axe`. Un échec indique la règle et les éléments concernés. Ces contrôles automatiques ne remplacent pas un essai au clavier et au lecteur d’écran.
 
 Le contrôle du presse-papiers utilise un substitut local. Il compare le texte copié au fichier `courses.txt`, simule un refus de copie et vérifie que le changement de portions invalide une réponse tardive. Le maintien de l’écran allumé est également simulé. Le test vérifie la libération à la fermeture ou au changement d’onglet sans agir sur les réglages de la machine.
 
