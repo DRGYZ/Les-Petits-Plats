@@ -29,10 +29,14 @@ function ingredientText(key) {
   return ingredientTerms.get(key) || key;
 }
 
-// Fold only known produce and pantry terms. A substring search for "oeuf"
+// Fold only known catalogue terms. A substring search for "oeuf"
 // would also return "boeuf", and "poire" would pick up "poireau".
 const wordForms = new Map();
 for (const singular of [
+  "creme", "poulet", "pizza", "quiche", "salade", "puree", "smoothie", "galette",
+  "crepe", "limonade", "lasagne", "mousse", "compote", "brownie", "tartelette",
+  "gratin", "cookie", "fondant", "crumble", "sandwich", "shake", "charlotte",
+  "sale", "casse", "rape", "tarte",
   "oeuf", "poire", "poireau", "pruneau", "oignon", "carotte", "citron", "orange",
   "mangue", "fraise", "courgette", "tomate", "concombre", "poivron", "glacon",
   "eau", "ail", "lait", "coco", "ble", "vin", "jus", "mie", "parme", "pois", "vinaigre",
@@ -41,13 +45,17 @@ for (const singular of [
   const forms = [singular];
   if (!singular.endsWith("s")) forms.push(singular + (singular.endsWith("eau") ? "x" : "s"));
   if (singular === "ail") forms.push("aulx");
-  const pattern = new RegExp("\\b(?:" + forms.join("|") + ")\\b");
+  if (["sale", "casse", "rape"].includes(singular)) forms.push(singular + "e", singular + "es");
+  const matches = singular === "tarte" ? [...forms, "tartelette", "tartelettes"] : forms;
+  const pattern = new RegExp("\\b(?:" + matches.join("|") + ")\\b");
   for (const form of forms) wordForms.set(form, pattern);
 }
 
 // Distinguish the dish or fruit from the same words in a utensil or
 // compound ingredient. Keep word order independent for multi-term queries.
 function matchesTerm(text, term, tokens) {
+  // Here pâte means dough or batter, whereas pâtes always means pasta.
+  if (term === "pate") return /\bpate\b/.test(text);
   if (term === "pomme" || term === "pommes") {
     return tokens.includes("terre")
       ? /\bpommes? de terre\b/.test(text)

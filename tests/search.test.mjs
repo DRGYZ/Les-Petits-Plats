@@ -33,6 +33,16 @@ const cocoFacets = {
 };
 const cases = [
   ["empty search", "", {}, Array.from(recipes, (recipe) => recipe.id)],
+  ["salted butter without saler", "beurre salé", {}, [15, 27]],
+  ["split peas without casserole", "cassé", {}, [30]],
+  ["grated without râper", "râpée", {}, [5, 16, 20, 32, 36, 37, 48]],
+  ["salads including a lettuce leaf", "salades", {}, [4, 9, 11, 13, 24, 33]],
+  ["purées", "purées", {}, [30, 34, 35]],
+  ["tarts including tartlets", "tartes", {}, [5, 6, 7, 43, 50]],
+  ["tartlets only", "tartelette", {}, [7]],
+  ["pasta", "pâtes", {}, [16, 20, 21, 24]],
+  ["dough or batter", "pâte", {}, [5, 6, 7, 14, 15, 23, 25, 39, 43, 46, 48, 50]],
+  ["cream plural", "crèmes", {}, creamIds],
   ["accented query", "crème", {}, creamIds],
   ["unaccented query", "creme", {}, creamIds],
   ["French articles", "des poires", {}, [42]],
