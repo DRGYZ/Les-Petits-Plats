@@ -174,8 +174,6 @@ function createCard(r, index) {
   const desc = escapeHTML(r.description || "");
   const imgPath = r.image ? `public/assets/images/${escapeHTML(r.image)}` : "";
 
-  const isCompared = state.compareIds.has(r.id);
-  const limitReached = !isCompared && state.compareIds.size >= 3;
   const isExpanded = state.expandedIds.has(r.id);
   const timeText = durationLabel(r);
   const servingsText = `${r.servings || 1} pers.`;
@@ -184,7 +182,7 @@ function createCard(r, index) {
     : "—";
 
   const el = document.createElement("article");
-  el.className = `card${isCompared ? " is-compared" : ""}`;
+  el.className = "card";
   el.innerHTML = `
     <div class="card-media">
       <img
@@ -204,14 +202,9 @@ function createCard(r, index) {
       </div>
       <button
         type="button"
-        class="card-compare-btn${isCompared ? " is-active" : ""}"
+        class="card-compare-btn"
         data-compare-id="${r.id}"
-        ${limitReached ? "disabled" : ""}
-        aria-label="Comparer · ${title}"
-        aria-pressed="${isCompared ? "true" : "false"}"
-      >
-        ${isCompared ? "✓ Comparer" : "+ Comparer"}
-      </button>
+      ></button>
     </div>
 
     <div class="card-body">
@@ -247,6 +240,7 @@ function createCard(r, index) {
         <div class="ingredients-grid"></div>
       </div>
     </div>`;
+  updateCompareButton(el.querySelector("[data-compare-id]"));
   const photo = el.querySelector(".card-media img");
   photo.addEventListener("error", event => {
     if (tryAlternatePhoto(photo)) return;
@@ -321,12 +315,7 @@ function refreshComparison(restoring = false) {
   if (!restoring) state.clearedItems = null;
   syncComparisonLink();
   for (const button of cardsEl.querySelectorAll("[data-compare-id]")) {
-    const selected = state.compareIds.has(Number(button.dataset.compareId));
-    button.disabled = !selected && state.compareIds.size >= 3;
-    button.classList.toggle("is-active", selected);
-    button.closest(".card").classList.toggle("is-compared", selected);
-    button.setAttribute("aria-pressed", String(selected));
-    button.textContent = selected ? "✓ Comparer" : "+ Comparer";
+    updateCompareButton(button);
   }
   renderComparison();
 }
@@ -865,7 +854,7 @@ function renderComparison() {
       count > 1 ? "s" : ""
     } prête${count > 1 ? "s" : ""} à comparer`;
     if (clearedMenu) compareDockLabelEl.textContent = "Menu effacé";
-    if (count === 3) compareDockLabelEl.textContent = "3/3 · Retirez une recette pour en ajouter une autre";
+    if (count === 3) compareDockLabelEl.textContent = "3/3 · Vous pouvez remplacer un plat depuis sa fiche";
   }
 
   if (!comparePanelEl) return;
@@ -1481,6 +1470,55 @@ function bindQuickPantry() {
   }
 }
 
+function updateCompareButton(button) {
+  const selected = state.compareIds.has(Number(button.dataset.compareId));
+  const swap = !selected && state.compareIds.size === 3;
+  const card = button.closest(".card");
+  const title = card.querySelector(".card-title").textContent;
+  card.classList.toggle("is-compared", selected);
+  button.classList.toggle("is-active", selected);
+  button.textContent = swap ? "Remplacer…" : selected ? "✓ Comparer" : "+ Comparer";
+  button.setAttribute("aria-label", (swap ? "Remplacer un plat par " : "Comparer · ") + title);
+  if (swap) {
+    button.setAttribute("aria-haspopup", "dialog");
+    button.removeAttribute("aria-pressed");
+  } else {
+    button.removeAttribute("aria-haspopup");
+    button.setAttribute("aria-pressed", String(selected));
+  }
+}
+
+function refreshFromCard(button) {
+  // The toolbar can wrap and the comparison panel grows above the grid.
+  const top = button.getBoundingClientRect().top;
+  refreshComparison();
+  const shift = button.getBoundingClientRect().top - top;
+  if (shift) window.scrollBy({ top: shift, behavior: "instant" });
+}
+
+function chooseReplacement(button, id) {
+  const dialog = document.getElementById("swap-dish");
+  const title = button.closest(".card").querySelector(".card-title").textContent;
+  dialog.querySelector("#swap-title strong").textContent = title;
+  const choices = selectedRecipes(recipes, state.compareIds).map((recipe, index) => {
+    const option = document.createElement("button");
+    option.type = "button";
+    const count = state.completedSteps.get(recipe.id)?.size ?? 0;
+    option.innerHTML = `<b>${index + 1}</b><span>${escapeHTML(recipe.name)}
+      <small>${stepCount(count, recipeSteps(recipe).length)}</small></span>`;
+    option.addEventListener("click", () => {
+      dialog.close();
+      addToMenu(state, soloSteps, id, recipe.id);
+      refreshFromCard(button);
+    });
+    return option;
+  });
+  document.getElementById("swap-options").replaceChildren(...choices);
+  button.focus({ preventScroll: true });
+  dialog.showModal();
+  dialog.scrollTop = 0;
+}
+
 function bindCardActions() {
   if (cardsEl) {
     cardsEl.addEventListener("click", (e) => {
@@ -1490,18 +1528,10 @@ function bindCardActions() {
         if (state.compareIds.has(id)) {
           clearedMenu = removeRecipe(state, id);
         } else {
-          if (state.compareIds.size >= 3) return;
-          state.compareIds.add(id);
-          if (soloSteps.has(id)) {
-            state.completedSteps.set(id, soloSteps.get(id));
-            soloSteps.delete(id);
-          }
+          if (state.compareIds.size === 3) return chooseReplacement(compareBtn, id);
+          addToMenu(state, soloSteps, id);
         }
-        // The toolbar can wrap and the comparison panel grows above the grid.
-        const top = compareBtn.getBoundingClientRect().top;
-        refreshComparison();
-        const shift = compareBtn.getBoundingClientRect().top - top;
-        if (shift) window.scrollBy({ top: shift, behavior: "instant" });
+        refreshFromCard(compareBtn);
         return;
       }
 

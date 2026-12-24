@@ -45,7 +45,7 @@ Sélectionnez le nom d’un plat en haut du menu pour rejoindre sa fiche, même 
 
 Dans « Lire la recette » du comparatif, cochez les étapes terminées. Chaque plat suit sa propre progression. Replier la recette ou ajuster les portions conserve les coches. Retirer le plat ou recharger la page les efface. Les liens partagés et les fiches imprimées restent vierges.
 
-Au troisième choix, les autres boutons de comparaison sont désactivés pour éviter de remplacer une recette sans prévenir. Retirez une recette pour libérer une place. Pendant une recherche, les recettes toujours visibles gardent leur carte et leur photo. Seuls les ingrédients repérés changent de place.
+Une fois les trois places prises, choisissez « Remplacer… » sur une autre carte. La fenêtre indique les plats du menu et les étapes déjà cochées. Choisissez celui à retirer ou annulez avec Échap. Le nouveau plat prend la même place et suit les portions du menu. Les étapes du plat remplacé restent disponibles en mode cuisine. Les courses dont la quantité change sont à cocher de nouveau. Pendant une recherche, les recettes toujours visibles gardent leur carte et leur photo. Seuls les ingrédients repérés changent de place.
 
 Les colonnes, les liens et les fiches imprimées suivent l’ordre de sélection. « En premier » place le plat en tête. Retirer puis ajouter une recette la place en dernier.
 

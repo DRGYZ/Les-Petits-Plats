@@ -47,6 +47,23 @@ function clearMenu(state) {
   return previous;
 }
 
+// Keep the menu order and take progress with each dish, in either direction.
+function addToMenu(state, solo, id, replaceId) {
+  if (state.compareIds.has(id)) return;
+  if (state.compareIds.size >= 3) {
+    if (!state.compareIds.has(replaceId)) return;
+    state.compareIds = new Set([...state.compareIds].map(current => current === replaceId ? id : current));
+    if (state.completedSteps.has(replaceId)) {
+      solo.set(replaceId, state.completedSteps.get(replaceId));
+      state.completedSteps.delete(replaceId);
+    }
+  } else state.compareIds.add(id);
+  if (solo.has(id)) {
+    state.completedSteps.set(id, solo.get(id));
+    solo.delete(id);
+  }
+}
+
 function removeRecipe(state, id) {
   if (state.compareIds.size === 1 && state.compareIds.has(id)) return clearMenu(state);
   state.compareIds.delete(id);

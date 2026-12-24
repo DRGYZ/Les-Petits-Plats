@@ -312,3 +312,25 @@ test("explicit preparation amounts scale without changing the instructions' timi
   }
   assert.deepEqual([...changed], [2, 27, 31, 46]);
 });
+
+test("replacing a full menu slot keeps order and transfers both dishes' separate progress", () => {
+  const menu = runInContext("emptyMenu()", context);
+  const add = runInContext("addToMenu", context);
+  const solo = new Map([[4, new Set([0])]]);
+  menu.portions = 6;
+  for (const id of [1, 3, 2]) add(menu, solo, id);
+  menu.completedSteps.set(3, new Set([1, 2]));
+  for (const [incoming, outgoing] of [[4, undefined], [4, 99], [1, 3]]) {
+    add(menu, solo, incoming, outgoing);
+    assert.deepEqual([...menu.compareIds], [1, 3, 2]);
+  }
+  add(menu, solo, 4, 3);
+  assert.deepEqual([...menu.compareIds], [1, 4, 2]);
+  assert.equal(menu.portions, 6);
+  assert.deepEqual([...menu.completedSteps.get(4)], [0]);
+  assert.deepEqual([...solo.get(3)], [1, 2]);
+  assert(!menu.completedSteps.has(3));
+  assert(!solo.has(4));
+  add(menu, solo, 3, 4);
+  assert.deepEqual([...menu.completedSteps.get(3)], [1, 2]);
+});
