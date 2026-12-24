@@ -39,6 +39,8 @@ Sélectionnez le nom d’un plat en haut du menu pour rejoindre sa fiche, même 
 
 Ouvrez « Mode cuisine » directement sur une carte ou dans la préparation du menu pour lire une étape à la fois. Hors menu, ouvrez « Ingrédients » et choisissez de 1 à 12 personnes. Ce réglage reste propre à la recette pour cette visite, même si trois autres plats sont déjà sélectionnés. Ajouter ce plat au menu y transfère les étapes cochées et applique les portions du menu. Les flèches gauche et droite permettent de relire la recette sans modifier les coches. « Étape terminée » met aussi à jour la fiche. Le bandeau indique les étapes cochées. Si vous avez sauté une étape, « Reprendre » vous ramène à la première étape non cochée. Le mode cuisine y revient aussi à la réouverture. Les quantités pour le nombre de personnes choisi sont sous « Ingrédients ».
 
+Si le navigateur le permet, cochez « Garder l’écran allumé » pour lire la recette sans toucher l’appareil. Cette option consomme plus de batterie. Elle reste active quand vous changez de plat, puis se désactive à la fermeture du mode cuisine ou lorsque vous quittez l’onglet. Vous pouvez la décocher à tout moment. Si l’appareil refuse, la recette reste accessible.
+
 Avec deux ou trois plats au menu, « Continuer le menu » affiche les autres recettes et leur progression. Pendant la cuisson du poulet, passez à la limonade puis revenez au poulet. Vous retrouvez exactement l’étape consultée, même si vous en avez sauté une. Une fois la fenêtre fermée, la prochaine ouverture reprend à la première étape non cochée.
 
 ![Préparation de la limonade avec une étape du poulet déjà cochée](screenshots/cuisine.png)

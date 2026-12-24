@@ -125,4 +125,49 @@
     dialog.scrollTop = 0;
   });
   document.documentElement.classList.add("kitchen-ready");
+
+  // A screen request belongs to one visible cooking session. Never
+  // reacquire it automatically after the browser or cook turns it off.
+  if (!navigator.wakeLock?.request) return;
+  const awake = dialog.querySelector("#keep-awake");
+  const feedback = dialog.querySelector("#screen-status");
+  dialog.querySelector("#kitchen-screen").hidden = false;
+  let lock;
+  let attempt = 0;
+
+  function stopScreen(message = "") {
+    attempt++;
+    const active = lock;
+    lock = undefined;
+    awake.checked = false;
+    feedback.textContent = message;
+    if (active && !active.released) active.release();
+  }
+
+  awake.addEventListener("change", async () => {
+    if (!awake.checked) return stopScreen();
+    const current = ++attempt;
+    feedback.textContent = "Activation en cours…";
+    try {
+      const granted = await navigator.wakeLock.request("screen");
+      if (current !== attempt || !dialog.open || document.hidden) {
+        await granted.release();
+        return;
+      }
+      const interrupted = () => stopScreen("La mise en veille est réactivée.");
+      if (granted.released) return interrupted();
+      lock = granted;
+      feedback.textContent = "L’écran restera allumé.";
+      granted.addEventListener("release", () => {
+        if (lock === granted) interrupted();
+      }, { once: true });
+    } catch {
+      if (current === attempt) stopScreen("Impossible de garder l’écran allumé sur cet appareil.");
+    }
+  });
+  dialog.addEventListener("close", () => stopScreen());
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden && awake.checked) stopScreen("La mise en veille est réactivée.");
+  });
+  window.addEventListener("pagehide", () => stopScreen());
 })();

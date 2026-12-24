@@ -714,6 +714,80 @@ async function checkTouch(page) {
   assert(await page.locator('#portions').isHidden())
 }
 
+// Exercise wake lock lifetime without changing the host's power state.
+async function checkKitchenScreen(page) {
+  await page.addInitScript(() => {
+    const locks = []
+    const requests = []
+    const request = type => new Promise((resolve, reject) => {
+      if (type !== 'screen') return reject(new Error('Unexpected lock'))
+      requests.push({ resolve, reject })
+    })
+    Object.defineProperty(navigator, 'wakeLock', {
+      value: location.search.includes('unsupported') ? undefined : { request },
+    })
+    window.screenTest = {
+      locks, requests,
+      grant() {
+        const sentinel = new EventTarget()
+        sentinel.released = false
+        sentinel.release = async () => {
+          sentinel.released = true
+          sentinel.dispatchEvent(new Event('release'))
+        }
+        locks.push(sentinel)
+        requests.shift().resolve(sentinel)
+      },
+    }
+  })
+  await page.goto(origin + '/?recettes=3,1')
+  const cook = page.locator('#preparation-3 [data-cook]')
+  await page.locator('[data-compare-expand="3"]').click()
+  await cook.click()
+  const awake = page.locator('#keep-awake')
+  assert.equal(await page.evaluate(() => screenTest.requests.length), 0)
+  await awake.check()
+  await page.evaluate(() => screenTest.grant())
+  await page.locator('#other-dishes button').click()
+  assert(await awake.isChecked())
+  await page.evaluate(() => screenTest.locks[0].release())
+  assert(!await awake.isChecked())
+  await awake.check()
+  await page.evaluate(() => screenTest.requests.shift().reject(new Error('denied')))
+  assert.match(await page.locator('#screen-status').innerText(), /Impossible/)
+  assert(!await awake.isChecked())
+  await awake.check()
+  await page.keyboard.press('Escape')
+  await page.evaluate(() => screenTest.grant())
+  await page.waitForFunction(() => screenTest.locks[1].released)
+  await cook.click()
+  assert(!await awake.isChecked())
+  await awake.check()
+  await page.evaluate(() => screenTest.grant())
+  await page.locator('#kitchen form button').click()
+  await page.waitForFunction(() => screenTest.locks[2].released)
+  await cook.click()
+  await awake.check()
+  await page.evaluate(() => screenTest.grant())
+  await awake.uncheck()
+  assert(await page.evaluate(() => screenTest.locks[3].released))
+  await awake.check()
+  await page.evaluate(() => screenTest.grant())
+  await page.evaluate(() => {
+    Object.defineProperty(document, 'hidden', { value: true, configurable: true })
+    document.dispatchEvent(new Event('visibilitychange'))
+    delete document.hidden
+    document.dispatchEvent(new Event('visibilitychange'))
+  })
+  assert(await page.evaluate(() => screenTest.locks[4].released && !screenTest.requests.length))
+  assert(!await awake.isChecked())
+  await page.goto(origin + '/?unsupported&recettes=3')
+  await page.locator('[data-compare-expand="3"]').click()
+  await cook.click()
+  assert(await awake.isHidden())
+  assert(await page.locator('#instruction').isVisible())
+}
+
 async function run() {
   const browser = await browserType.launch({
     executablePath: engine === 'chromium' ? process.env.CHROMIUM_PATH : undefined,
@@ -744,6 +818,7 @@ async function run() {
         await checkTouch(page)
       } else {
         await check(page)
+        await checkKitchenScreen(page)
       }
       assert.deepEqual(errors, [])
       assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))

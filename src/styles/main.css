@@ -286,7 +286,11 @@ body:has(#kitchen[open]) { overflow: hidden; }
   cursor: pointer;
   font-weight: 700;
 }
-#step-done { width: 22px; height: 22px; flex-shrink: 0; accent-color: var(--basil); }
+#kitchen-screen { margin-top: 1rem; border-top: 1px solid var(--border-strong); }
+#kitchen-screen label { margin-block: .25rem 0; }
+#kitchen-screen p { font-size: .875rem; color: var(--ink-muted); }
+#screen-status:not(:empty) { margin-top: .5rem; font-weight: 700; }
+#step-done, #keep-awake { width: 22px; height: 22px; flex-shrink: 0; accent-color: var(--basil); }
 #kitchen summary { padding-block: 12px; border-top: 1px solid var(--border-strong); font-weight: 700; cursor: pointer; }
 #solo-portion-label { flex-wrap: wrap; justify-content: space-between; }
 #solo-portions {
