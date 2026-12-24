@@ -1553,10 +1553,35 @@ function bindCardActions() {
   }
 }
 
+// When a checked row vanishes, put its undo action immediately before
+// the next focused checkbox. Shift+Tab reaches it without leaving the aisle.
+// Rebuilding the list discards the action along with the old quantity.
+function offerPurchaseUndo(input, next) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "card-expand-btn shop-undo";
+  button.textContent = "Annuler · " + input.nextElementSibling.textContent;
+  button.addEventListener("click", () => {
+    input.checked = false;
+    updatePurchase(input);
+    input.focus();
+  });
+  if (!next) {
+    input.closest(".shopping").querySelector("[data-shop-filter]").closest("label").after(button);
+    return;
+  }
+  const group = next.closest(".shopping-group");
+  // At an aisle boundary the previous ingredient doesn't belong under
+  // the new heading. Keep it between the two groups.
+  const entering = !group.contains(input) && group.querySelector("[data-shop]:not(:checked)") === next;
+  (entering ? group : next.closest(".shopping-row")).before(button);
+}
+
 function updatePurchase(input) {
+  const list = input.closest(".shopping");
+  list.querySelector(".shop-undo")?.remove();
   if (input.matches("[data-shop-aisles]")) {
     state.byAisle = input.checked;
-    const list = input.closest(".shopping");
     const selection = selectedRecipes(recipes, state.compareIds);
     list.querySelector(".shopping-groups").innerHTML = shoppingRows(selection, menuItems(state, selection));
     resetCopy(list);
@@ -1574,7 +1599,6 @@ function updatePurchase(input) {
   if (shop) {
     if (input.checked) state.checkedItems.add(shop);
     else state.checkedItems.delete(shop);
-    const list = input.closest(".shopping");
     state.clearedItems = null;
     if (state.onlyMissing && input.checked) {
       // Follow the next unchecked row when the active one disappears.
@@ -1582,6 +1606,7 @@ function updatePurchase(input) {
       const index = boxes.indexOf(input);
       const next = boxes.slice(index + 1).find(box => !box.checked)
         || boxes.slice(0, index).reverse().find(box => !box.checked);
+      offerPurchaseUndo(input, next);
       (next || list.querySelector("[data-shop-filter]")).focus();
     }
     updateShoppingStatus(list);
@@ -1601,6 +1626,7 @@ function togglePurchases(reset) {
   // Keep the menu, images and focused controls mounted. With hidden
   // purchases the list can grow by several screens beneath the pointer.
   const list = reset.closest(".shopping");
+  list.querySelector(".shop-undo")?.remove();
   for (const box of list.querySelectorAll("[data-shop]")) {
     box.checked = state.checkedItems.has(box.dataset.shop);
   }

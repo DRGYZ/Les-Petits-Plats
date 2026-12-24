@@ -2109,6 +2109,16 @@ html:has(.compare-dock:not([hidden])) { scroll-padding-bottom: 6rem; }
   font-size: .9rem;
   text-underline-offset: 3px;
 }
+.shopping .shop-undo {
+  min-height: 44px;
+  max-width: 100%;
+  margin: 0;
+  padding-inline: .5rem;
+  text-align: left;
+  overflow-wrap: anywhere;
+  border: 1px dashed var(--basil);
+  border-radius: 8px;
+}
 .shopping .card-expand-btn:disabled { opacity: .6; cursor: default; text-decoration: none; }
 .shopping-menu { display: none; }
 .step-count { font-size: .85rem; font-weight: 600; color: var(--basil); }
