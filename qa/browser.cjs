@@ -565,6 +565,10 @@ async function check(page) {
   await servings.selectOption('2')
   assert.match(await page.locator('#dish-amounts').innerText(), /250\u00a0g/)
   assert.match(await page.locator('#dish-amounts').innerText(), /Cornichons ou olives/)
+  await page.locator('#print-dish').focus()
+  const recipePosition = await page.evaluate(() => scrollY)
+  await checkPaper(page, 'native kitchen')
+  assert.equal(await page.evaluate(() => scrollY), recipePosition)
   // The menu is full. Print this separate dish without replacing it.
   await page.evaluate(() => { window.print = () => window.dispatchEvent(new Event('beforeprint')) })
   await page.locator('#print-dish').press('Enter')
