@@ -272,8 +272,26 @@ function shoppingNote(selection, portions, checked, byAisle = false) {
   ].join("\n");
 }
 
-function recipeSteps(r) {
-  return r.description.split(/(?<=[.!?])\s+(?=\p{Lu})/u);
+// Four instructions contain measures outside the ingredient table. Match
+// their full phrases so times, temperatures and unrelated numbers stay put.
+function scaledInstruction(step, portions) {
+  return step
+    .replace("1 à 2 cuillères à soupe de crème de coco pour 2 personnes",
+      () => countAmount(portions / 2) + " à " + portions + " cuillère" + (portions > 1 ? "s" : "") + " à soupe de crème de coco")
+    .replace("25 cl d’eau par personne", () => (portions % 4 ? portions * 25 + " cl" : portions / 4 + " L") + " d’eau")
+    .replace("un grand verre d’eau pour 4 personnes", () => glassAmount(portions / 4, "grand") + " d’eau")
+    .replace("un petit verre de rhum pour 6 personnes", () => glassAmount(portions / 6, "petit") + " de rhum");
+}
+
+function glassAmount(amount, size) {
+  const unit = amount >= 2 ? size + "s verres" : size + " verre";
+  return countAmount(amount) + (amount < 1 ? " de " : " ") + unit;
+}
+
+function recipeSteps(r, portions) {
+  const steps = r.description.split(/(?<=[.!?])\s+(?=\p{Lu})/u);
+  if (!portions || portions === r.servings) return steps;
+  return steps.map(step => scaledInstruction(step, portions));
 }
 
 // Keep each published duration or temperature intact, including ranges

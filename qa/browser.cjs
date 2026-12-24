@@ -112,6 +112,21 @@ async function check(page) {
   await page.locator('#portions').selectOption('2')
   assert(await notice.isHidden())
   assert.equal(page.url(), origin + '/?recettes=3&parts=2')
+  await page.goto(origin + '/?recettes=2,27&parts=6')
+  await page.locator('[data-compare-expand="2"]').click()
+  const optional = page.locator('#preparation-2 li').last()
+  assert.match(await optional.innerText(), /3 à 6 cuillères à soupe/)
+  await optional.locator('input').check()
+  await page.locator('#portions').selectOption('1')
+  assert.match(await optional.innerText(), /1\/2 à 1 cuillère à soupe/)
+  assert(await optional.locator('input').isChecked())
+  await page.locator('[data-cook-card="31"]').click()
+  await page.locator('#step-track button').nth(2).click()
+  await page.locator('#kitchen summary').click()
+  await page.locator('#solo-portions').selectOption('12')
+  assert.match(await page.locator('#instruction').innerText(), /3 grands verres/)
+  await page.keyboard.press('Escape')
+
   const shared = origin + '/?recettes=3,1&parts=4'
   if (page.viewportSize().width === 320) {
     let resume

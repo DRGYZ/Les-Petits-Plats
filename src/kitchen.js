@@ -47,6 +47,7 @@
   portions.addEventListener("change", () => {
     servingsByDish.set(dish.id, Number(portions.value));
     showAmounts(dish.id);
+    dialog.querySelector("#instruction").innerHTML = stepMarkup(dish.steps[index]);
   });
 
   function showProgress() {

@@ -283,3 +283,32 @@ test("a second deadline belongs only to the lower end of the same range", () => 
   assert.deepEqual(options("Cuire 5 minutes puis attendre 10 minutes."), [[5, null], [10, null]]);
   assert.deepEqual(recipes.filter(r => timers(r.description).some(t => t.maximum)).map(r => r.id).join(), "8,36,45");
 });
+
+test("explicit preparation amounts scale without changing the instructions' timing or order", () => {
+  const split = runInContext("recipeSteps", context);
+  const timers = runInContext("stepTimers", context);
+  const steps = (id, parts) => split(recipes.find(r => r.id === id), parts).join(" ");
+  assert.match(steps(2, 1), /selon le goût, ajouter 1\/2 à 1 cuillère à soupe/);
+  assert.match(steps(2, 6), /3 à 6 cuillères à soupe/);
+  assert.match(steps(27, 8), /2 L d’eau/);
+  assert.match(steps(27, 6), /150 cl d’eau/);
+  assert.match(steps(31, 1), /1\/4 de grand verre/);
+  assert.match(steps(31, 12), /3 grands verres/);
+  assert.match(steps(46, 8), /1 1\/3 petit verre/);
+  assert.match(steps(46, 12), /2 petits verres/);
+  const changed = new Set();
+  for (const recipe of recipes) {
+    const original = split(recipe);
+    assert.deepEqual(split(recipe, recipe.servings), original);
+    for (let parts = 1; parts <= 12; parts++) {
+      const adjusted = split(recipe, parts);
+      assert.equal(adjusted.length, original.length);
+      adjusted.forEach((step, index) => {
+        if (step === original[index]) return;
+        changed.add(recipe.id);
+        assert.deepEqual(timers(step), timers(original[index]));
+      });
+    }
+  }
+  assert.deepEqual([...changed], [2, 27, 31, 46]);
+});

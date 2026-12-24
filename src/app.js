@@ -737,7 +737,7 @@ function ingredientList(r, portions) {
 function preparationNotes(r, portions) {
   return `${r.pantry ? `<p><strong>À vérifier</strong> · ${escapeHTML(r.pantry)}</p>` : ""}
   ${portions && portions !== r.servings
-    ? `<p>Utilisez les quantités de la liste pour ${portions} pers. Les quantités de base correspondent à ${r.servings} pers.</p>`
+    ? `<p>Quantités pour ${portions} pers. · Recette d’origine pour ${r.servings} pers.</p>`
     : ""}`;
 }
 
@@ -809,7 +809,7 @@ function cookingRecipe(id, soloPortions) {
     inMenu,
     name: recipe.name,
     portions,
-    steps: recipeSteps(recipe),
+    steps: recipeSteps(recipe, portions),
     completed: (inMenu ? state.completedSteps : soloSteps).get(id) ?? new Set(),
     amounts: planningNote(recipe) + ingredientList(recipe, portions) + preparationNotes(recipe, portions),
   };
@@ -819,7 +819,7 @@ function cookingRecipe(id, soloPortions) {
 // the browser to reload the photos, recipe steps and sharing controls.
 function renderAmounts(selection, items) {
   comparePanelEl.querySelector(".portion-bar > [role=status]").textContent = state.portions
-        ? `Ingrédients ajustés pour ${state.portions} pers. (arrondis). Étapes et temps d’origine.`
+        ? `Ingrédients ajustés pour ${state.portions} pers. (arrondis). Temps de cuisson inchangés.`
         : "Choisissez le même nombre de parts pour toutes les recettes.";
   comparePanelEl.querySelector(".shopping").outerHTML = shoppingMarkup(selection, items);
   selection.forEach(recipe => {
@@ -827,6 +827,12 @@ function renderAmounts(selection, items) {
     column.querySelector(".compare-servings").textContent = `Pour ${state.portions || recipe.servings} pers.`;
     column.querySelector(".compare-ings").outerHTML = ingredientList(recipe, state.portions);
     column.querySelector(".portion-notes").innerHTML = preparationNotes(recipe, state.portions);
+    const steps = recipeSteps(recipe, state.portions);
+    for (const box of column.querySelectorAll("[data-step]")) {
+      const text = box.nextElementSibling;
+      const step = steps[box.dataset.step];
+      if (text.textContent !== step) text.innerHTML = stepMarkup(step);
+    }
   });
   highlightMenu();
   const link = document.getElementById("menu-link");
