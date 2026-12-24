@@ -632,6 +632,13 @@ function recipeSteps(r) {
   return r.description.split(/(?<=[.!?])\s+(?=\p{Lu})/u);
 }
 
+// Keep each published duration or temperature intact, including ranges
+// and qualifiers. Only the matching text receives emphasis.
+function stepMarkup(step) {
+  const cue = /\b(?:(?:au moins|environ) )?\d+(?: à \d+)? (?:minutes?|heures?|°C)\b/gi;
+  return escapeHTML(step).replace(cue, "<strong class=\"step-cue\">$&</strong>");
+}
+
 function ingredientList(r, portions) {
   return `<ul class="compare-ings">
     ${r.ingredients
@@ -848,7 +855,7 @@ function renderComparison() {
                   ${steps.map((step, index) => `<li>
                     <label>
                       <input type="checkbox" autocomplete="off" data-recipe="${r.id}" data-step="${index}" ${completed.has(index) ? "checked" : ""}>
-                      <span>${escapeHTML(step)}</span>
+                      <span>${stepMarkup(step)}</span>
                     </label>
                   </li>`).join("")}
                 </ol>

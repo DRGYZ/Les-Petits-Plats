@@ -46,7 +46,7 @@
     index = position;
     const heading = dialog.querySelector("#step-position");
     heading.textContent = `Étape ${index + 1} sur ${dish.steps.length}`;
-    dialog.querySelector("#instruction").textContent = dish.steps[index];
+    dialog.querySelector("#instruction").innerHTML = stepMarkup(dish.steps[index]);
     done.checked = dish.completed.has(index);
     showProgress();
     previous.setAttribute("aria-disabled", String(!index));

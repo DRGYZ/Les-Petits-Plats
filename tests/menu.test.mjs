@@ -203,3 +203,19 @@ test("removing the final dish resets the whole menu without losing catalogue fil
   assert.equal(state.showSources, false);
   assert.equal(state.query, "coco");
 });
+
+test("kitchen cues preserve ranges, minimums and temperatures without interpreting markup", () => {
+  const step = runInContext("stepMarkup", context);
+  assert.equal(step("Cuire 20 à 25 minutes à 180 °C."),
+    'Cuire <strong class="step-cue">20 à 25 minutes</strong> à <strong class="step-cue">180 °C</strong>.');
+  assert.match(step("Laisser au moins 2 heures."), />au moins 2 heures</);
+  assert.match(step("Enfourner à environ 220 °C."), />environ 220 °C</);
+  assert.equal(step("Ajouter 2 œufs & <b>mélanger"), "Ajouter 2 œufs &amp; &lt;b&gt;mélanger");
+  const steps = runInContext("recipeSteps", context);
+  const escape = runInContext("escapeHTML", context);
+  for (const recipe of recipes) {
+    for (const instruction of steps(recipe)) {
+      assert.equal(step(instruction).replace(/<[^>]*>/g, ""), escape(instruction));
+    }
+  }
+});

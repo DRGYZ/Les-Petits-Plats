@@ -262,6 +262,18 @@ body:has(#kitchen[open]) { overflow: hidden; }
 #kitchen #resume-step { margin-bottom: 12px; background: var(--bg-subtle); }
 #step-position { scroll-margin-block-start: 12px; font: 700 1rem var(--font-mono); color: var(--basil); }
 #instruction { font-size: 1.4rem; line-height: 1.45; margin: .75rem 0 1.25rem; }
+@media screen {
+  #instruction .step-cue, .preparation input:not(:checked) + span .step-cue {
+    display: inline-block;
+    max-width: 100%;
+    text-wrap: balance;
+    text-decoration: underline .22em var(--citron);
+    text-underline-offset: .06em;
+    text-decoration-skip-ink: none;
+    color: var(--ink);
+  }
+  .preparation input:checked + span .step-cue { font-weight: inherit; }
+}
 .step-controls { display: flex; flex-wrap: wrap; gap: 8px; }
 .step-controls button { flex: 1; }
 #kitchen button[aria-disabled=true] { background: var(--bg-subtle); color: var(--ink-muted); cursor: default; }
