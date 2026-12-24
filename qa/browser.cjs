@@ -41,6 +41,24 @@ async function audit(page, state) {
 }
 
 async function check(page) {
+  await checkSearchLab(page)
+  await checkMenuLinks(page)
+  const shared = origin + '/?recettes=3,1&parts=4'
+  await checkStartupRecovery(page, shared)
+  await checkMenuCooking(page, shared)
+  await checkPhotoFallbacks(page)
+  const review = page.locator('#review-suggestions')
+  await checkPantryShortcuts(page, review)
+  await checkSearchRecovery(page, review)
+  await checkSearchRendering(page)
+  const buttons = page.locator('[data-compare-id]')
+  await checkMenuReplacement(page, buttons)
+  const restore = page.getByRole('button', { name: 'Restaurer le menu' })
+  await checkGroceries(page, buttons, restore)
+  await checkMenuOrderAndPrint(page, restore)
+}
+
+async function checkSearchLab(page) {
   // Hold one request open until the independent interaction succeeds.
   let release
   const pending = new Promise(resolve => { release = resolve })
@@ -91,7 +109,9 @@ async function check(page) {
   )))
   await page.evaluate(() => { delete performance.now })
   await page.keyboard.press('Escape')
+}
 
+async function checkMenuLinks(page) {
   await page.goto(origin + '/?recettes=999')
   const notice = page.locator('#menu-notice')
   await notice.waitFor()
@@ -127,8 +147,9 @@ async function check(page) {
   await page.locator('#solo-portions').selectOption('12')
   assert.match(await page.locator('#instruction').innerText(), /3 grands verres/)
   await page.keyboard.press('Escape')
+}
 
-  const shared = origin + '/?recettes=3,1&parts=4'
+async function checkStartupRecovery(page, shared) {
   if (page.viewportSize().width === 320) {
     let resume
     const delayed = new Promise(resolve => { resume = resolve })
@@ -197,6 +218,9 @@ async function check(page) {
   await page.waitForFunction(() => new URL(location.href).searchParams.get('parts') === '8')
   await page.reload()
   assert.equal(await page.locator('#portions').inputValue(), '8')
+}
+
+async function checkMenuCooking(page, shared) {
   await page.goto(shared + '&source=extra#cards')
   await page.locator('#portions').selectOption('6')
   await page.locator('.menu-share summary').click()
@@ -373,6 +397,9 @@ async function check(page) {
   await steps.first().waitFor()
   assert.equal(await page.locator('#portions').inputValue(), '8')
   assert.equal(await page.locator('.preparation:visible').count(), 1)
+}
+
+async function checkPhotoFallbacks(page) {
   const rejectPhoto = route => route.abort()
   await page.route('**/previews/Recette01.webp', rejectPhoto)
   await page.goto(origin + '/?recettes=1,3')
@@ -403,6 +430,9 @@ async function check(page) {
   assert.equal(await lastPhoto.getAttribute('srcset'), null)
   await lastPhoto.scrollIntoViewIfNeeded()
   await page.waitForFunction(() => document.querySelector('.card:last-child img')?.naturalWidth > 0)
+}
+
+async function checkPantryShortcuts(page, review) {
   await page.evaluate(() => window.scrollTo(0, 0))
   const skip = page.locator('.skip-link')
   await skip.waitFor({ state: 'attached' })
@@ -451,7 +481,7 @@ async function check(page) {
   for (const index of [0, 1, 2, 7]) await page.locator('.pantry-pill').nth(index).press('Space')
   const near = page.locator('.recovery-btn').filter({ hasText: /Tomate.*Chocolat/ })
   await near.press('Enter')
-  const review = page.locator('#review-suggestions')
+
   const candidate = page.locator('.card-compare-btn').first()
   await candidate.click()
   await review.press('Enter')
@@ -466,6 +496,9 @@ async function check(page) {
   await firstShortcut.press('Space')
   await page.locator('.pantry-pill').nth(1).press('Space')
   assert.equal(await page.locator('.card').count(), 50)
+}
+
+async function checkSearchRecovery(page, review) {
   // Enter a query and open a facet in the same task, ahead of the debounce.
   assert.equal(await page.evaluate(() => {
     const input = document.querySelector('#main-search')
@@ -607,6 +640,9 @@ async function check(page) {
       assert.equal(await page.locator('.card:has(.ingredient-item.is-hit)').count(), expected)
     }
   }
+}
+
+async function checkSearchRendering(page) {
   const paste = 'Ingrédient'.repeat(30)
   await page.locator('#main-search').fill(paste)
   await page.locator('#main-search').press('Enter')
@@ -650,7 +686,9 @@ async function check(page) {
   await page.locator('.hero-clear').click()
   assert(await firstCard.evaluate(card => card === document.querySelector('.card')))
   assert.equal(await page.locator('.ingredient-item.is-hit').count(), 0)
-  const buttons = page.locator('[data-compare-id]')
+}
+
+async function checkMenuReplacement(page, buttons) {
   assert.deepEqual(await buttons.evaluateAll(els => els.map(el => Number(el.dataset.compareId))),
     Array.from({ length: 50 }, (_, index) => index + 1))
   // Exercise an element that really transitions, then restore the run's preference.
@@ -729,6 +767,9 @@ async function check(page) {
   assert.equal(await buttons.nth(3).getAttribute('aria-haspopup'), 'dialog')
   for (const index of [1, 2]) await buttons.nth(index).click()
   assert(await firstImage.evaluate(img => img === document.querySelector('.card img')))
+}
+
+async function checkGroceries(page, buttons, restore) {
   await page.locator('#compare-dock-open').click()
   await page.locator('.shopping summary').click()
   await page.locator('[data-shop]').first().check()
@@ -838,10 +879,13 @@ async function check(page) {
     return el.matches(':focus') && el.contains(document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2))
   }))
   await page.locator('#compare-dock-clear').click()
-  const restore = page.getByRole('button', { name: 'Restaurer le menu' })
+
   assert(await restore.evaluate(el => el.matches(':focus')))
   await page.getByRole('button', { name: 'Fermer sans restaurer' }).click()
   assert(await late.evaluate(el => el.matches(':focus')))
+}
+
+async function checkMenuOrderAndPrint(page, restore) {
   await page.goto(origin + '/?recettes=3,1')
   const ids = () => page.locator('[data-compare-remove]').evaluateAll(els => els.map(el => el.dataset.compareRemove))
   assert.deepEqual(await ids(), ['3', '1'])
