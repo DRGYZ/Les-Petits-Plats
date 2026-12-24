@@ -73,7 +73,7 @@ Pendant les courses, « Masquer les ingrédients cochés » garde uniquement ce 
 
 Après « Tout décocher », utilisez le même bouton pour retrouver les coches. Cette option reste disponible jusqu’à la prochaine coche, au changement de portions ou à la modification du menu. Replier le comparatif conserve cette possibilité.
 
-Après avoir vidé le comparatif avec la croix, « Restaurer le menu » retrouve les recettes dans le même ordre, les portions, les courses cochées et les étapes terminées. Cette copie temporaire disparaît si vous fermez le message, commencez un autre menu ou quittez la page. Les coches restent hors des liens et de l’historique.
+Après avoir vidé le comparatif avec la croix ou retiré le dernier plat, « Restaurer le menu » retrouve les recettes dans le même ordre, les portions, les courses cochées et les étapes terminées. Cette copie temporaire disparaît si vous fermez le message, commencez un autre menu ou quittez la page. Les coches restent hors des liens et de l’historique.
 
 Au troisième choix, les autres boutons de comparaison sont désactivés pour éviter de remplacer une recette sans prévenir. Retirez une recette pour libérer une place. Pendant une recherche, les recettes toujours visibles gardent leur carte et leur photo. Seuls les ingrédients repérés changent de place.
 

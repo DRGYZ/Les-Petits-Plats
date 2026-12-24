@@ -1482,7 +1482,7 @@ function bindCardActions() {
       if (compareBtn) {
         const id = Number(compareBtn.getAttribute("data-compare-id"));
         if (state.compareIds.has(id)) {
-          removeRecipe(state, id);
+          clearedMenu = removeRecipe(state, id);
         } else {
           if (state.compareIds.size >= 3) return;
           state.compareIds.add(id);
@@ -1607,9 +1607,7 @@ function bindMenu() {
       target.focus();
       return;
     }
-    const empty = emptyMenu();
-    clearedMenu = Object.fromEntries(Object.keys(empty).map(key => [key, state[key]]));
-    Object.assign(state, empty);
+    clearedMenu = clearMenu(state);
     refreshComparison();
     compareDockOpenBtn.focus();
   });
@@ -1705,7 +1703,7 @@ function bindMenu() {
       if (remBtn) {
         const id = Number(remBtn.getAttribute("data-compare-remove"));
         const index = [...state.compareIds].indexOf(id);
-        removeRecipe(state, id);
+        clearedMenu = removeRecipe(state, id);
         refreshComparison();
         const remaining = comparePanelEl.querySelectorAll("[data-compare-remove]");
         const next = remaining[index] || remaining[index - 1]

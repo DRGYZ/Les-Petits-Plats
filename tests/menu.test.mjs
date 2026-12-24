@@ -238,7 +238,13 @@ test("removing the final dish resets the whole menu without losing catalogue fil
   assert.equal(state.completedSteps.size, 0);
   assert.ok(state.checkedItems.size > 0);
   assert.ok(state.checkedItems.size < rows.length);
-  removeRecipe(state, 3);
+  state.completedSteps.set(3, new Set([1]));
+  const snapshot = removeRecipe(state, 3);
+  assert.deepEqual([...snapshot.compareIds], [3]);
+  assert.deepEqual([...snapshot.completedSteps.get(3)], [1]);
+  assert.ok(snapshot.checkedItems.size > 0);
+  assert.equal("query" in snapshot, false);
+  assert.equal(state.completedSteps.size, 0);
   assert.equal(state.checkedItems.size, 0);
   assert.equal(state.showSources, false);
   assert.equal(state.query, "coco");

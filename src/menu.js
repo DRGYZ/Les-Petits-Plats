@@ -38,10 +38,20 @@ function restoreMenu(state, shared, view) {
   return returning;
 }
 
+// Move the entire menu into the undo slot before replacing its collections.
+// Search and catalogue fields stay live and never enter the snapshot.
+function clearMenu(state) {
+  const empty = emptyMenu();
+  const previous = Object.fromEntries(Object.keys(empty).map(key => [key, state[key]]));
+  Object.assign(state, empty);
+  return previous;
+}
+
 function removeRecipe(state, id) {
+  if (state.compareIds.size === 1 && state.compareIds.has(id)) return clearMenu(state);
   state.compareIds.delete(id);
   state.completedSteps.delete(id);
-  if (!state.compareIds.size) Object.assign(state, emptyMenu());
+  return null;
 }
 
 // A closed panel can still lose a recipe. Invalidate checked quantities

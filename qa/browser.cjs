@@ -723,6 +723,12 @@ async function check(page) {
   await page.locator('[data-compare-remove]').click()
   assert.equal(new URL(page.url()).search, '')
   assert(await buttons.first().evaluate(el => el.matches(':focus')))
+  await page.getByRole('button', { name: 'Restaurer le menu' }).press('Enter')
+  assert.equal(await page.locator('#portions').inputValue(), '2')
+  await page.locator('[data-compare-action=close]').click()
+  await buttons.first().press('Enter')
+  assert.equal(new URL(page.url()).search, '')
+  assert(await page.getByRole('button', { name: 'Restaurer le menu' }).isVisible())
   const late = page.locator('[data-compare-id="49"]')
   await late.click()
   const toggle = page.locator('#compare-toggle-btn')
@@ -894,6 +900,8 @@ async function checkTouch(page) {
   assert(await page.locator('[data-step]').first().isChecked())
   await page.locator('[data-compare-remove]').tap()
   assert(await page.locator('#portions').isHidden())
+  await page.getByRole('button', { name: 'Restaurer le menu' }).tap()
+  assert(await page.locator('[data-step]').first().isChecked())
 }
 
 async function checkTimer(page) {
