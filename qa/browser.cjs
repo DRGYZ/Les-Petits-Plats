@@ -771,6 +771,15 @@ async function checkMenuReplacement(page, buttons) {
   assert.match(await page.locator('#step-position').innerText(), /^Étape 2 /)
   await page.locator('#kitchen form button').click()
   assert.equal(page.url(), fullMenu)
+  if (page.viewportSize().width === 320) {
+    const spacing = await page.addStyleTag({ content:
+      'html{font-size:200%} *{letter-spacing:.12em!important;line-height:1.5!important;word-spacing:.16em!important}' })
+    const dock = page.locator('#compare-dock')
+    assert((await dock.boundingBox()).height <= 80)
+    assert(await dock.locator('button').evaluateAll(buttons => buttons.every(button =>
+      button.offsetWidth >= 44 && button.offsetHeight >= 44 && button.scrollWidth <= button.clientWidth)))
+    await spacing.evaluate(el => el.remove())
+  }
   await buttons.nth(3).click()
   const secondDish = swap.locator('#swap-options button').nth(1)
   await secondDish.press('Enter')

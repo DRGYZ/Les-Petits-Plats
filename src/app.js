@@ -863,11 +863,12 @@ function renderComparison() {
     compareDockEl.hidden = (count === 0 && !clearedMenu) || state.compareOpen;
     compareDockOpenBtn.textContent = clearedMenu ? "Restaurer le menu" : "Ouvrir le comparatif";
     compareDockClearBtn.setAttribute("aria-label", clearedMenu ? "Fermer sans restaurer" : "Vider la comparaison");
-    compareDockLabelEl.textContent = `${count} recette${
-      count > 1 ? "s" : ""
-    } prête${count > 1 ? "s" : ""} à comparer`;
-    if (clearedMenu) compareDockLabelEl.textContent = "Menu effacé";
-    if (count === 3) compareDockLabelEl.textContent = "3/3 · Vous pouvez remplacer un plat depuis sa fiche";
+    compareDockLabelEl.textContent = clearedMenu ? "Menu effacé" : `Menu (${count}/3)`;
+    if (count === 3) {
+      const hint = document.createElement("span");
+      hint.textContent = "Remplacez un plat depuis sa fiche";
+      compareDockLabelEl.append(hint);
+    }
   }
 
   if (!comparePanelEl) return;

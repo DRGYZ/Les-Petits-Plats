@@ -1719,6 +1719,7 @@ body {
 }
 
 .compare-dock-btn {
+  min-height: 44px;
   border: 0;
   border-radius: var(--radius-sm);
   background: var(--citron);
@@ -1739,10 +1740,21 @@ body {
   border-radius: var(--radius-sm);
   background: rgba(255, 255, 255, 0.1);
   color: #e0eadf;
-  width: 30px;
-  height: 30px;
-  font-size: 16px;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  font-size: 20px;
   cursor: pointer;
+}
+
+.compare-dock-label span { display: block; font-weight: 500; }
+@media (max-width: 480px), (max-height: 420px) {
+  .compare-dock { bottom: max(8px, env(safe-area-inset-bottom)); }
+  .compare-dock-inner { gap: 6px; padding: 8px; }
+  .compare-dock-label { flex: 1; text-align: center; text-wrap: balance; }
+  .compare-dock-label span { display: none; }
+  .compare-dock-actions { flex: 0 1 190px; }
+  .compare-dock-btn { flex: 1; font-size: 14px; padding: 4px 6px; text-wrap: balance; }
 }
 
 .compare-dock-clear:hover {
@@ -2252,10 +2264,10 @@ html:not(.no-recipes) .startup-message,
   .algo-select, .duration-filter select, .portion-bar select { font-size: max(1rem, 16px); }
   .pantry-row { min-height: 51px; }
   .logo, .algo-select, .hero-input, .hero-btn, .pantry-pill, .dd-search, .dd-list button,
-  .duration-filter select, .compare-toggle-btn, .compare-close-btn, .compare-dock-btn,
+  .duration-filter select, .compare-toggle-btn, .compare-close-btn,
   .card-compare-btn, .compare-remove-btn, .card-expand-btn, .shopping .card-expand-btn,
   #portions { min-height: 44px; }
-  .hero-btn, .hero-clear, .dd-clear, .compare-dock-clear { min-width: 44px; min-height: 44px; }
+  .hero-btn, .hero-clear, .dd-clear { min-width: 44px; min-height: 44px; }
   .dd-search { padding-right: 50px; font-size: 16px; }
   .dd-clear { right: 0; }
   .shopping summary { padding-block: .7rem; }
