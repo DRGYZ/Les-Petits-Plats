@@ -1141,14 +1141,32 @@ body:has(#kitchen[open]) { overflow: hidden; }
   font-weight: 700;
 }
 
+.menu-first {
+  padding: 0;
+  background: transparent;
+  border: 0;
+  color: var(--basil);
+  font: 600 0.8125rem var(--font-sans);
+  cursor: pointer;
+}
+
+.menu-first:hover { text-decoration: underline; }
+
 .compare-col-foot {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 0 6px;
   margin-top: 12px;
-  padding-top: 10px;
+  padding-top: 4px;
   border-top: 1px solid var(--border);
+}
+
+.compare-col-foot button {
+  min-height: 44px;
+  min-width: 44px;
+  padding-inline: 0;
 }
 
 .compare-remove-btn {

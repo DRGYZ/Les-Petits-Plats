@@ -837,6 +837,8 @@ function renderComparison() {
                 >
                   ${isExp ? "Masquer étapes" : "Lire la recette"}
                 </button>
+                ${r === compareRecipes[0] ? "" : `<button type="button" class="menu-first"
+                  data-menu-first="${r.id}" aria-label="En premier · ${escapeHTML(r.name)}">En premier ↑</button>`}
                 <button
                   type="button"
                   class="compare-remove-btn"
@@ -1465,6 +1467,16 @@ function init() {
         }
         updateShoppingStatus(list);
         reset.scrollIntoView({ block: "nearest", behavior: "instant" });
+        return;
+      }
+      const first = e.target.closest("[data-menu-first]");
+      if (first) {
+        const id = Number(first.dataset.menuFirst);
+        state.compareIds = new Set([id, ...state.compareIds]);
+        refreshComparison(true);
+        const heading = document.getElementById("dish-" + id);
+        heading.focus({ preventScroll: true });
+        heading.closest(".compare-col").scrollIntoView({ block: "start" });
         return;
       }
       const jump = e.target.closest("[data-menu-jump]");
