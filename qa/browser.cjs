@@ -433,6 +433,14 @@ async function check(page) {
   await page.getByRole('button', { name: 'Essayer « poulet coco » (1)' }).click()
   assert.equal(await page.locator('#main-search').inputValue(), 'poulet coco')
   assert.equal(await page.locator('.card').count(), 1)
+  for (const [query, expected] of [['soupe', 3], ['cuillère à soupe', 4], ['pommes', 4], ['pomme de terre', 6]]) {
+    await page.locator('#main-search').fill(query)
+    await page.locator('#main-search').press('Enter')
+    assert.equal(await page.locator('.card').count(), expected)
+    if (query.startsWith('pomme')) {
+      assert.equal(await page.locator('.card:has(.ingredient-item.is-hit)').count(), expected)
+    }
+  }
   const paste = 'Ingrédient'.repeat(30)
   await page.locator('#main-search').fill(paste)
   await page.locator('#main-search').press('Enter')

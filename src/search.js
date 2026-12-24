@@ -36,7 +36,7 @@ for (const singular of [
   "oeuf", "poire", "poireau", "pruneau", "oignon", "carotte", "citron", "orange",
   "mangue", "fraise", "courgette", "tomate", "concombre", "poivron", "glacon",
   "eau", "ail", "lait", "coco", "ble", "vin", "jus", "mie", "parme", "pois", "vinaigre",
-  "patate", "douce", "echalote", "champignon", "haricot", "amande", "olive",
+  "sel", "the", "four", "cuillere", "patate", "douce", "echalote", "champignon", "haricot", "amande", "olive",
 ]) {
   const forms = [singular];
   if (!singular.endsWith("s")) forms.push(singular + (singular.endsWith("eau") ? "x" : "s"));
@@ -45,7 +45,20 @@ for (const singular of [
   for (const form of forms) wordForms.set(form, pattern);
 }
 
-function matchesTerm(text, term) {
+// Distinguish the dish or fruit from the same words in a utensil or
+// compound ingredient. Keep word order independent for multi-term queries.
+function matchesTerm(text, term, tokens) {
+  if (term === "pomme" || term === "pommes") {
+    return tokens.includes("terre")
+      ? /\bpommes? de terre\b/.test(text)
+      : /\bpommes?\b(?! de terre\b)/.test(text);
+  }
+  if (term === "soupe" || term === "soupes") {
+    return tokens.includes("cuillere") || tokens.includes("cuilleres")
+      ? /\bcuilleres? a soupe\b/.test(text)
+      : /\bsoupes?\b/.test(text.replace(/\bcuilleres? a soupe\b/g, ""));
+  }
+  if (/^crue?s?$/.test(term)) return /\bcrue?s?\b/.test(text);
   const pattern = wordForms.get(term);
   return pattern ? pattern.test(text) : text.includes(term);
 }
@@ -57,7 +70,9 @@ const articles = new Set(["le", "la", "les", "du", "de", "des", "un", "une", "au
 function tokenize(str) {
   const n = normalize(str);
   if (!n) return [];
-  const tokens = n.split(" ");
+  // Matching uses AND, so repeats cannot change the result. Check each
+  // distinct word once, even when a long pasted list repeats ingredients.
+  const tokens = [...new Set(n.split(" "))];
   if (tokens.length === 1) return tokens;
   const terms = tokens.filter(word => !articles.has(word));
   return terms.some(word => word.length >= 3) ? terms : tokens;
@@ -103,7 +118,7 @@ function buildBlob(r) {
 function searchFunctional(arr, q) {
   const tokens = tokenize(q);
   if (tokens.length < 1) return arr;
-  return arr.filter((r) => tokens.every((t) => matchesTerm(getBlob(r), t)));
+  return arr.filter((r) => tokens.every((t) => matchesTerm(getBlob(r), t, tokens)));
 }
 
 function searchLoops(arr, q) {
@@ -115,7 +130,7 @@ function searchLoops(arr, q) {
     const blob = getBlob(r);
     let ok = true;
     for (let j = 0; j < tokens.length; j++) {
-      if (!matchesTerm(blob, tokens[j])) {
+      if (!matchesTerm(blob, tokens[j], tokens)) {
         ok = false;
         break;
       }
@@ -227,13 +242,13 @@ function oneEditApart(left, right) {
 
 function suggestCorrection(catalogue, tokens, selected, maxMinutes) {
   if (!tokens.length || tokens.length > 12 || tokens.some(word => word.length > 32)) return null;
-  const unknown = tokens.filter(word => !catalogue.some(recipe => matchesTerm(getBlob(recipe), word)));
+  const unknown = tokens.filter(word => !catalogue.some(recipe => matchesTerm(getBlob(recipe), word, tokens)));
   if (unknown.length !== 1 || unknown[0].length < 4) return null;
   const typo = unknown[0];
   const rest = tokens.filter(word => word !== typo);
   const candidates = new Set();
   for (const recipe of runFilterPipeline(catalogue, "", selected, maxMinutes)) {
-    if (!rest.every(word => matchesTerm(getBlob(recipe), word))) continue;
+    if (!rest.every(word => matchesTerm(getBlob(recipe), word, tokens))) continue;
     const ingredients = [...getRecipeFacets(recipe).ingredients.keys()];
     for (const label of [recipe.name, ...ingredients]) {
       for (const word of tokenize(label)) {

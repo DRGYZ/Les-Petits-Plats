@@ -243,6 +243,34 @@ test("known plurals match without confusing eggs and beef or pears and leeks", (
   }
 });
 
+test("pasting repeated ingredients does not multiply the compound-word checks", () => {
+  const tokenize = runInContext("tokenize", context);
+  const query = "pommes de terre ".repeat(3000);
+  assert.deepEqual([...tokenize(query)], ["pommes", "terre"]);
+  for (const engine of [searchFunctional, searchLoops]) {
+    assert.deepEqual(engine(recipes, query), engine(recipes, "pommes de terre"));
+  }
+});
+
+test("common dish names stay distinct from compound ingredients and utensils", () => {
+  for (const engine of [searchFunctional, searchLoops]) {
+    const ids = query => resultIds(engine, query, selectFacets());
+    assert.deepEqual(ids("pommes"), [6, 11, 12, 39]);
+    assert.deepEqual(ids("pomme"), ids("pommes"));
+    assert.deepEqual(ids("pomme de terre"), [10, 13, 26, 28, 31, 35]);
+    assert.deepEqual(ids("terre pommes"), ids("pomme de terre"));
+    assert.deepEqual(ids("soupes"), [26, 27, 28]);
+    assert.deepEqual(ids("soupe"), ids("soupes"));
+    assert.deepEqual(ids("cuillère à soupe"), [1, 2, 32, 38]);
+    assert.deepEqual(ids("soupe de pommes de terre"), [26, 28]);
+    assert.deepEqual(ids("sel"), [27, 31]);
+    assert.deepEqual(ids("cru"), [2]);
+    assert.deepEqual(ids("thé"), []);
+    assert.deepEqual(ids("crum"), [39]);
+    assert.equal(engine([{ name: "Soupe", ustensils: ["Cuillère à soupe"] }], "soupe").length, 1);
+  }
+});
+
 test("ingredient words inside unrelated preparation and tool names are not hits", () => {
   const unrelated = { description: "Détailler la laitue jusqu’à obtenir des morceaux de poisson",
     ustensils: ["Couteau", "Cocotte", "Blender"], ingredients: ["Poisson", "Miel", "Parmesan", "Vinaigrette"] };
