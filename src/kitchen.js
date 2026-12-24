@@ -16,6 +16,21 @@
   let dish;
   let index = 0;
 
+  // Native printing and the button both use the current dish, even when
+  // a different menu or its shopping list is open behind the dialog.
+  const sheet = document.getElementById("kitchen-sheet");
+  dialog.querySelector("#print-dish").addEventListener("click", () => window.print());
+  window.addEventListener("beforeprint", () => {
+    if (!dialog.open || !dish) return;
+    sheet.innerHTML = kitchenSheet(dish);
+    sheet.classList.add("print-recipes");
+  });
+  function clearSheet() {
+    sheet.classList.remove("print-recipes");
+    sheet.replaceChildren();
+  }
+  window.addEventListener("afterprint", clearSheet);
+
   function showAmounts(id) {
     dish = cookingRecipe(id, servingsByDish.get(id));
     dialog.querySelector("summary").textContent = `Ingrédients · Pour ${dish.portions} pers.`;
@@ -83,6 +98,7 @@
   });
   dialog.addEventListener("close", () => {
     if (dialog.open) return;
+    clearSheet();
     dish = null;
     positions.clear();
     dialog.querySelector("#dish-amounts").replaceChildren();

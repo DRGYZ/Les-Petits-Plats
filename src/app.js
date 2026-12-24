@@ -731,6 +731,41 @@ function portionOptions(selected) {
   ).join("");
 }
 
+function equipmentMarkup(r) {
+  return `
+    <div class="compare-equip">
+      <div>
+        <span class="compare-equip-label">Appareil</span>
+        <span class="compare-equip-val">${escapeHTML(
+          r.appliance || "—"
+        )}</span>
+      </div>
+      <div>
+        <span class="compare-equip-label">Ustensiles</span>
+        <span class="compare-equip-val">${escapeHTML(
+          (r.ustensils || []).join(", ") || "—"
+        )}</span>
+      </div>
+    </div>`;
+}
+
+function kitchenSheet(dish) {
+  const recipe = recipes.find(item => item.id === dish.id);
+  return `<div class="compare-col">
+    <h1 class="compare-col-title">${escapeHTML(dish.name)}</h1>
+    <div class="compare-specs">
+      <span class="compare-time">${durationLabel(recipe)}</span>
+      <span class="compare-servings">Pour ${dish.portions} pers.</span>
+    </div>
+    ${equipmentMarkup(recipe)}
+    <div class="preparation">
+      ${dish.amounts}
+      <h4>Préparation</h4>
+      <ol>${dish.steps.map(step => `<li>${stepMarkup(step)}</li>`).join("")}</ol>
+    </div>
+  </div>`;
+}
+
 function cookingRecipe(id, soloPortions) {
   const recipe = recipes.find(item => item.id === id);
   const inMenu = state.compareIds.has(id);
@@ -860,20 +895,7 @@ function renderComparison() {
                   </div>
                 </div>
                 ${planningNote(r)}
-                <div class="compare-equip">
-                  <div>
-                    <span class="compare-equip-label">Appareil</span>
-                    <span class="compare-equip-val">${escapeHTML(
-                      r.appliance || "—"
-                    )}</span>
-                  </div>
-                  <div>
-                    <span class="compare-equip-label">Ustensiles</span>
-                    <span class="compare-equip-val">${escapeHTML(
-                      (r.ustensils || []).join(", ") || "—"
-                    )}</span>
-                  </div>
-                </div>
+                ${equipmentMarkup(r)}
                 <ul class="compare-ings"></ul>
               </div>
               <div class="compare-col-foot">

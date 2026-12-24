@@ -242,8 +242,14 @@ body {
 @media screen {
   .kitchen-ready :is([data-cook], [data-cook-card]) { display: block; min-height: 44px; margin-block: 8px; }
 }
-@media print { #kitchen { display: none; } }
-body:has(#kitchen[open]) { overflow: hidden; }
+#kitchen #print-dish { margin-top: .75rem; background: transparent; }
+#kitchen-sheet { display: none; }
+@media print {
+  body:has(#kitchen-sheet.print-recipes) > :not(#kitchen-sheet) { display: none !important; }
+  #kitchen-sheet.print-recipes { display: block; }
+  #kitchen { display: none; }
+}
+@media screen { body:has(#kitchen[open]) { overflow: hidden; } }
 .kitchen-header {
   display: flex;
   align-items: center;

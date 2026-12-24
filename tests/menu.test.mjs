@@ -16,6 +16,21 @@ test("the crumble shows its estimated yield and scales consistently in the kitch
   assert.equal(shopping([crumble], 2).find(item => item.name === "Farine").amount, "50\u00a0g");
 });
 
+test("a kitchen sheet keeps every step, equipment and the current portions without menu controls", () => {
+  runInContext("Object.assign(state, emptyMenu())", context);
+  const cook = runInContext("cookingRecipe", context);
+  const sheet = runInContext("kitchenSheet", context);
+  for (const recipe of recipes) {
+    const dish = cook(recipe.id, 2);
+    const html = sheet(dish);
+    assert.ok(html.includes(dish.amounts));
+    assert.match(html, /Pour 2 pers/);
+    assert.match(html, /Ustensiles/);
+    assert.equal(html.match(/<li>/g).length, dish.steps.length);
+    assert.doesNotMatch(html, /<(button|input|img)\b/);
+  }
+});
+
 test("comparison scales from original quantities and preserves missing units", () => {
   const format = runInContext("formatIngredientAmount", context);
   const item = Object.freeze({ quantity: "0.5", unit: "g" });

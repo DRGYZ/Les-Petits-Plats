@@ -492,6 +492,21 @@ async function check(page) {
   await servings.selectOption('2')
   assert.match(await page.locator('#dish-amounts').innerText(), /250\u00a0g/)
   assert.match(await page.locator('#dish-amounts').innerText(), /Cornichons ou olives/)
+  // The menu is full. Print this separate dish without replacing it.
+  await page.evaluate(() => { window.print = () => window.dispatchEvent(new Event('beforeprint')) })
+  await page.locator('#print-dish').press('Enter')
+  await page.emulateMedia({ media: 'print' })
+  const sheet = page.locator('#kitchen-sheet')
+  assert.match(await sheet.innerText(), /Salade de riz.*Pour 2 pers.*250\u00a0g.*Cornichons ou olives/s)
+  assert.equal(await sheet.locator('ol li').count(), 4)
+  assert(await page.locator('#kitchen').isHidden())
+  assert(await page.locator('#cards').isHidden())
+  assert(await page.locator('.compare-panel').isHidden())
+  await checkPaper(page, 'single dish')
+  await page.evaluate(() => window.dispatchEvent(new Event('afterprint')))
+  await page.emulateMedia({ media: 'screen' })
+  assert.equal(await sheet.innerHTML(), '')
+  assert.equal(await servings.inputValue(), '2')
   assert(await servings.evaluate(el => el.dispatchEvent(new KeyboardEvent('keydown', {
     key: 'ArrowRight', bubbles: true, cancelable: true,
   }))))
