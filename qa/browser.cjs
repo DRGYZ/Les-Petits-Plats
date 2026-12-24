@@ -366,6 +366,17 @@ async function check(page) {
   await recipe.press('Enter')
   const pantry = page.locator('.pantry-pill').last()
   const firstShortcut = page.locator('.pantry-pill').first()
+  if (page.viewportSize().width === 320) {
+    const toggle = page.locator('.pantry-toggle')
+    await toggle.press('Enter')
+    await firstShortcut.press('ArrowDown')
+    assert(await page.locator('.pantry-pill').nth(2).evaluate(el => el.matches(':focus')))
+    await page.keyboard.press('ArrowUp')
+    assert(await firstShortcut.evaluate(el => el.matches(':focus')))
+    await page.keyboard.press('ArrowUp')
+    assert(await page.locator('.pantry-pill').nth(6).evaluate(el => el.matches(':focus')))
+    await toggle.press('Enter')
+  }
   await firstShortcut.press('ArrowLeft')
   assert(await pantry.evaluate(el => el.matches(':focus')))
   assert.match(await pantry.innerText(), /Chocolat · 2/)

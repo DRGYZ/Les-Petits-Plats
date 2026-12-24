@@ -570,9 +570,25 @@ body {
     font: 700 13px var(--font-sans);
     cursor: pointer;
   }
-  .pantry-row:has([aria-expanded="true"]) { align-items: flex-start; }
-  .pantry-toggle[aria-expanded="true"] + .pantry-chips { flex-wrap: wrap; }
+  .pantry-row:has([aria-expanded="true"]) { display: block; }
+  .pantry-toggle[aria-expanded="true"] + .pantry-chips {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: stretch;
+  }
+  .pantry-toggle[aria-expanded="true"] + .pantry-chips .pantry-pill {
+    min-height: 44px;
+    text-align: left;
+    padding-inline: 9px;
+    border-radius: 12px;
+  }
   .pantry-row .pantry-pill { max-width: 100%; overflow-wrap: anywhere; }
+}
+
+@media (min-width: 610px) and (max-width: 760px) {
+  .pantry-toggle[aria-expanded="true"] + .pantry-chips {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
 }
 
 .pantry-chips {

@@ -31,6 +31,8 @@ Au bout de trois secondes d’attente, un message propose de recharger la page. 
 
 ## Retrouver une recette avec les ingrédients disponibles
 
+Sur petit écran, dépliez « Placard » pour voir les huit raccourcis en deux ou quatre colonnes. Les flèches haut et bas changent de ligne sans quitter la colonne. Espace sélectionne ou retire un ingrédient.
+
 Sélectionnez Poulet, Lait de coco, Tomate et Chocolat dans les raccourcis. Aucun plat ne réunit les quatre. Retirez Tomate et Chocolat avec la suggestion pour retrouver le poulet coco réunionnais. « Revenir aux suggestions » rétablit les critères de départ pour essayer une autre piste. Un plat ajouté entre-temps reste dans le menu. Le bouton disparaît dès que vous modifiez la recherche ou ses filtres. Chaque proposition retire le moins de filtres possible à recherche et durée constantes. Le nombre entre parenthèses indique combien de recettes resteront.
 
 ## Préparer un menu pour quatre

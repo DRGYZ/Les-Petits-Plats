@@ -1402,6 +1402,16 @@ function init() {
       if (event.isComposing || event.shiftKey || event.altKey || event.ctrlKey || event.metaKey) return;
       const { target, key } = event;
       let next;
+      if (key === "ArrowUp" || key === "ArrowDown") {
+        // Follow the rendered columns after resizing. A collapsed toolbar
+        // has only one row, so leave vertical scrolling to the browser.
+        if (getComputedStyle(quickPantryEl).display !== "grid") return;
+        const pills = Array.from(quickPantryEl.children);
+        const columns = pills.findIndex(pill => pill.offsetTop !== pills[0].offsetTop);
+        if (columns < 1) return;
+        const step = key === "ArrowUp" ? -columns : columns;
+        next = pills[(pills.indexOf(target) + step + pills.length) % pills.length];
+      }
       if (key === "Home") next = quickPantryEl.firstElementChild;
       if (key === "End") next = quickPantryEl.lastElementChild;
       if (key === "ArrowRight") next = target.nextElementSibling || quickPantryEl.firstElementChild;
