@@ -399,3 +399,24 @@ test("typo recovery exposes the smallest usable duration and exact counts withou
     assert.deepEqual([...selected.ingredients], ["chocolat"]);
   }
 });
+
+test("exact titles lead related dishes without changing either engine's order", () => {
+  const { titleMatchesFirst, tokenize } = runInContext("({ titleMatchesFirst, tokenize })", context);
+  for (const search of [searchFunctional, searchLoops]) {
+    const ranked = query => titleMatchesFirst(search(recipes, query), tokenize(query));
+    for (const recipe of recipes) {
+      assert.equal(ranked(recipe.name)[0], recipe, recipe.name);
+      assert.equal(ranked("recette de " + recipe.name)[0], recipe, recipe.name);
+    }
+    const original = search(recipes, "tomate");
+    const result = titleMatchesFirst(original, tokenize("tomate"));
+    assert.deepEqual(Array.from(result.slice(0, 3), r => r.name), [
+      "Salade tomate, mozzarella et pommes", "Gratin de pâtes à la tomate", "Soupe de tomates",
+    ]);
+    assert.deepEqual(Array.from(result.slice(3)), Array.from(original).filter(r => !r.name.includes("tomate")));
+    assert.equal(original[0].id, 2);
+    assert.deepEqual(Array.from(ranked("limonade"), r => r.id), [40, 1]);
+    assert.deepEqual(Array.from(ranked("riz"), r => r.id), [4, 3]);
+    assert.deepEqual(Array.from(search(recipes, "riz"), r => r.id), [3, 4]);
+  }
+});

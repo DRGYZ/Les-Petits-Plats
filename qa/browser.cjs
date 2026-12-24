@@ -499,6 +499,19 @@ async function checkPantryShortcuts(page, review) {
 }
 
 async function checkSearchRecovery(page, review) {
+  const query = page.locator('#main-search')
+  const drink = page.locator('[data-compare-id="40"]')
+  const original = await drink.elementHandle()
+  await query.fill('recette de limonade')
+  await query.press('Enter')
+  assert.deepEqual(await page.locator('.card-title').allTextContents(), ['Limonade', 'Limonade de Coco'])
+  assert(await drink.evaluate((node, before) => node === before, original))
+  await query.fill('')
+  await query.press('Enter')
+  assert.equal(await page.locator('.card-title').first().innerText(), 'Limonade de Coco')
+  assert(await drink.evaluate((node, before) => node === before, original))
+  await original.dispose()
+
   // Enter a query and open a facet in the same task, ahead of the debounce.
   assert.equal(await page.evaluate(() => {
     const input = document.querySelector('#main-search')

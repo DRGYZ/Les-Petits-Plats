@@ -160,6 +160,23 @@ function searchLoops(arr, q) {
 
 let SEARCH_IMPL = searchFunctional;
 
+// Rank the cards after filtering. Both engines and the benchmark keep the
+// original order. Each group also keeps catalogue order for equal matches.
+function titleMatchesFirst(list, tokens) {
+  if (!tokens.length || list.length < 2) return list;
+  const exact = [];
+  const titles = [];
+  const other = [];
+  const query = tokens.join(" ");
+  for (const recipe of list) {
+    const title = normalize(recipe.name);
+    if (!tokens.every(term => matchesTerm(title, term, tokens))) other.push(recipe);
+    else if (tokenize(title).join(" ") === query) exact.push(recipe);
+    else titles.push(recipe);
+  }
+  return [...exact, ...titles, ...other];
+}
+
 // ---- Tag Filtering (shared by applyAll + empty-state recovery) ----
 function matchesTagSelection(r, selectedObj) {
   const facets = getRecipeFacets(r);

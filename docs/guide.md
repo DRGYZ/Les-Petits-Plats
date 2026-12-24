@@ -31,6 +31,8 @@ Au bout de trois secondes d’attente, un message propose de recharger la page. 
 
 ## Retrouver une recette avec les ingrédients disponibles
 
+Une recherche place d’abord le titre exact, puis les titres qui contiennent tous les termes recherchés. Les autres résultats suivent dans l’ordre du catalogue. « Limonade » passe ainsi devant « Limonade de Coco ». Les deux moteurs conservent leur ordre initial pour les mesures du laboratoire.
+
 Dans le placard, chaque ingrédient indique combien de recettes restent compatibles avec la recherche en cours. Utilisez les flèches gauche et droite pour parcourir les ingrédients, puis Espace pour modifier la sélection.
 
 Sur petit écran, dépliez « Placard » pour voir les huit raccourcis en deux ou quatre colonnes. Les flèches haut et bas changent de ligne sans quitter la colonne. Espace sélectionne ou retire un ingrédient.

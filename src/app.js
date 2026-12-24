@@ -347,8 +347,8 @@ function toggleSteps(id) {
   }
 }
 
-// Both engines preserve catalogue order. Remove only vanished results and
-// insert new cards around the survivors, preserving their photos and focus.
+// Reuse existing cards when a title match rises to the top. Moving a
+// focused node with insertBefore can blur its control in older browsers.
 const visibleCards = new Map();
 
 function render(list) {
@@ -362,8 +362,10 @@ function render(list) {
     visibleCards.delete(recipe);
   }
 
+  const ordered = state.query.trim().length >= 3 ? titleMatchesFirst(list, tokens) : list;
+  const focused = document.activeElement;
   let next = cardsEl.firstElementChild;
-  list.forEach((recipe, index) => {
+  ordered.forEach((recipe, index) => {
     let card = visibleCards.get(recipe);
     if (!card) {
       card = createCard(recipe, index);
@@ -373,6 +375,9 @@ function render(list) {
     if (card !== next) cardsEl.insertBefore(card, next);
     next = card.nextElementSibling;
   });
+  if (focused && focused !== document.activeElement && cardsEl.contains(focused)) {
+    focused.focus({ preventScroll: true });
+  }
   if (countEl) {
     countEl.textContent = `${pad2(list.length)} recette${
       list.length > 1 ? "s" : ""
