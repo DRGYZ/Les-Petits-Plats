@@ -9,6 +9,9 @@
   const track = dialog.querySelector("#step-track");
   const resume = dialog.querySelector("#resume-step");
   const portions = dialog.querySelector("#solo-portions");
+  const others = dialog.querySelector("#other-dishes");
+  const heading = dialog.querySelector("#dish-name");
+  const positions = new Map();
   const servingsByDish = new Map();
   let dish;
   let index = 0;
@@ -81,18 +84,42 @@
   dialog.addEventListener("close", () => {
     if (dialog.open) return;
     dish = null;
+    positions.clear();
     dialog.querySelector("#dish-amounts").replaceChildren();
   });
+
+  function showDish(id) {
+    showAmounts(id);
+    heading.textContent = dish.name;
+    dialog.querySelector("details").open = false;
+    portions.parentElement.hidden = dish.inMenu;
+    if (!dish.inMenu) portions.innerHTML = portionOptions(dish.portions);
+    const firstPending = dish.steps.findIndex((_, i) => !dish.completed.has(i));
+    showStep(positions.get(id) ?? Math.max(0, firstPending));
+
+    const alternatives = dish.inMenu ? selectedRecipes(recipes, state.compareIds).filter(item => item.id !== id) : [];
+    others.hidden = !alternatives.length;
+    others.querySelector("div").replaceChildren(...alternatives.map(item => {
+      const button = document.createElement("button");
+      button.type = "button";
+      const progress = document.createElement("span");
+      progress.textContent = stepCount(state.completedSteps.get(item.id)?.size ?? 0, recipeSteps(item).length);
+      button.append(item.name, progress);
+      button.addEventListener("click", () => {
+        positions.set(dish.id, index);
+        showDish(item.id);
+        dialog.scrollTop = 0;
+        heading.focus({ preventScroll: true });
+      });
+      return button;
+    }));
+  }
 
   document.addEventListener("click", event => {
     const opener = event.target.closest("[data-cook], [data-cook-card]");
     if (!opener) return;
-    showAmounts(Number(opener.dataset.cook || opener.dataset.cookCard));
-    dialog.querySelector("#dish-name").textContent = dish.name;
-    dialog.querySelector("details").open = false;
-    portions.parentElement.hidden = dish.inMenu;
-    if (!dish.inMenu) portions.innerHTML = portionOptions(dish.portions);
-    showStep(Math.max(0, dish.steps.findIndex((_, i) => !dish.completed.has(i))));
+    positions.clear();
+    showDish(Number(opener.dataset.cook || opener.dataset.cookCard));
     opener.focus({ preventScroll: true });
     dialog.showModal();
     dialog.scrollTop = 0;

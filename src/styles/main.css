@@ -288,6 +288,17 @@ body:has(#kitchen[open]) { overflow: hidden; }
   color: var(--ink);
   background: white;
 }
+#other-dishes { border-top: 1px solid var(--border-strong); padding-top: 1rem; }
+#other-dishes h3 { font: 700 1rem var(--font-mono); }
+#other-dishes div { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .75rem; }
+#kitchen #other-dishes button {
+  flex: 1 1 13rem;
+  text-align: left;
+  background: var(--bg-subtle);
+  overflow-wrap: anywhere;
+}
+#other-dishes button span { display: block; font-size: .875rem; color: var(--basil); }
+#kitchen #other-dishes button:hover { background: var(--citron); }
 #kitchen .compare-ings { font-size: 1rem; }
 #engine-lab .lab-kicker { color: var(--basil); font: 700 .8rem var(--font-mono); }
 #engine-lab dl { background: var(--bg-workbench); color: white; border-radius: 12px; padding: 6px 16px; }

@@ -239,7 +239,7 @@
         </div>
         <form method="dialog"><button autofocus>Fermer ×</button></form>
       </div>
-      <h2 id="dish-name"></h2>
+      <h2 id="dish-name" tabindex="-1"></h2>
       <div aria-live="polite" aria-atomic="true">
         <p id="step-position" tabindex="-1"></p>
         <p id="instruction"></p>
@@ -257,6 +257,10 @@
         </label>
         <div id="dish-amounts"></div>
       </details>
+      <section id="other-dishes" aria-labelledby="other-dishes-title" hidden>
+        <h3 id="other-dishes-title">Continuer le menu</h3>
+        <div></div>
+      </section>
     </dialog>
 
     <dialog id="engine-lab" aria-labelledby="lab-heading">

@@ -16,7 +16,7 @@ python -m http.server 5500 --bind 127.0.0.1
 
 ## Préparer un menu pour quatre
 
-Ouvrez [le menu local](http://127.0.0.1:5500/index.html?recettes=1,3&parts=4) pour réunir la limonade de coco et le poulet coco réunionnais. Dépliez la liste de courses. Les deux recettes demandent au total 2 L de lait de coco. Cochez ce que vous avez déjà dans le placard.
+Ouvrez [le menu local](http://127.0.0.1:5500/index.html?recettes=1,3&parts=4) pour réunir la limonade de coco et le poulet coco réunionnais. Dépliez la liste de courses. Les deux recettes demandent au total 2 L de lait de coco. Cochez ce que vous avez déjà dans le placard. En cuisine, « Continuer le menu » permet de passer du poulet à la limonade et de retrouver chaque recette à l’étape consultée. Après fermeture, chaque recette reprend à la première étape non cochée.
 
 ![Deux recettes pour quatre personnes et leur liste de courses commune](docs/screenshots/menu.png)
 
