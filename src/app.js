@@ -289,11 +289,26 @@ function rememberMenuView(address = location.href) {
   }
 }
 
-function syncComparisonLink() {
+// Holding an arrow on the portions selector can exhaust WebKit's history
+// budget. Preserve instant edits for short bursts, then write the latest
+// menu once the selector settles. Never capture an outdated menu or hash.
+let linkTimer;
+let nextPortionWrite = 0;
+function syncComparisonLink(portionChange = false) {
+  clearTimeout(linkTimer);
+  linkTimer = undefined;
   document.getElementById("menu-notice").hidden = true;
   if (inputEl.getAttribute("aria-describedby") === "menu-notice") inputEl.removeAttribute("aria-describedby");
   const url = menuUrl(new URL(location.href));
   if (url.href === location.href || url.protocol === "file:") return;
+  if (portionChange) {
+    const now = performance.now();
+    if (nextPortionWrite > now + 2400) {
+      linkTimer = setTimeout(syncComparisonLink, 180);
+      return;
+    }
+    nextPortionWrite = Math.max(now, nextPortionWrite) + 400;
+  }
   rememberMenuView(url.href);
 }
 
@@ -1062,6 +1077,9 @@ function init() {
   }
 
   restoreFilters();
+  window.addEventListener("pagehide", () => {
+    if (linkTimer !== undefined) syncComparisonLink();
+  });
   window.addEventListener("pageshow", () => setTimeout(syncControls, 0));
   const shared = readComparison(new URLSearchParams(location.search), recipes);
   const notice = document.getElementById("menu-notice");
@@ -1393,7 +1411,7 @@ function init() {
       if (event.target.id !== "portions") return;
       state.clearedItems = null;
       state.portions = Number(event.target.value);
-      syncComparisonLink();
+      syncComparisonLink(true);
       const selection = selectedRecipes(recipes, state.compareIds);
       renderAmounts(selection, menuItems(state, selection));
     });

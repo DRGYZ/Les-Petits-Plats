@@ -118,6 +118,17 @@ async function check(page) {
   await page.locator('#preparation-1 .menu-return').click()
   await page.locator('#jump-1:focus').waitFor()
   assert.equal(page.url(), shared)
+  // The URL must catch up even when a held key would exceed history limits.
+  await page.locator('#portions').evaluate(select => {
+    for (let i = 0; i < 121; i++) {
+      select.value = String(i === 120 ? 8 : 2 + i % 2)
+      select.dispatchEvent(new Event('change', { bubbles: true }))
+    }
+  })
+  assert.match(await page.locator('#menu-link').inputValue(), /parts=8$/)
+  await page.waitForFunction(() => new URL(location.href).searchParams.get('parts') === '8')
+  await page.reload()
+  assert.equal(await page.locator('#portions').inputValue(), '8')
   await page.goto(shared + '&source=extra#cards')
   await page.locator('#portions').selectOption('6')
   await page.locator('.menu-share summary').click()
