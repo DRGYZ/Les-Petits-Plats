@@ -67,6 +67,7 @@
   const active = timer.querySelector("#timer-active");
   const clock = timer.querySelector('[role="timer"]');
   const stop = timer.querySelector("#timer-stop");
+  const extend = timer.querySelector("#timer-extend");
   const status = dialog.querySelector("#timer-status");
   let interval;
   const returnToStep = timer.querySelector("#timer-return");
@@ -102,24 +103,36 @@
       }
       return;
     }
-    const minutes = stepMinutes(dish.steps[index]);
-    timer.hidden = !minutes.length;
+    const options = stepTimers(dish.steps[index]);
+    timer.hidden = !options.length;
     active.hidden = true;
     choices.hidden = false;
     const changingChoice = choices.contains(document.activeElement);
-    choices.replaceChildren(...minutes.map(value => {
+    choices.replaceChildren(...options.map(option => {
       const button = document.createElement("button");
       button.type = "button";
-      button.textContent = "Minuter " + value + " min";
-      button.addEventListener("click", () => startTimer(value));
+      button.textContent = "Minuter " + option.minutes + " min";
+      button.addEventListener("click", () => {
+        timedStep = { id: dish.id, name: dish.name, index, started: Date.now() };
+        startTimer(option);
+      });
       return button;
     }));
     if (changingChoice) dialog.querySelector("#step-position").focus();
   }
 
-  function startTimer(minutes) {
-    const label = dish.name + " · étape " + (index + 1) + " · " + minutes + " min";
-    const deadline = Date.now() + minutes * 60000;
+  // A range has a single start time, even while the cook is viewing
+  // another dish or the browser has suspended the tab.
+  function startTimer({ minutes, maximum }) {
+    clearInterval(interval);
+    const { name, index: step, started } = timedStep;
+    const label = name + " · étape " + (step + 1) + " · " + minutes + " min";
+    const deadline = started + minutes * 60000;
+    const limit = maximum ? started + maximum * 60000 : deadline;
+    let finished = false;
+    status.textContent = "";
+    extend.hidden = true;
+    timedStep.maximum = maximum;
     const finish = new Date(deadline).toLocaleTimeString("fr-FR");
     setTimerTitle("Fin à " + finish);
     timer.querySelector("#timer-label").textContent = label + " · fin à " + finish;
@@ -127,25 +140,40 @@
     active.hidden = false;
     stop.textContent = "Arrêter";
     stop.setAttribute("aria-label", "Arrêter le minuteur");
-    timedStep = { id: dish.id, index, tick };
-    returnToStep.hidden = true;
+    timedStep.tick = tick;
+    showTimer();
     function tick() {
-      const seconds = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+      const now = Date.now();
+      const seconds = Math.max(0, Math.ceil((deadline - now) / 1000));
       const time = Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0");
       if (clock.textContent !== time) clock.textContent = time;
-      if (!seconds) {
-        clearInterval(interval);
-        timedStep.tick = null;
+      if (!seconds && !finished) {
+        finished = true;
         setTimerTitle("Temps écoulé");
         status.textContent = "Temps écoulé · " + label;
         stop.textContent = "Terminer";
         stop.setAttribute("aria-label", "Terminer le minuteur");
+        if (now < limit) {
+          extend.textContent = "Poursuivre jusqu’à " + maximum + " min au total";
+          extend.hidden = false;
+        }
+      }
+      if (now >= limit) {
+        clearInterval(interval);
+        timedStep.tick = null;
+        if (document.activeElement === extend) stop.focus();
+        extend.hidden = true;
       }
     }
     interval = setInterval(tick, 1000);
     tick();
     stop.focus();
   }
+
+  extend.addEventListener("click", () => {
+    refreshTimer();
+    if (!extend.hidden) startTimer({ minutes: timedStep.maximum });
+  });
 
   stop.addEventListener("click", () => {
     resetTimer();

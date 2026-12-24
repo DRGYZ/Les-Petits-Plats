@@ -236,9 +236,19 @@ test("kitchen cues preserve ranges, minimums and temperatures without interpreti
 });
 
 test("a step offers only stated durations, with both ends of a range", () => {
-  const minutes = runInContext("stepMinutes", context);
+  const timers = runInContext("stepTimers", context);
+  const minutes = text => timers(text).map(option => option.minutes);
   assert.deepEqual([...minutes("Cuire 20 à 25 minutes à 180 °C.")], [20, 25]);
   assert.deepEqual([...minutes("Au moins 2 heures. Encore 1 minute.")], [120, 1]);
   assert.deepEqual([...minutes("Environ 1 heure ou 60 minutes.")], [60]);
   assert.deepEqual([...minutes("Chauffer quelques minutes à 200 °C.")], []);
+});
+
+test("a second deadline belongs only to the lower end of the same range", () => {
+  const timers = runInContext("stepTimers", context);
+  const options = text => Array.from(timers(text), t => [t.minutes, t.maximum]);
+  assert.deepEqual(options("Cuire 20 à 25 minutes à 180 °C."), [[20, 25], [25, null]]);
+  assert.deepEqual(options("1 à 2 heures"), [[60, 120], [120, null]]);
+  assert.deepEqual(options("Cuire 5 minutes puis attendre 10 minutes."), [[5, null], [10, null]]);
+  assert.deepEqual(recipes.filter(r => timers(r.description).some(t => t.maximum)).map(r => r.id).join(), "8,36,45");
 });

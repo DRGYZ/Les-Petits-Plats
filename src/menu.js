@@ -212,3 +212,26 @@ function shoppingNote(selection, portions, checked) {
       : "☐ " + item.name + " — " + (item.amount || "à prévoir")),
   ].join("\n");
 }
+
+function recipeSteps(r) {
+  return r.description.split(/(?<=[.!?])\s+(?=\p{Lu})/u);
+}
+
+// Keep each published duration or temperature intact, including ranges
+// and qualifiers. Only the matching text receives emphasis.
+const stepCue = /\b(?:(?:au moins|environ) )?(\d+)(?: à (\d+))? (minutes?|heures?|°C)\b/gi;
+
+// Only an explicit range links two deadlines. Independent instructions
+// such as "1 heure puis 5 minutes" remain separate timer choices.
+function stepTimers(step) {
+  const choices = new Map();
+  for (const [, start, end, unit] of step.matchAll(stepCue)) {
+    if (unit.startsWith("°")) continue;
+    const factor = /^h/i.test(unit) ? 60 : 1;
+    const first = Number(start) * factor;
+    const last = Number(end) * factor;
+    if (first > 0) choices.set(first, last > first ? last : null);
+    if (last > 0) choices.set(last, null);
+  }
+  return Array.from(choices, ([minutes, maximum]) => ({ minutes, maximum }));
+}

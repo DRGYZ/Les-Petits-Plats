@@ -675,28 +675,8 @@ function stepCount(done, total) {
   return done === total ? "Toutes les étapes sont cochées" : done + " / " + total + " étapes cochées";
 }
 
-function recipeSteps(r) {
-  return r.description.split(/(?<=[.!?])\s+(?=\p{Lu})/u);
-}
-
-// Keep each published duration or temperature intact, including ranges
-// and qualifiers. Only the matching text receives emphasis.
-const stepCue = /\b(?:(?:au moins|environ) )?(\d+)(?: à (\d+))? (minutes?|heures?|°C)\b/gi;
-
 function stepMarkup(step) {
   return escapeHTML(step).replace(stepCue, "<strong class=\"step-cue\">$&</strong>");
-}
-
-function stepMinutes(step) {
-  const choices = new Set();
-  for (const [, start, end, unit] of step.matchAll(stepCue)) {
-    if (unit.startsWith("°")) continue;
-    const factor = /^h/i.test(unit) ? 60 : 1;
-    for (const amount of [start, end]) {
-      if (Number(amount) > 0) choices.add(Number(amount) * factor);
-    }
-  }
-  return [...choices];
 }
 
 function ingredientList(r, portions) {
