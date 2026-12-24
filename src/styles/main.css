@@ -315,6 +315,21 @@ body {
 #timer-choices, .timer-line { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
 .timer-line { justify-content: space-between; margin-block: .35rem; }
 #timer-choices button { flex: auto; }
+#timer-choices:not([hidden]) + #timer-active:not([hidden]) { margin-top: .75rem; border-top: 1px solid; padding-top: .75rem; }
+#timer-choices button:disabled { cursor: default; background: var(--bg-subtle); }
+#kitchen #timer-others button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+  width: 100%;
+  margin-top: .5rem;
+  padding: .5rem;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+}
+#timer-others strong { color: var(--citron); font-family: var(--font-mono); }
 #step-timer [role="timer"] { font: 700 1.75rem var(--font-mono); color: var(--citron); }
 #step-timer small { display: block; margin-top: .45rem; font-size: .85rem; }
 #step-timer button:focus-visible { outline: 2px solid white; outline-offset: 2px; }

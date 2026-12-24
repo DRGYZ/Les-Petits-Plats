@@ -1206,6 +1206,56 @@ async function checkTimer(page) {
   assert.equal(page.url(), address)
 }
 
+async function checkParallelTimers(page) {
+  await page.goto(origin + '/?recettes=8,10,3&parts=12')
+  await page.locator('[data-compare-expand="8"]').click()
+  await page.locator('#preparation-8 [data-cook]').click()
+  await page.evaluate(() => {
+    let now = Date.now()
+    Date.now = () => now
+    window.advanceCooking = minutes => {
+      now += minutes * 60000
+      document.dispatchEvent(new Event('visibilitychange'))
+    }
+  })
+  for (const [name, step] of [['Brownie', 5], ['Tartiflette', 4], ['Poulet', 3]]) {
+    if (name !== 'Brownie') await page.locator('#other-dishes button').filter({ hasText: name }).click()
+    await page.locator('#step-track button').nth(step - 1).click()
+    await page.locator('#timer-choices button').first().press('Enter')
+    assert.match(await page.locator('#timer-label').innerText(), new RegExp(name))
+  }
+  const clock = page.locator('#timer-active [role=timer]')
+  const timers = page.locator('#timer-others button')
+  assert.equal(await timers.count(), 2)
+  await audit(page, 'Trois minuteurs')
+  await timers.first().press('ArrowRight')
+  assert(await timers.first().evaluate(button => button.matches(':focus')))
+  await page.evaluate(() => window.advanceCooking(11))
+  assert.equal(await clock.innerText(), '19:00')
+  assert(await timers.first().evaluate(button => button.matches(':focus')))
+  assert.match(await page.locator('#timer-updates').textContent(), /Tartiflette/)
+  await page.keyboard.press('Escape')
+  const resume = page.locator('#timer-resume')
+  assert.equal(await resume.locator('strong').innerText(), '1/3 écoulé')
+  await resume.press('Enter')
+  assert.equal(await page.locator('#dish-name').innerText(), 'Tartiflette')
+  await page.locator('#timer-stop').press('Enter')
+  await page.evaluate(() => window.advanceCooking(10))
+  await page.locator('#timer-extend').press('Enter')
+  assert.equal(await clock.innerText(), '4:00')
+  await timers.filter({ hasText: 'Poulet' }).press('Enter')
+  assert.equal(await clock.innerText(), '9:00')
+  await page.keyboard.press('Escape')
+  await page.locator('[data-compare-remove="8"]').click()
+  await resume.press('Enter')
+  assert.equal(await page.locator('#dish-name').innerText(), 'Brownie')
+  assert.equal(await page.locator('#solo-portions').inputValue(), '12')
+  await page.locator('#timer-stop').press('Enter')
+  assert.equal(await clock.innerText(), '9:00')
+  await page.locator('#timer-stop').press('Enter')
+  assert(await resume.isHidden())
+}
+
 // Exercise wake lock lifetime without changing the host's power state.
 async function checkKitchenScreen(page) {
   await page.addInitScript(() => {
@@ -1338,6 +1388,7 @@ async function run() {
       } else {
         await check(page)
         await checkTimer(page)
+        await checkParallelTimers(page)
         await checkKitchenScreen(page)
       }
       assert.deepEqual(errors, [])

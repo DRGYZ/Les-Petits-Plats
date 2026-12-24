@@ -315,6 +315,13 @@ function recipeSteps(r, portions) {
 // and qualifiers. Only the matching text receives emphasis.
 const stepCue = /\b(?:(?:au moins|environ) )?(\d+)(?: à (\d+))? (minutes?|heures?|°C)\b/gi;
 
+// Every range keeps its original start, even across a suspended tab.
+function timerReading(entry, now) {
+  const seconds = Math.max(0, Math.ceil((entry.deadline - now) / 1000));
+  const time = Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0");
+  return { time, finished: seconds === 0, canExtend: seconds === 0 && now < entry.limit };
+}
+
 // Only an explicit range links two deadlines. Independent instructions
 // such as "1 heure puis 5 minutes" remain separate timer choices.
 function stepTimers(step) {

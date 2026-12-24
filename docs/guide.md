@@ -71,9 +71,9 @@ Ouvrez [le brownie et la limonade en local](http://127.0.0.1:5500/index.html?rec
 2. Passez à la limonade. « Revoir l’étape minutée » ramène au brownie, même après la fin du décompte.
 3. Si vous avez choisi 20 minutes, « Poursuivre jusqu’à 25 min au total » compte uniquement le temps restant. Après 21 minutes, il reste 4 minutes. Après 25 minutes, cette option disparaît.
 
-Le minuteur est **silencieux**, sans notification système. Un seul décompte peut tourner à la fois. L’heure de fin apparaît dans la recette et dans le titre de l’onglet. À la fin, le titre indique « Temps écoulé » sans nommer le plat. Vous décidez quand cocher l’étape.
+Le minuteur est **silencieux**, sans notification système. Lancez jusqu’à trois décomptes, un par plat. Dans le menu, passez à une autre recette pour démarrer sa cuisson. Chaque bouton de minuteur retrouve le plat et son étape. Le raccourci du catalogue rejoint la première échéance et indique combien de minuteurs sont écoulés. L’heure de fin apparaît dans la recette et dans le titre de l’onglet. À la fin, le titre indique « Temps écoulé » sans nommer le plat. Vous décidez quand cocher l’étape.
 
-Fermez le mode cuisine pour consulter les courses. Le bouton « Minuteur » près des filtres indique le temps restant et rouvre directement l’étape minutée. Même si vous retirez le plat du menu, le minuteur continue et le plat reste hors du menu. Pour arrêter le décompte, ouvrez le minuteur et choisissez « Arrêter ». Il reste silencieux et disparaît si vous rechargez ou fermez la page.
+Fermez le mode cuisine pour consulter les courses. Le bouton « Minuteur » près des filtres indique le temps restant et rouvre directement l’étape minutée. Même si vous retirez le plat du menu, le minuteur continue et le plat reste hors du menu, avec le nombre de portions choisi au démarrage du minuteur. Pour arrêter le décompte, ouvrez le minuteur et choisissez « Arrêter ». Il reste silencieux et disparaît si vous rechargez ou fermez la page.
 
 En arrière-plan, l’affichage peut prendre du retard et se recale à votre retour. Si votre navigateur propose « Garder l’écran allumé », cette option consomme plus de batterie. Elle reste active quand vous changez de plat et se désactive à la fermeture ou lorsque vous quittez l’onglet. Vous pouvez la décocher à tout moment. Si l’appareil refuse, la recette reste accessible.
 

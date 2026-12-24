@@ -65,8 +65,9 @@
     if (!resume.hidden) resume.textContent = "Reprendre à l’étape " + (missed + 1);
   }
 
-  // One visual timer follows the cook between dishes. Use a deadline so
-  // a background tab never has to replay missed one-second updates.
+  // One interval drives the whole kitchen. Keep controls stable between
+  // ticks so a finished dish never steals focus from another one.
+  const timers = new Map();
   const timer = dialog.querySelector("#step-timer");
   const choices = timer.querySelector("#timer-choices");
   const active = timer.querySelector("#timer-active");
@@ -82,119 +83,132 @@
   let timedStep;
   let openedFromTimer = false;
 
-  function setTimerTitle(message) {
-    timerTitle = message ? message + " · Les Petits Plats" : pageTitle;
-    if (!printing) document.title = timerTitle;
+  const otherTimers = timer.querySelector("#timer-others");
+  const announcements = timer.querySelector("#timer-updates");
+  const timerLabel = timer.querySelector("#timer-label");
+
+  function updateText(element, value) {
+    if (element.textContent !== value) element.textContent = value;
   }
 
-  // Background intervals can be suspended. Catch up before the first
-  // interaction on return, including a visit restored by Back.
+  function nextTimer() {
+    return [...timers.values()].sort((a, b) => a.deadline - b.deadline)[0];
+  }
+
+  function tick() {
+    const now = Date.now();
+    const first = nextTimer();
+    const finished = [];
+    let running = false;
+    for (const entry of timers.values()) {
+      const reading = timerReading(entry, now);
+      const { time, canExtend } = reading;
+      const text = reading.finished ? "écoulé" : time;
+      if (reading.finished) finished.push(entry);
+      if (now < entry.limit) running = true;
+      if (entry !== timedStep) {
+        updateText(entry.shortcut.querySelector("strong"), text);
+        continue;
+      }
+      updateText(clock, time);
+      updateText(status, reading.finished ? "Temps écoulé · " + entry.label : "");
+      const action = reading.finished ? "Terminer" : "Arrêter";
+      updateText(stop, action);
+      const name = action + " le minuteur" + (timers.size > 1 ? " · " + entry.name : "");
+      if (stop.getAttribute("aria-label") !== name) stop.setAttribute("aria-label", name);
+      if (canExtend) updateText(extend, "Poursuivre jusqu’à " + entry.maximum + " min au total");
+      if (!canExtend && document.activeElement === extend) stop.focus();
+      extend.hidden = !canExtend;
+    }
+    const message = entries => entries.map(entry => "Temps écoulé · " + entry.label).join(". ");
+    updateText(announcements, message(finished.filter(entry => entry !== timedStep)));
+    updateText(alert, dialog.open ? "" : message(finished));
+    if (first) {
+      updateText(resumeTimer.querySelector("span"), " · Revoir " + first.label);
+      const count = timers.size > 1 ? finished.length + "/" + timers.size + " " : "";
+      updateText(remaining, finished.length ? count + (finished.length > 1 ? "écoulés" : "écoulé")
+        : timerReading(first, now).time);
+    }
+    const title = finished.length ? "Temps écoulé" : first && "Fin à " + first.finish;
+    timerTitle = title ? title + " · Les Petits Plats" : pageTitle;
+    if (!printing && document.title !== timerTitle) document.title = timerTitle;
+    if (!running) {
+      clearInterval(interval);
+      interval = undefined;
+    }
+  }
+
   function refreshTimer() {
-    if (!document.hidden) timedStep?.tick?.();
+    if (!document.hidden && timers.size) tick();
   }
   document.addEventListener("visibilitychange", refreshTimer);
   window.addEventListener("pageshow", refreshTimer);
 
-  function resetTimer() {
-    clearInterval(interval);
-    if (timedStep) setTimerTitle("");
-    timedStep = null;
-    resumeTimer.hidden = true;
-    alert.textContent = "";
-    status.textContent = "";
-    timer.hidden = true;
-  }
-
-  function showTimer() {
-    if (timedStep) {
-      const hadFocus = document.activeElement === returnToStep;
-      returnToStep.hidden = timedStep.id === dish.id && timedStep.index === index;
-      if (returnToStep.hidden && hadFocus) {
-        dialog.querySelector("#step-position").focus();
-      }
-      return;
-    }
-    const options = stepTimers(dish.steps[index]);
-    timer.hidden = !options.length;
-    active.hidden = true;
-    choices.hidden = false;
+  function showTimer(preferredId) {
+    const current = timers.get(dish.id);
+    timedStep = current ?? timers.get(preferredId) ?? nextTimer();
+    const options = current ? [] : stepTimers(dish.steps[index]);
+    if (!timedStep) status.textContent = "";
     const changingChoice = choices.contains(document.activeElement);
+    const returning = document.activeElement === returnToStep;
+    timer.hidden = !timedStep && !options.length;
+    active.hidden = !timedStep;
+    resumeTimer.hidden = !timedStep;
+    choices.hidden = !options.length;
     choices.replaceChildren(...options.map(option => {
       const button = document.createElement("button");
       button.type = "button";
+      button.disabled = timers.size >= 3;
       button.textContent = "Minuter " + option.minutes + " min";
       button.addEventListener("click", () => {
-        timedStep = { id: dish.id, name: dish.name, index, started: Date.now() };
-        startTimer(option);
+        // The cook may remove this dish from the menu while it cooks.
+        // Keep the batch size when returning to the standalone recipe.
+        servingsByDish.set(dish.id, dish.portions);
+        startTimer({ id: dish.id, name: dish.name, index, started: Date.now() }, option);
       });
       return button;
     }));
-    if (changingChoice) dialog.querySelector("#step-position").focus();
+    if (timedStep) {
+      returnToStep.hidden = timedStep === current && timedStep.index === index;
+      timerLabel.textContent = timedStep.label + " · fin à " + timedStep.finish;
+      resumeTimer.querySelector("b").textContent = timers.size === 1 ? "Minuteur" : "Minuteurs (" + timers.size + ")";
+    }
+    const shortcuts = [...timers.values()].filter(item => item !== timedStep).map(item => item.shortcut);
+    // Left and Right also work while a shortcut is focused. Do not
+    // detach that button just because the instruction changed.
+    if (shortcuts.length !== otherTimers.childElementCount ||
+        shortcuts.some((button, i) => button !== otherTimers.children[i])) {
+      otherTimers.replaceChildren(...shortcuts);
+    }
+    if (changingChoice || (returning && returnToStep.hidden)) dialog.querySelector("#step-position").focus();
+    tick();
   }
 
-  // A range has a single start time, even while the cook is viewing
-  // another dish or the browser has suspended the tab.
-  function startTimer({ minutes, maximum }) {
-    clearInterval(interval);
-    const { name, index: step, started } = timedStep;
-    const label = name + " · étape " + (step + 1) + " · " + minutes + " min";
+  function startTimer(entry, { minutes, maximum }) {
+    const { id, name, index: step, started } = entry;
     const deadline = started + minutes * 60000;
-    const limit = maximum ? started + maximum * 60000 : deadline;
-    let finished = false;
-    status.textContent = "";
-    extend.hidden = true;
-    timedStep.maximum = maximum;
-    const finish = new Date(deadline).toLocaleTimeString("fr-FR");
-    setTimerTitle("Fin à " + finish);
-    timer.querySelector("#timer-label").textContent = label + " · fin à " + finish;
-    resumeTimer.querySelector("span").textContent = " · Revoir " + label;
-    resumeTimer.hidden = false;
-    alert.textContent = "";
-    choices.hidden = true;
-    active.hidden = false;
-    stop.textContent = "Arrêter";
-    stop.setAttribute("aria-label", "Arrêter le minuteur");
-    timedStep.tick = tick;
-    showTimer();
-    function tick() {
-      const now = Date.now();
-      const seconds = Math.max(0, Math.ceil((deadline - now) / 1000));
-      const time = Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0");
-      if (clock.textContent !== time) {
-        clock.textContent = time;
-        remaining.textContent = seconds ? time : "écoulé";
-      }
-      if (!seconds && !finished) {
-        finished = true;
-        setTimerTitle("Temps écoulé");
-        status.textContent = "Temps écoulé · " + label;
-        if (!dialog.open) alert.textContent = status.textContent;
-        stop.textContent = "Terminer";
-        stop.setAttribute("aria-label", "Terminer le minuteur");
-        if (now < limit) {
-          extend.textContent = "Poursuivre jusqu’à " + maximum + " min au total";
-          extend.hidden = false;
-        }
-      }
-      if (now >= limit) {
-        clearInterval(interval);
-        timedStep.tick = null;
-        if (document.activeElement === extend) stop.focus();
-        extend.hidden = true;
-      }
-    }
-    interval = setInterval(tick, 1000);
-    tick();
+    const label = name + " · étape " + (step + 1) + " · " + minutes + " min";
+    const shortcut = document.createElement("button");
+    shortcut.type = "button";
+    shortcut.append(name, document.createElement("strong"));
+    shortcut.addEventListener("click", () => switchDish(id, step));
+    timers.set(id, {
+      id, name, index: step, started, deadline, label, maximum, shortcut,
+      limit: maximum ? started + maximum * 60000 : deadline,
+      finish: new Date(deadline).toLocaleTimeString("fr-FR"),
+    });
+    interval ??= setInterval(tick, 1000);
+    showTimer(id);
     stop.focus();
   }
 
   extend.addEventListener("click", () => {
     refreshTimer();
-    if (!extend.hidden) startTimer({ minutes: timedStep.maximum });
+    if (!extend.hidden) startTimer(timedStep, { minutes: timedStep.maximum });
   });
 
   stop.addEventListener("click", () => {
-    resetTimer();
+    timers.delete(timedStep.id);
     showTimer();
     (choices.firstElementChild ?? done).focus();
   });
@@ -304,6 +318,7 @@
     refreshTimer();
     positions.clear();
     openedFromTimer = opener === resumeTimer;
+    if (openedFromTimer) timedStep = nextTimer();
     if (openedFromTimer && !timedStep) return;
     if (openedFromTimer) positions.set(timedStep.id, timedStep.index);
     showDish(openedFromTimer ? timedStep.id : Number(opener.dataset.cook || opener.dataset.cookCard));

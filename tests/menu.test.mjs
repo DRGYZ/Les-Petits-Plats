@@ -334,3 +334,16 @@ test("replacing a full menu slot keeps order and transfers both dishes' separate
   add(menu, solo, 3, 4);
   assert.deepEqual([...menu.completedSteps.get(3)], [1, 2]);
 });
+
+test("independent timers round up, expire and close their own extension windows", () => {
+  const { timerReading } = context;
+  const short = { deadline: 1200000, limit: 1500000 };
+  const long = { deadline: 7200000, limit: 7200000 };
+  assert.equal(timerReading(long, 0).time, "120:00");
+  assert.equal(timerReading(short, 1199999).time, "0:01");
+  assert.equal(timerReading(short, 1200000).finished, true);
+  assert.equal(timerReading(short, 1200000).canExtend, true);
+  assert.equal(timerReading(long, 1200000).time, "100:00");
+  assert.equal(timerReading(short, 1500000).canExtend, false);
+  assert.equal(timerReading(long, 7200000).canExtend, false);
+});

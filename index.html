@@ -198,7 +198,7 @@
               Comparer (0/3)
             </button>
             <button type="button" id="timer-resume" aria-haspopup="dialog" aria-controls="kitchen" hidden>
-              Minuteur <strong></strong><span class="sr-only"></span>
+              <b>Minuteur</b> <strong></strong><span class="sr-only"></span>
             </button>
             <span class="sr-only" id="timer-alert" role="status"></span>
             <div class="count" id="results-count" aria-live="polite">50 recettes</div>
@@ -273,7 +273,9 @@
           <button type="button" id="timer-extend" hidden></button>
           <button type="button" id="timer-return" hidden>Revoir l’étape minutée</button>
         </div>
-        <small>Minuteur silencieux. Fermez la recette pour consulter les courses sans l’arrêter. Recharger la page l’arrête.</small>
+        <div id="timer-others"></div>
+        <span class="sr-only" role="status" id="timer-updates"></span>
+        <small>Minuteurs silencieux · un par plat, trois au maximum. Ils continuent hors de la recette et s’arrêtent au rechargement.</small>
       </div>
       <label><input id="step-done" type="checkbox" autocomplete="off"> Étape terminée</label>
       <button id="resume-step" type="button" hidden></button>
