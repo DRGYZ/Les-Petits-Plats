@@ -317,6 +317,15 @@ body {
 #timer-choices button { flex: auto; }
 #timer-choices:not([hidden]) + #timer-active:not([hidden]) { margin-top: .75rem; border-top: 1px solid; padding-top: .75rem; }
 #timer-choices button:disabled { cursor: default; background: var(--bg-subtle); }
+#kitchen #timer-undo {
+  width: 100%;
+  margin-top: .75rem;
+  color: var(--citron);
+  background: transparent;
+  border: 1px dashed;
+  text-wrap: balance;
+}
+#kitchen #timer-undo:hover { text-decoration: underline; }
 #kitchen #timer-others button {
   display: flex;
   align-items: center;

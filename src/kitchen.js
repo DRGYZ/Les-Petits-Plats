@@ -73,6 +73,8 @@
   const active = timer.querySelector("#timer-active");
   const clock = timer.querySelector('[role="timer"]');
   const stop = timer.querySelector("#timer-stop");
+  const undoStop = timer.querySelector("#timer-undo");
+  let stopped;
   const extend = timer.querySelector("#timer-extend");
   const status = dialog.querySelector("#timer-status");
   let interval;
@@ -151,7 +153,8 @@
     if (!timedStep) status.textContent = "";
     const changingChoice = choices.contains(document.activeElement);
     const returning = document.activeElement === returnToStep;
-    timer.hidden = !timedStep && !options.length;
+    timer.hidden = !timedStep && !options.length && !stopped;
+    undoStop.hidden = !stopped;
     active.hidden = !timedStep;
     resumeTimer.hidden = !timedStep;
     choices.hidden = !options.length;
@@ -197,9 +200,14 @@
       limit: maximum ? started + maximum * 60000 : deadline,
       finish: new Date(deadline).toLocaleTimeString("fr-FR"),
     });
+    activateTimer(id);
+  }
+
+  function activateTimer(id) {
+    stopped = undefined;
     interval ??= setInterval(tick, 1000);
     showTimer(id);
-    stop.focus();
+    (timedStep.id === id ? stop : timers.get(id).shortcut).focus();
   }
 
   extend.addEventListener("click", () => {
@@ -208,9 +216,18 @@
   });
 
   stop.addEventListener("click", () => {
+    stopped = Date.now() < timedStep.limit ? timedStep : undefined;
+    if (stopped) undoStop.textContent = "Annuler l’arrêt · " + stopped.name + " · fin à " + stopped.finish;
     timers.delete(timedStep.id);
     showTimer();
-    (choices.firstElementChild ?? done).focus();
+    (stopped ? undoStop : choices.firstElementChild ?? done).focus();
+  });
+
+  // Restore the original deadline, including any elapsed time and range.
+  undoStop.addEventListener("click", () => {
+    if (!stopped) return;
+    timers.set(stopped.id, stopped);
+    activateTimer(stopped.id);
   });
 
   function showStep(position) {
@@ -268,6 +285,7 @@
       document.getElementById("duration").focus();
     }
     dish = null;
+    stopped = undefined;
     positions.clear();
     dialog.querySelector("#dish-amounts").replaceChildren();
   });
