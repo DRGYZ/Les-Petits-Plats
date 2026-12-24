@@ -118,7 +118,7 @@ const countLabels = new Set(["citrons", "sachets", "tranches", "tiges", "verres"
 // exact fraction, leaving approximate quantities and metric units decimal.
 function countAmount(value) {
   const whole = Math.floor(value);
-  for (const denominator of [2, 3, 4, 6, 8]) {
+  for (const denominator of [2, 3, 4, 5, 6, 8, 10, 12]) {
     const numerator = (value - whole) * denominator;
     const rounded = Math.round(numerator);
     if (rounded > 0 && rounded < denominator && Math.abs(rounded - numerator) < 1e-9) {
@@ -207,7 +207,13 @@ function shoppingList(selection, portions) {
       ? { quantity: quantity / 1000, unit: largeUnit }
       : { quantity, unit };
     const amount = formatIngredientAmount(display, 1, 1);
-    return { name, amount, sources, key: JSON.stringify([ingredientKey(name), unit, amount]) };
+    // Round up only the number of whole eggs to have on hand, after
+    // combining recipes. The quantities used in the kitchen stay exact.
+    const ingredient = ingredientKey(name);
+    const eggs = !unit && (ingredient === "oeuf" || ingredient === "oeuf dur");
+    const whole = eggs && Number.isFinite(quantity) && Math.abs(quantity - Math.round(quantity)) > 1e-9
+      ? Math.ceil(quantity) : null;
+    return { name, amount, whole, sources, key: JSON.stringify([ingredient, unit, amount]) };
   }).sort((a, b) => a.name.localeCompare(b.name, "fr"));
 
   // Steps sometimes mention items missing from the measured ingredients.
@@ -274,6 +280,11 @@ function selectedRecipes(catalogue, ids) {
   return Array.from(ids, id => catalogue.find(recipe => recipe.id === id)).filter(Boolean);
 }
 
+function shoppingAmount(amount, whole) {
+  if (whole) return amount + " · prévoir " + whole;
+  return amount || "à prévoir";
+}
+
 // Plain text travels well between notes apps. Include only items still needed.
 function shoppingNote(selection, portions, checked, byAisle = false) {
   const remaining = shoppingList(selection, portions).filter(item => !checked.has(item.key));
@@ -284,7 +295,7 @@ function shoppingNote(selection, portions, checked, byAisle = false) {
       "", ...(label ? [label] : []),
       ...rows.map(item => item.dish
         ? "☐ À vérifier pour " + item.dish + " · " + item.name
-        : "☐ " + item.name + " — " + (item.amount || "à prévoir")),
+        : "☐ " + item.name + " — " + shoppingAmount(item.amount, item.whole)),
     ]),
   ].join("\n");
 }

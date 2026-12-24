@@ -630,12 +630,12 @@ function shoppingRows(selection, items) {
     <div class="shopping-group">
       ${label ? `<h3>${escapeHTML(label)}</h3>` : ""}
       <div class="shopping-items">
-        ${rows.map(({ name, key, amount, sources, dish }) => `
+        ${rows.map(({ name, key, amount, whole, sources, dish }) => `
           <div class="shopping-row${dish ? " shopping-extra" : ""}">
             <label>
               <input type="checkbox" autocomplete="off" data-shop="${escapeHTML(key)}" ${state.checkedItems.has(key) ? "checked" : ""}>
               <span>${escapeHTML(dish ? (label ? dish : "À vérifier pour " + dish) : name)}</span>
-              <b>${escapeHTML(dish ? name : amount || "à prévoir")}</b>
+              <b>${escapeHTML(dish ? name : shoppingAmount(amount, whole))}</b>
             </label>
             ${sources && selection.length > 1 ? `<ul class="shopping-sources" aria-label="${escapeHTML(name)} par recette">
               ${sources.map(source => `<li>

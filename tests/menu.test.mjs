@@ -347,3 +347,35 @@ test("independent timers round up, expire and close their own extension windows"
   assert.equal(timerReading(short, 1500000).canExtend, false);
   assert.equal(timerReading(long, 7200000).canExtend, false);
 });
+
+test("all serving sizes keep exact pieces and small spoon fractions", () => {
+  const { formatIngredientAmount: format } = context;
+  for (const recipe of recipes) {
+    for (const item of recipe.ingredients) {
+      if (!Number(item.quantity) || item.unit || item.unite) continue;
+      for (let portions = 1; portions <= 12; portions++) {
+        const amount = format(item, recipe.servings, portions);
+        const value = amount.split(" ").reduce((sum, part) => {
+          const [n, d = 1] = part.split("/").map(Number);
+          return sum + n / d;
+        }, 0);
+        assert(Math.abs(value - item.quantity * portions / recipe.servings) < 1e-9, recipe.name + " " + amount);
+      }
+    }
+  }
+  assert.equal(format({ quantity: 1, unit: "cuillères à soupe" }, 5, 1), "1/5 c. à s.");
+  assert.equal(format({ quantity: 0.5 }, 6, 1), "1/12");
+});
+
+test("whole eggs to have on hand use the combined requirement, never per-dish rounding", () => {
+  const { shoppingList, shoppingNote } = context;
+  const menu = recipes.filter(recipe => [6, 8, 15].includes(recipe.id));
+  const egg = portions => shoppingList(menu, portions).find(item => item.name === "Œuf");
+  assert.deepEqual(Array.from(egg(3).sources, item => item.amount), ["1", "3/5", "9/10"]);
+  assert.equal(egg(3).amount, "2 1/2");
+  assert.equal(egg(3).whole, 3);
+  assert.match(shoppingNote(menu, 3, new Set()), /Œuf — 2 1\/2 · prévoir 3/);
+  assert.equal(egg(6).whole, null);
+  assert.equal(egg(6).amount, "5");
+  assert.doesNotMatch(shoppingNote(menu, 3, new Set([egg(3).key])), /Œuf/);
+});

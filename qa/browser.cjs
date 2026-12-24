@@ -901,6 +901,16 @@ async function checkGroceries(page, buttons, restore) {
 }
 
 async function checkMenuOrderAndPrint(page, restore) {
+  await page.goto(origin + '/?recettes=6,8,15&parts=3')
+  await page.locator('.shopping summary').click()
+  const eggs = page.locator('.shopping-row').filter({ hasText: 'Œuf' })
+  assert.equal(await eggs.locator('b').innerText(), '2 1/2 · prévoir 3')
+  await page.locator('[data-shop-sources]').check()
+  assert.deepEqual(await eggs.locator('strong').allTextContents(), ['1', '3/5', '9/10'])
+  await page.locator('#portions').selectOption('6')
+  assert.equal(await eggs.locator('b').innerText(), '5')
+
+
   await page.goto(origin + '/?recettes=3,1')
   const ids = () => page.locator('[data-compare-remove]').evaluateAll(els => els.map(el => el.dataset.compareRemove))
   assert.deepEqual(await ids(), ['3', '1'])
