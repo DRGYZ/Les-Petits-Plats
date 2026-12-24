@@ -50,11 +50,12 @@
     const { completed, steps } = dish;
     const label = stepCount(completed.size, steps.length);
     if (progress.textContent !== label) progress.textContent = label;
-    track.replaceChildren(...steps.map((_, i) => {
-      const segment = document.createElement("span");
-      if (completed.has(i)) segment.className = "checked";
-      return segment;
-    }));
+    for (const [i, button] of Array.from(track.children).entries()) {
+      button.classList.toggle("checked", completed.has(i));
+      button.setAttribute("aria-label", "Étape " + (i + 1) + (completed.has(i) ? " · terminée" : ""));
+      button.setAttribute("aria-current", i === index ? "step" : "false");
+      button.tabIndex = i === index ? 0 : -1;
+    }
     const missed = steps.findIndex((_, i) => i < index && !completed.has(i));
     resume.hidden = missed < 0;
     if (!resume.hidden) resume.textContent = "Reprendre à l’étape " + (missed + 1);
@@ -213,10 +214,15 @@
   dialog.addEventListener("keydown", event => {
     if (event.target === portions) return;
     if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    const onTrack = track.contains(event.target);
     if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
       event.preventDefault();
       showStep(index + (event.key === "ArrowRight" ? 1 : -1));
-    }
+    } else if (onTrack && (event.key === "Home" || event.key === "End")) {
+      event.preventDefault();
+      showStep(event.key === "Home" ? 0 : dish.steps.length - 1);
+    } else return;
+    if (onTrack) track.children[index].focus();
   });
   done.addEventListener("change", () => {
     dish.completed = markStep(dish.id, index, done.checked);
@@ -247,6 +253,14 @@
     dialog.querySelector("details").open = false;
     portions.parentElement.hidden = dish.inMenu;
     if (!dish.inMenu) portions.innerHTML = portionOptions(dish.portions);
+    // Retain every step button while checking items or moving with arrows.
+    track.replaceChildren(...dish.steps.map((_, i) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.textContent = i + 1;
+      button.addEventListener("click", () => showStep(i));
+      return button;
+    }));
     const firstPending = dish.steps.findIndex((_, i) => !dish.completed.has(i));
     showStep(positions.get(id) ?? Math.max(0, firstPending));
 

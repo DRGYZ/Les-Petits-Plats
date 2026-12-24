@@ -261,10 +261,35 @@ body {
 .kitchen-header > div { flex: 1 1 9rem; }
 #kitchen .kitchen-header form { margin: 0 0 0 auto; }
 #kitchen-progress { font-size: .875rem; font-weight: 700; color: var(--basil); }
-#step-track { display: flex; gap: 4px; margin-top: 6px; }
-#step-track span { flex: 1; border-radius: 2px; border: 1px solid var(--border-strong); height: 7px; }
-#step-track .checked { background: var(--basil); border-color: var(--basil); }
-@media (forced-colors: active) { #step-track .checked { border: 4px solid Highlight; } }
+#step-track { display: flex; gap: 5px; margin-block: 14px; }
+#step-track button {
+  position: relative;
+  min-width: 0;
+  flex: 1;
+  background: var(--bg-subtle);
+  padding: 0;
+  font: 700 1rem var(--font-mono);
+}
+#step-track button.checked { background: var(--basil); color: white; }
+#step-track button.checked::after {
+  content: "";
+  position: absolute;
+  right: 4px;
+  top: 4px;
+  width: 7px;
+  height: 4px;
+  border: solid currentColor;
+  border-width: 0 0 2px 2px;
+  transform: rotate(-45deg);
+}
+#step-track button[aria-current="step"] {
+  border: 2px solid currentColor;
+  background: var(--citron);
+  color: var(--ink);
+  box-shadow: 0 3px var(--ink);
+}
+#step-track button:focus-visible { outline: 2px solid var(--basil); outline-offset: 2px; }
+#step-track button:hover { text-decoration: underline; }
 #kitchen #resume-step { margin-bottom: 12px; background: var(--bg-subtle); }
 #step-position { scroll-margin-block-start: 12px; font: 700 1rem var(--font-mono); color: var(--basil); }
 #instruction { font-size: 1.4rem; line-height: 1.45; margin: .75rem 0 1.25rem; }
