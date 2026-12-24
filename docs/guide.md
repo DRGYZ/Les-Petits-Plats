@@ -4,7 +4,7 @@
 
 ## Lancer le projet
 
-Le projet est **100% statique**. La première photo de recette se charge immédiatement. Les suivantes sont demandées à l’approche de la zone visible. Le filtrage conserve les photos des cartes toujours présentes.
+Le projet est **100% statique**. La première photo de recette se charge immédiatement. Les suivantes sont demandées à l’approche de la zone visible. Le catalogue réutilise les cartes et leurs photos quand vous retirez un filtre. Si les deux formats d’une photo ont échoué, son retour dans les résultats déclenche un nouvel essai.
 Il n'y a **aucune installation npm** ni build à exécuter.
 
 ### Option 1 — VS Code + Live Server

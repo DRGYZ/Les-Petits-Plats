@@ -163,13 +163,13 @@ function loadPhoto(photo) {
 const nearbyPhotos = typeof IntersectionObserver === "undefined" ? null :
   new IntersectionObserver(entries => {
     for (const { target, isIntersecting } of entries) {
-      if (!isIntersecting || !target.isConnected) continue;
+      if (!isIntersecting || !target.isConnected || !target.dataset.src) continue;
       nearbyPhotos.unobserve(target);
       loadPhoto(target);
     }
   }, { rootMargin: "300px 0px" });
 
-function createCard(r, index) {
+function createCard(r) {
   const title = escapeHTML(r.name || r.title || "Recette");
   const desc = escapeHTML(r.description || "");
   const imgPath = r.image ? `public/assets/images/${escapeHTML(r.image)}` : "";
@@ -244,7 +244,6 @@ function createCard(r, index) {
         </div>
       </div>
     </div>`;
-  updateCompareButton(el.querySelector("[data-compare-id]"));
   const photo = el.querySelector(".card-media img");
   photo.addEventListener("error", event => {
     if (tryAlternatePhoto(photo)) return;
@@ -253,13 +252,22 @@ function createCard(r, index) {
     fallback.textContent = "Photo indisponible";
     event.target.replaceWith(fallback);
   });
+  return el;
+}
+
+function prepareCard(card, index, expanded) {
+  updateCompareButton(card.querySelector("[data-compare-id]"));
+  const button = card.querySelector("[data-expand-id]");
+  if (button.getAttribute("aria-expanded") !== String(expanded)) updateCardExpansion(button, expanded);
+
+  const photo = card.querySelector("img[data-src]");
+  if (!photo) return;
   if ((index === 0 && !state.compareOpen) || !nearbyPhotos) {
     if (index > 0) photo.loading = "lazy";
     loadPhoto(photo);
   } else {
     nearbyPhotos.observe(photo);
   }
-  return el;
 }
 
 function menuUrl(url) {
@@ -324,19 +332,21 @@ function refreshComparison(restoring = false) {
   renderComparison();
 }
 
+function updateCardExpansion(button, expanded) {
+  const card = button.closest(".card");
+  card.querySelector(".card-description").classList.toggle("is-expanded", expanded);
+  button.textContent = expanded ? "Réduire" : "Lire toute la recette";
+  button.setAttribute("aria-expanded", String(expanded));
+  button.setAttribute("aria-label", button.textContent + " · " + card.querySelector(".card-title").textContent);
+}
+
 function toggleSteps(id) {
   const expanded = !state.expandedIds.has(id);
   if (expanded) state.expandedIds.add(id);
   else state.expandedIds.delete(id);
   if (state.compareIds.has(id)) rememberMenuView();
   const button = cardsEl.querySelector(`[data-expand-id="${id}"]`);
-  if (button) {
-    const card = button.closest(".card");
-    card.querySelector(".card-description").classList.toggle("is-expanded", expanded);
-    button.textContent = expanded ? "Réduire" : "Lire toute la recette";
-    button.setAttribute("aria-expanded", String(expanded));
-    button.setAttribute("aria-label", button.textContent + " · " + card.querySelector(".card-title").textContent);
-  }
+  if (button) updateCardExpansion(button, expanded);
   const toggle = comparePanelEl?.querySelector(`[data-compare-expand="${id}"]`);
   if (toggle) {
     const column = toggle.closest(".compare-col");
@@ -349,28 +359,30 @@ function toggleSteps(id) {
 
 // Reuse existing cards when a title match rises to the top. Moving a
 // focused node with insertBefore can blur its control in older browsers.
-const visibleCards = new Map();
+// The catalogue is a fixed set of 50 recipes. Keep at most one card per
+// recipe. A failed image gets a fresh request when the recipe returns.
+const catalogueCards = new Map();
 
 function render(list) {
   const tokens = tokenize(state.query);
   const remaining = new Set(list);
-  for (const [recipe, card] of visibleCards) {
-    if (remaining.has(recipe)) continue;
+  for (const [recipe, card] of catalogueCards) {
+    if (!card.isConnected || remaining.has(recipe)) continue;
     const pending = card.querySelector("img[data-src]");
     if (pending) nearbyPhotos?.unobserve(pending);
     card.remove();
-    visibleCards.delete(recipe);
   }
 
   const ordered = state.query.trim().length >= 3 ? titleMatchesFirst(list, tokens) : list;
   const focused = document.activeElement;
   let next = cardsEl.firstElementChild;
   ordered.forEach((recipe, index) => {
-    let card = visibleCards.get(recipe);
-    if (!card) {
-      card = createCard(recipe, index);
-      visibleCards.set(recipe, card);
+    let card = catalogueCards.get(recipe);
+    if (!card || (!card.isConnected && card.querySelector(".missing-photo"))) {
+      card = createCard(recipe);
+      catalogueCards.set(recipe, card);
     }
+    if (!card.isConnected) prepareCard(card, index, state.expandedIds.has(recipe.id));
     updateIngredients(card, recipe, tokens);
     if (card !== next) cardsEl.insertBefore(card, next);
     next = card.nextElementSibling;
