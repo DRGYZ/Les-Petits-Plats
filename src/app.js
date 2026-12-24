@@ -1275,6 +1275,25 @@ function init() {
     (shared.notice ? notice : comparePanelEl).scrollIntoView({ block: "start" });
   }
 
+  bindSearch();
+  bindQuickPantry();
+  bindCardActions();
+  bindMenu();
+}
+
+function bindSearch() {
+  function submitQuery() {
+    const next = inputEl.value;
+    if (state.query === next) return;
+    const wasActive = state.query.trim().length >= 3;
+    state.query = next;
+    if (!wasActive && next.trim().length < 3) {
+      updateSearchStatus();
+      return;
+    }
+    applyAll(recipes);
+  }
+
   durationEl.addEventListener("change", () => {
     state.maxMinutes = Number(durationEl.value);
     applyAll(recipes);
@@ -1300,6 +1319,50 @@ function init() {
     });
   }
 
+  bindFacets(submitQuery);
+
+  // Main search wiring
+  if (inputEl) {
+    inputEl.addEventListener("input", dismissSuggestions);
+    inputEl.addEventListener("input", debounce(submitQuery, 200));
+
+    inputEl.form.addEventListener("submit", event => {
+      event.preventDefault();
+      submitQuery();
+      inputEl.focus();
+    });
+
+    const toggleClear = () => {
+      if (!heroClear) return;
+      heroClear.classList.toggle("show", !!inputEl.value.trim());
+    };
+    inputEl.addEventListener("input", toggleClear);
+    toggleClear();
+  }
+
+  if (heroClear && inputEl) {
+    heroClear.addEventListener("click", () => {
+      setSearchQuery("");
+      inputEl.focus();
+    });
+  }
+
+  if (logoEl) {
+    logoEl.addEventListener("click", (e) => {
+      e.preventDefault();
+      resetAllFilters();
+    });
+  }
+
+  if (resetAllBtn) {
+    resetAllBtn.addEventListener("click", () => {
+      resetAllFilters();
+      inputEl.focus();
+    });
+  }
+}
+
+function bindFacets(submitQuery) {
   // Only one filter dropdown open at a time; close on outside click or Escape
   const dropdowns = [...document.querySelectorAll(".dropdown")];
   dropdowns.forEach((dropdown) => {
@@ -1362,60 +1425,9 @@ function init() {
       dropdowns.forEach((d) => d.removeAttribute("open"));
     }
   });
+}
 
-  function submitQuery() {
-    const next = inputEl.value;
-    if (state.query === next) return;
-    const wasActive = state.query.trim().length >= 3;
-    state.query = next;
-    if (!wasActive && next.trim().length < 3) {
-      updateSearchStatus();
-      return;
-    }
-    applyAll(recipes);
-  }
-
-  // Main search wiring
-  if (inputEl) {
-    inputEl.addEventListener("input", dismissSuggestions);
-    inputEl.addEventListener("input", debounce(submitQuery, 200));
-
-    inputEl.form.addEventListener("submit", event => {
-      event.preventDefault();
-      submitQuery();
-      inputEl.focus();
-    });
-
-    const toggleClear = () => {
-      if (!heroClear) return;
-      heroClear.classList.toggle("show", !!inputEl.value.trim());
-    };
-    inputEl.addEventListener("input", toggleClear);
-    toggleClear();
-  }
-
-  if (heroClear && inputEl) {
-    heroClear.addEventListener("click", () => {
-      setSearchQuery("");
-      inputEl.focus();
-    });
-  }
-
-  if (logoEl) {
-    logoEl.addEventListener("click", (e) => {
-      e.preventDefault();
-      resetAllFilters();
-    });
-  }
-
-  if (resetAllBtn) {
-    resetAllBtn.addEventListener("click", () => {
-      resetAllFilters();
-      inputEl.focus();
-    });
-  }
-
-  // Quick pantry chips (event delegation)
+function bindQuickPantry() {
   if (quickPantryEl) {
     const pantryToggle = document.querySelector(".pantry-toggle");
     pantryToggle.addEventListener("click", () => {
@@ -1461,8 +1473,9 @@ function init() {
       applyAll(recipes);
     });
   }
+}
 
-  // Card compare & expand (event delegation)
+function bindCardActions() {
   if (cardsEl) {
     cardsEl.addEventListener("click", (e) => {
       const compareBtn = e.target.closest("[data-compare-id]");
@@ -1493,7 +1506,64 @@ function init() {
       }
     });
   }
+}
 
+function updatePurchase(input) {
+  if (input.matches("[data-shop-aisles]")) {
+    state.byAisle = input.checked;
+    const list = input.closest(".shopping");
+    const selection = selectedRecipes(recipes, state.compareIds);
+    list.querySelector(".shopping-groups").innerHTML = shoppingRows(selection, menuItems(state, selection));
+    resetCopy(list);
+    return;
+  }
+  if (input.matches("[data-shop-sources]")) {
+    state.showSources = input.checked;
+    return;
+  }
+  if (input.matches("[data-shop-filter]")) {
+    state.onlyMissing = input.checked;
+    return;
+  }
+  const { shop } = input.dataset;
+  if (shop) {
+    if (input.checked) state.checkedItems.add(shop);
+    else state.checkedItems.delete(shop);
+    const list = input.closest(".shopping");
+    state.clearedItems = null;
+    if (state.onlyMissing && input.checked) {
+      // Follow the next unchecked row when the active one disappears.
+      const boxes = Array.from(list.querySelectorAll("[data-shop]"));
+      const index = boxes.indexOf(input);
+      const next = boxes.slice(index + 1).find(box => !box.checked)
+        || boxes.slice(0, index).reverse().find(box => !box.checked);
+      (next || list.querySelector("[data-shop-filter]")).focus();
+    }
+    updateShoppingStatus(list);
+    return;
+  }
+}
+
+function togglePurchases(reset) {
+  if (state.clearedItems) {
+    state.checkedItems = state.clearedItems;
+    state.clearedItems = null;
+  } else {
+    if (!state.checkedItems.size) return;
+    state.clearedItems = state.checkedItems;
+    state.checkedItems = new Set();
+  }
+  // Keep the menu, images and focused controls mounted. With hidden
+  // purchases the list can grow by several screens beneath the pointer.
+  const list = reset.closest(".shopping");
+  for (const box of list.querySelectorAll("[data-shop]")) {
+    box.checked = state.checkedItems.has(box.dataset.shop);
+  }
+  updateShoppingStatus(list);
+  reset.scrollIntoView({ block: "nearest", behavior: "instant" });
+}
+
+function bindMenu() {
   // Both entry points reveal the panel above the grid. Return to the last
   // selected card still visible under the current filters, or to the toolbar.
   function selectedCard(ids = state.compareIds) {
@@ -1569,37 +1639,8 @@ function init() {
         markStep(id, index, input.checked);
         return;
       }
-      if (event.target.matches("[data-shop-aisles]")) {
-        state.byAisle = event.target.checked;
-        const list = event.target.closest(".shopping");
-        const selection = selectedRecipes(recipes, state.compareIds);
-        list.querySelector(".shopping-groups").innerHTML = shoppingRows(selection, menuItems(state, selection));
-        resetCopy(list);
-        return;
-      }
-      if (event.target.matches("[data-shop-sources]")) {
-        state.showSources = event.target.checked;
-        return;
-      }
-      if (event.target.matches("[data-shop-filter]")) {
-        state.onlyMissing = event.target.checked;
-        return;
-      }
-      const { shop } = event.target.dataset;
-      if (shop) {
-        if (event.target.checked) state.checkedItems.add(shop);
-        else state.checkedItems.delete(shop);
-        const list = event.target.closest(".shopping");
-        state.clearedItems = null;
-        if (state.onlyMissing && event.target.checked) {
-          // Follow the next unchecked row when the active one disappears.
-          const boxes = Array.from(list.querySelectorAll("[data-shop]"));
-          const index = boxes.indexOf(event.target);
-          const next = boxes.slice(index + 1).find(box => !box.checked)
-            || boxes.slice(0, index).reverse().find(box => !box.checked);
-          (next || list.querySelector("[data-shop-filter]")).focus();
-        }
-        updateShoppingStatus(list);
+      if (event.target.closest(".shopping")) {
+        updatePurchase(event.target);
         return;
       }
       if (event.target.id !== "portions") return;
@@ -1635,22 +1676,7 @@ function init() {
       }
       const reset = e.target.closest("[data-shop-reset]");
       if (reset) {
-        if (state.clearedItems) {
-          state.checkedItems = state.clearedItems;
-          state.clearedItems = null;
-        } else {
-          if (!state.checkedItems.size) return;
-          state.clearedItems = state.checkedItems;
-          state.checkedItems = new Set();
-        }
-        // Keep the menu, images and focused controls mounted. With hidden
-        // purchases the list can grow by several screens beneath the pointer.
-        const list = reset.closest(".shopping");
-        for (const box of list.querySelectorAll("[data-shop]")) {
-          box.checked = state.checkedItems.has(box.dataset.shop);
-        }
-        updateShoppingStatus(list);
-        reset.scrollIntoView({ block: "nearest", behavior: "instant" });
+        togglePurchases(reset);
         return;
       }
       const first = e.target.closest("[data-menu-first]");
