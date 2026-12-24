@@ -1649,6 +1649,12 @@ function bindMenu() {
       renderAmounts(selection, menuItems(state, selection));
     });
     comparePanelEl.addEventListener("click", (e) => {
+      // A quick close and reopen can produce a single open toggle event.
+      const summary = e.target.closest(".shopping > summary, .menu-share > summary");
+      if (summary) {
+        resetCopy(summary.parentElement);
+        return;
+      }
       if (e.target.closest("[data-menu-print]")) {
         comparePanelEl.classList.add("print-recipes");
         window.addEventListener("afterprint", () => {
