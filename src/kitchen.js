@@ -65,17 +65,25 @@
   const stop = timer.querySelector("#timer-stop");
   const status = dialog.querySelector("#timer-status");
   let interval;
-  let deadline = 0;
+  const returnToStep = timer.querySelector("#timer-return");
+  let timedStep;
 
   function resetTimer() {
     clearInterval(interval);
-    deadline = 0;
+    timedStep = null;
     status.textContent = "";
     timer.hidden = true;
   }
 
   function showTimer() {
-    if (deadline) return;
+    if (timedStep) {
+      const hadFocus = document.activeElement === returnToStep;
+      returnToStep.hidden = timedStep.id === dish.id && timedStep.index === index;
+      if (returnToStep.hidden && hadFocus) {
+        dialog.querySelector("#step-position").focus();
+      }
+      return;
+    }
     const minutes = stepMinutes(dish.steps[index]);
     timer.hidden = !minutes.length;
     active.hidden = true;
@@ -98,7 +106,9 @@
     active.hidden = false;
     stop.textContent = "Arrêter";
     stop.setAttribute("aria-label", "Arrêter le minuteur");
-    deadline = Date.now() + minutes * 60000;
+    timedStep = { id: dish.id, index };
+    returnToStep.hidden = true;
+    const deadline = Date.now() + minutes * 60000;
     function tick() {
       const seconds = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
       const time = Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0");
@@ -171,6 +181,16 @@
     dialog.querySelector("#dish-amounts").replaceChildren();
   });
 
+  function switchDish(id, position) {
+    positions.set(dish.id, index);
+    if (position !== undefined) positions.set(id, position);
+    showDish(id);
+    dialog.scrollTop = 0;
+    heading.focus({ preventScroll: true });
+  }
+
+  returnToStep.addEventListener("click", () => switchDish(timedStep.id, timedStep.index));
+
   function showDish(id) {
     showAmounts(id);
     heading.textContent = dish.name;
@@ -188,12 +208,7 @@
       const progress = document.createElement("span");
       progress.textContent = stepCount(state.completedSteps.get(item.id)?.size ?? 0, recipeSteps(item).length);
       button.append(item.name, progress);
-      button.addEventListener("click", () => {
-        positions.set(dish.id, index);
-        showDish(item.id);
-        dialog.scrollTop = 0;
-        heading.focus({ preventScroll: true });
-      });
+      button.addEventListener("click", () => switchDish(item.id));
       return button;
     }));
   }

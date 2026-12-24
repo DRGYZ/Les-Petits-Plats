@@ -791,7 +791,6 @@ async function checkTouch(page) {
   assert(await page.locator('#portions').isHidden())
 }
 
-// Exercise wake lock lifetime without changing the host's power state.
 async function checkTimer(page) {
   await page.goto(origin + '/?recettes=8,1')
   await page.locator('[data-compare-expand="8"]').click()
@@ -804,8 +803,21 @@ async function checkTimer(page) {
   assert.deepEqual(await page.locator('#timer-choices button').allInnerTexts(), ['Minuter 20 min', 'Minuter 25 min'])
   await start.press('Enter')
   await page.locator('#timer-stop:focus').waitFor()
+  const returnToStep = page.locator('#timer-return')
+  assert(await returnToStep.isHidden())
+  await page.keyboard.press('ArrowRight')
+  await returnToStep.press('ArrowLeft')
+  await page.locator('#step-position:focus').waitFor()
+  await page.keyboard.press('ArrowRight')
+  await returnToStep.press('Enter')
+  await page.locator('#dish-name:focus').waitFor()
+  assert.match(await page.locator('#step-position').innerText(), /Étape 5/)
+  assert(await returnToStep.isHidden())
+  await page.keyboard.press('ArrowLeft')
   await page.locator('#other-dishes button').click()
   assert.match(await page.locator('#timer-label').innerText(), /Brownie · étape 5 · 20 min/)
+  await page.locator('#next-step').click()
+  assert(await returnToStep.isVisible())
   await audit(page, 'Minuteur')
   await page.evaluate(() => {
     const now = Date.now()
@@ -814,6 +826,12 @@ async function checkTimer(page) {
   await page.locator('#timer-status').filter({ hasText: 'Temps écoulé · Brownie' }).waitFor()
   assert.equal(await page.locator('#step-timer [role=timer]').innerText(), '0:00')
   assert(!await page.locator('#step-done').isChecked())
+  await returnToStep.press('Enter')
+  assert.equal(await page.locator('#dish-name:focus').innerText(), 'Brownie')
+  assert.match(await page.locator('#step-position').innerText(), /Étape 5/)
+  assert.match(await page.locator('#timer-status').innerText(), /Temps écoulé/)
+  await page.locator('#other-dishes button').click()
+  assert.match(await page.locator('#step-position').innerText(), /Étape 2/)
   await page.locator('#timer-stop').press('Enter')
   await page.locator('#step-done:focus').waitFor()
   await page.locator('#other-dishes button').click()
@@ -826,6 +844,7 @@ async function checkTimer(page) {
   await page.keyboard.press('Escape')
 }
 
+// Exercise wake lock lifetime without changing the host's power state.
 async function checkKitchenScreen(page) {
   await page.addInitScript(() => {
     const locks = []
@@ -900,6 +919,9 @@ async function checkKitchenScreen(page) {
 }
 
 async function checkEconomyPhotos(page) {
+  // Retire the previous catalogue before counting requests. Closing its
+  // menu can expose new cards and schedule lazy loads on the next frame.
+  await page.goto('about:blank')
   await page.addInitScript(() => {
     Object.defineProperty(navigator, 'connection', { value: { saveData: true } })
   })
@@ -918,7 +940,7 @@ async function checkEconomyPhotos(page) {
     const photo = document.querySelector('.card-media img')
     return photo?.naturalWidth && photo.currentSrc.endsWith('Recette01.jpg')
   })
-  assert.equal(originals.length, 1)
+  assert.deepEqual(originals, [origin + '/public/assets/images/Recette01.jpg'])
 }
 
 async function run() {
