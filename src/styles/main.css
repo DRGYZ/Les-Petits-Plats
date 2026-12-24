@@ -1754,6 +1754,10 @@ body:has(#kitchen[open]) { overflow: hidden; }
 .portion-bar label { min-width: 0; max-width: 100%; font-weight: 700; }
 .menu-share { min-width: 0; }
 .menu-share summary { cursor: pointer; font-weight: 700; padding-block: .6rem; }
+.copy-result { display: block; overflow-wrap: anywhere; font-weight: 600; }
+.copy-result p { margin: 0; }
+.copy-result textarea { width: 100%; margin-top: .5rem; padding: .5rem; font: inherit; }
+.menu-share .card-expand-btn { margin-right: .75rem; min-height: 44px; font-size: inherit; }
 .menu-share input { display: block; width: 100%; margin-top: .5rem; }
 .menu-share input,
 .portion-bar select {
@@ -1960,7 +1964,7 @@ html:has(.compare-dock:not([hidden])) { scroll-padding-bottom: 6rem; }
     color: black;
   }
   body:has(.shopping[open], .print-recipes) :is(.hero, .skip-link, .controls-bar, #cards, #empty,
-    .compare-panel-header, .compare-panel:not(.print-recipes) .compare-grid, .portion-bar, .shopping-filter, .shopping button) { display: none; }
+    .compare-panel-header, .compare-panel:not(.print-recipes) .compare-grid, .portion-bar, .shopping-filter, .shopping button, .copy-result) { display: none; }
   body:has(.shopping[open], .print-recipes) :is(.slab, .container, .compare-panel, .shopping) {
     background: white;
     padding: 0;

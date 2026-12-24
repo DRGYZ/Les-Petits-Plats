@@ -154,6 +154,14 @@ async function check(page) {
     const field = document.querySelector('#menu-link')
     return field.selectionStart === 0 && field.selectionEnd === field.value.length
   })
+  await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', {
+    value: { writeText: async text => { window.copied = text } },
+  }))
+  const copyLink = page.locator('[data-menu-copy]')
+  await copyLink.click()
+  assert.equal(await page.evaluate(() => window.copied), origin + '/?recettes=3%2C1&parts=6')
+  await page.evaluate(() => { navigator.clipboard.writeText = () => new Promise(resolve => { window.grantCopy = resolve }) })
+  await copyLink.click()
   const retainedMenu = await menuLink.elementHandle()
   await page.locator('#main-search').fill('poulet')
   await page.locator('#main-search').press('Enter')
@@ -175,6 +183,8 @@ async function check(page) {
   const retainedThumb = await page.locator('.compare-thumb').first().elementHandle()
   await portionControl.focus()
   await portionControl.selectOption('8')
+  await page.evaluate(() => window.grantCopy())
+  assert.equal(await page.locator('.menu-share .copy-result').innerText(), '')
   assert(await retainedPortions.evaluate(node => node === document.activeElement))
   for (const handle of [retainedStep, retainedThumb, retainedMenu]) {
     assert(await handle.evaluate(node => node.isConnected))
@@ -509,6 +519,17 @@ async function check(page) {
   const note = require('node:fs').readFileSync(await file.path(), 'utf8')
   assert.equal(note.split('☐ ').length - 1, 4)
   assert(!note.includes('☐ ' + taken + ' —'))
+  const copyNote = page.locator('[data-shop-copy]')
+  await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', {
+    value: { writeText: async text => { window.copied = text } },
+  }))
+  await copyNote.click()
+  assert.equal(await page.evaluate(() => window.copied), note)
+  await page.evaluate(() => { navigator.clipboard.writeText = async () => { throw new Error('denied') } })
+  await copyNote.press('Enter')
+  const manual = page.locator('.shopping textarea')
+  assert.equal(await manual.inputValue(), note)
+  assert(await manual.evaluate(el => el.matches(':focus') && el.selectionEnd === el.value.length && el.selectionStart === 0))
   const filter = page.locator('[data-shop-filter]')
   await filter.check()
   const visible = page.locator('[data-shop]:visible')
@@ -521,6 +542,9 @@ async function check(page) {
   }
   assert(await filter.evaluate(box => box.matches(':focus')))
   assert(await page.locator('.shopping-complete').isVisible())
+  assert(await copyNote.isDisabled())
+  assert(await manual.isHidden())
+  assert.equal(await manual.inputValue(), '')
   await filter.uncheck()
   assert.equal(await visible.count(), 5)
   assert.equal(await page.locator('[data-shop]:checked').count(), 5)

@@ -559,6 +559,44 @@ function updateSearchStatus() {
   statusEl.textContent = "Recherche active dès 3 caractères, sans accents.";
 }
 
+// A clipboard prompt may finish after the list, servings or menu changed.
+const copyAttempts = new WeakMap();
+function resetCopy(panel) {
+  copyAttempts.delete(panel);
+  panel.querySelector(".copy-result [role=status]").textContent = "";
+  const manual = panel.querySelector("textarea");
+  if (manual) {
+    manual.hidden = true;
+    manual.value = "";
+  }
+}
+
+async function copyMenuText(button, text, confirmation) {
+  const panel = button.closest("details");
+  resetCopy(panel);
+  const attempt = Symbol();
+  copyAttempts.set(panel, attempt);
+  button.focus({ preventScroll: true });
+  const current = () => panel.open && panel.isConnected && copyAttempts.get(panel) === attempt;
+  const message = panel.querySelector(".copy-result [role=status]");
+  try {
+    await navigator.clipboard.writeText(text);
+    if (current()) message.textContent = confirmation;
+  } catch {
+    if (!current()) return;
+    const field = panel.querySelector("textarea, #menu-link");
+    field.value = text;
+    field.hidden = false;
+    message.textContent = "Copiez le texte dans le champ.";
+    if (document.activeElement === button) {
+      field.focus();
+      field.select();
+      field.scrollTop = 0;
+      field.scrollLeft = 0;
+    }
+  }
+}
+
 function resetLabel() {
   return state.clearedItems ? "Annuler la remise à zéro" : "Tout décocher";
 }
@@ -595,10 +633,15 @@ function shoppingMarkup(selection, items) {
     </div>
     <p class="shopping-complete">Tout est coché pour ce menu.</p>
     <button type="button" class="card-expand-btn" data-shop-print>Imprimer la liste</button>
+    <button type="button" class="card-expand-btn" data-shop-copy ${remaining ? "" : "disabled"}>Copier le reste</button>
     <button type="button" class="card-expand-btn" data-shop-save ${remaining ? "" : "disabled"}>
       Télécharger le reste (.txt)
     </button>
     <button type="button" class="card-expand-btn" data-shop-reset>${resetLabel()}</button>
+    <div class="copy-result">
+      <p role="status"></p>
+      <textarea aria-label="Courses à copier" readonly rows="6" hidden></textarea>
+    </div>
   </details>`;
 }
 
@@ -620,6 +663,8 @@ function updateShoppingStatus(list) {
   const total = list.querySelectorAll("[data-shop]").length;
   const remaining = total - state.checkedItems.size;
   list.querySelector("[data-shop-save]").disabled = remaining === 0;
+  list.querySelector("[data-shop-copy]").disabled = remaining === 0;
+  resetCopy(list);
   list.querySelector("[data-shop-reset]").textContent = resetLabel();
   list.querySelector("[role=status]").textContent = `${remaining} / ${total} à prendre`;
 }
@@ -702,7 +747,7 @@ function cookingRecipe(id, soloPortions) {
 // A portion change should not replace the active native select or cause
 // the browser to reload the photos, recipe steps and sharing controls.
 function renderAmounts(selection, items) {
-  comparePanelEl.querySelector(".portion-bar [role=status]").textContent = state.portions
+  comparePanelEl.querySelector(".portion-bar > [role=status]").textContent = state.portions
         ? `Ingrédients ajustés pour ${state.portions} pers. (arrondis). Étapes et temps d’origine.`
         : "Choisissez le même nombre de parts pour toutes les recettes.";
   comparePanelEl.querySelector(".shopping").outerHTML = shoppingMarkup(selection, items);
@@ -714,6 +759,7 @@ function renderAmounts(selection, items) {
   });
   highlightMenu();
   const link = document.getElementById("menu-link");
+  resetCopy(link.closest("details"));
   const clean = new URL(location.href);
   clean.search = clean.hash = "";
   const shared = menuUrl(clean);
@@ -777,6 +823,8 @@ function renderComparison() {
         <label>Lien à copier · recettes et portions uniquement
           <input id="menu-link" type="text" readonly />
         </label>
+        <button type="button" class="card-expand-btn" data-menu-copy>Copier le lien</button>
+        <span class="copy-result"><span role="status"></span></span>
       </details>
       <span role="status"></span>
       <button type="button" class="card-expand-btn" data-menu-print>Imprimer les fiches recettes</button>
@@ -1379,6 +1427,7 @@ function init() {
       }
     });
     comparePanelEl.addEventListener("toggle", (event) => {
+      if (!event.target.open && event.target.matches(".shopping, .menu-share")) resetCopy(event.target);
       if (event.target.matches(".shopping")) {
         state.shoppingOpen = event.target.open;
         rememberMenuView();
@@ -1438,9 +1487,19 @@ function init() {
         window.print();
         return;
       }
-      if (e.target.closest("[data-shop-save]")) {
+      const menuCopy = e.target.closest("[data-menu-copy]");
+      if (menuCopy) {
+        copyMenuText(menuCopy, document.getElementById("menu-link").value, "Lien copié.");
+        return;
+      }
+      const copy = e.target.closest("[data-shop-copy]");
+      if (copy || e.target.closest("[data-shop-save]")) {
         const selection = selectedRecipes(recipes, state.compareIds);
         const note = shoppingNote(selection, state.portions, state.checkedItems);
+        if (copy) {
+          copyMenuText(copy, note, "Courses restantes copiées.");
+          return;
+        }
         const url = URL.createObjectURL(new Blob([note], { type: "text/plain;charset=utf-8" }));
         const link = document.createElement("a");
         link.href = url;
