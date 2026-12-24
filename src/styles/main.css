@@ -1571,6 +1571,11 @@ body {
   transition: background 0.15s ease;
 }
 
+@media screen {
+  #feature-recovery:not(:empty) { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: 1rem; }
+}
+@media print { #feature-recovery { display: none; } }
+
 #review-suggestions {
   margin-bottom: 16px;
   color: var(--basil);

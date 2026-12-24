@@ -193,7 +193,7 @@ Le [résumé du benchmark de formation](../benchmark_resultats.pdf) est conserv�
 
 ## Dans le code
 
-Les scripts du dossier `src/` partagent le même jeu de données dans `data/recipes.js`. `search.js` filtre les recettes, `menu.js` calcule les portions et les courses, `app.js` rend les cartes et gère les interactions. `engineLab.js` est chargé séparément pour les mesures.
+Les scripts du dossier `src/` partagent le même jeu de données dans `data/recipes.js`. `search.js` filtre les recettes, `menu.js` calcule les portions et les courses, `app.js` rend les cartes et gère les interactions. Le catalogue charge séparément `kitchen.js` pour la cuisine et `engineLab.js` pour les mesures. Si l’un des téléchargements échoue, utilisez « Réessayer » au-dessus des résultats. Les portions, les étapes et les courses cochées restent en place.
 
 ## Note sur les images
 

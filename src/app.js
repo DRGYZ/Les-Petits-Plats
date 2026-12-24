@@ -1170,6 +1170,36 @@ function applyAll(recipesArr) {
   renderActiveTags();
 }
 
+// Optional scripts can fail independently. Retrying one must not reload
+// the catalogue or discard checked steps and groceries.
+function loadOptional(src, label, enable) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "recovery-btn";
+  button.addEventListener("click", load);
+
+  function load() {
+    if (button.hasAttribute("aria-disabled")) return;
+    button.setAttribute("aria-disabled", "true");
+    button.textContent = label + " · Chargement…";
+    const script = document.createElement("script");
+    script.src = src;
+    script.onerror = () => {
+      script.remove();
+      button.removeAttribute("aria-disabled");
+      button.textContent = label + " indisponible · Réessayer";
+      if (!button.isConnected) document.getElementById("feature-recovery").append(button);
+    };
+    script.onload = () => {
+      const target = enable(document.activeElement === button);
+      if (document.activeElement === button) (target || inputEl).focus();
+      button.remove();
+    };
+    document.head.append(script);
+  }
+  load();
+}
+
 // ---- Init ----
 function init() {
   // Print styles shorten the page. Return to the same part of the screen
@@ -1229,14 +1259,17 @@ function init() {
     applyAll(recipes);
   });
 
-  // A slow or missing benchmark must never delay the recipe catalogue.
-  function enableLab() {
-    const button = document.getElementById("search-perf");
-    setupEngineLab(button, state, submitQuery);
-    button.hidden = false;
+  if (typeof document.getElementById("kitchen").showModal === "function") {
+    loadOptional("src/kitchen.js", "Mode cuisine", focused => focused &&
+      Array.from(document.querySelectorAll("[data-cook], [data-cook-card]"))
+        .find(control => control.getClientRects().length));
+    loadOptional("src/engineLab.js", "Labo", () => {
+      const button = document.getElementById("search-perf");
+      setupEngineLab(button, state, submitQuery);
+      button.hidden = false;
+      return button;
+    });
   }
-  if (typeof setupEngineLab === "function") enableLab();
-  else document.getElementById("lab-script").addEventListener("load", enableLab, { once: true });
 
   // Algorithm switch
   if (implEl) {

@@ -133,6 +133,28 @@ async function check(page) {
     assert(await page.locator('.startup-message button').isHidden())
     assert.equal(page.url(), shared)
   }
+  for (const asset of ['kitchen', 'engineLab']) {
+    await page.route('**/src/' + asset + '.js', route => route.fulfill({ status: 503 }), { times: 1 })
+  }
+  await page.goto(origin + '/?recettes=3,1&parts=6')
+  const retryLab = page.getByRole('button', { name: /Labo indisponible/ })
+  const retryCooking = page.getByRole('button', { name: /Mode cuisine indisponible/ })
+  await page.locator('[data-compare-expand="3"]').click()
+  const progress = page.locator('#preparation-3 [data-step]').first()
+  await progress.check()
+  const checkedStep = await progress.elementHandle()
+  await retryCooking.press('Enter')
+  await page.locator('#preparation-3 [data-cook]:focus').waitFor()
+  await page.keyboard.press('Enter')
+  assert.match(await page.locator('#step-position').innerText(), /Étape 2/)
+  await page.keyboard.press('Escape')
+  assert(await retryLab.isVisible())
+  await retryLab.press('Enter')
+  await page.locator('#search-perf:focus').waitFor()
+  assert.equal(await page.locator('#portions').inputValue(), '6')
+  assert(await checkedStep.evaluate(node => node.isConnected && node.checked))
+  assert.equal(await page.locator('#feature-recovery button').count(), 0)
+
   await page.route('**/src/menu.js', route => route.fulfill({ status: 503 }))
   await page.goto(shared)
   await page.unroute('**/src/menu.js')
