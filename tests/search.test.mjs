@@ -40,6 +40,13 @@ const cases = [
   ["purées", "purées", {}, [30, 34, 35]],
   ["tarts including tartlets", "tartes", {}, [5, 6, 7, 43, 50]],
   ["tartlets only", "tartelette", {}, [7]],
+  ["puff pastry in plural", "recettes avec des pâtes feuilletées", {}, [5, 50]],
+  ["shortcrust in reverse order", "brisées pâtes", {}, [6, 23, 43]],
+  ["sweet pastry with facet", "pâtes sablées", { ingredients: ["Pâte sablée"] }, [7]],
+  ["pizza dough", "pâtes à pizza", {}, [48]],
+  ["limes", "citrons verts", {}, [2, 40]],
+  ["green salads", "salades vertes", {}, [11]],
+  ["sandwiches", "sandwiches", {}, [33]],
   ["pasta", "pâtes", {}, [16, 20, 21, 24]],
   ["dough or batter", "pâte", {}, [5, 6, 7, 14, 15, 23, 25, 39, 43, 46, 48, 50]],
   ["cream plural", "crèmes", {}, creamIds],
@@ -246,7 +253,10 @@ test("known plurals match without confusing eggs and beef or pears and leeks", (
     assert.deepEqual(ids("bœuf"), [37]);
     assert.ok(!ids("œuf").includes(37));
     for (const [one, many] of [["œuf", "oeufs"], ["poire", "poires"], ["poireau", "poireaux"],
-      ["orange", "oranges"], ["oignon", "oignons"], ["patate douce", "patates douces"]]) {
+      ["orange", "oranges"], ["oignon", "oignons"], ["patate douce", "patates douces"],
+      ["fromage blanc", "fromages blancs"], ["chocolat noir", "chocolats noirs"],
+      ["glace à la vanille", "glaces à la vanille"], ["poivron rouge", "poivrons rouges"],
+      ["crème fraîche", "crèmes fraîches"], ["œuf dur", "œufs durs"]]) {
       assert.ok(ids(one).length > 0);
       assert.deepEqual(ids(one), ids(many));
     }

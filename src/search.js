@@ -36,7 +36,9 @@ for (const singular of [
   "creme", "poulet", "pizza", "quiche", "salade", "puree", "smoothie", "galette",
   "crepe", "limonade", "lasagne", "mousse", "compote", "brownie", "tartelette",
   "gratin", "cookie", "fondant", "crumble", "sandwich", "shake", "charlotte",
-  "sale", "casse", "rape", "tarte",
+  "sale", "casse", "rape", "tarte", "brisee", "feuilletee", "sablee",
+  "vert", "noir", "blanc", "rouge", "fraiche", "dur", "liquide",
+  "fromage", "chocolat", "glace", "saucisse", "saumon", "jambon", "pain",
   "oeuf", "poire", "poireau", "pruneau", "oignon", "carotte", "citron", "orange",
   "mangue", "fraise", "courgette", "tomate", "concombre", "poivron", "glacon",
   "eau", "ail", "lait", "coco", "ble", "vin", "jus", "mie", "parme", "pois", "vinaigre",
@@ -45,7 +47,9 @@ for (const singular of [
   const forms = [singular];
   if (!singular.endsWith("s")) forms.push(singular + (singular.endsWith("eau") ? "x" : "s"));
   if (singular === "ail") forms.push("aulx");
-  if (["sale", "casse", "rape"].includes(singular)) forms.push(singular + "e", singular + "es");
+  if (singular === "sandwich") forms.push("sandwiches");
+  if (singular === "blanc") forms.push("blanche", "blanches");
+  if (["sale", "casse", "rape", "vert", "noir", "dur"].includes(singular)) forms.push(singular + "e", singular + "es");
   const matches = singular === "tarte" ? [...forms, "tartelette", "tartelettes"] : forms;
   const pattern = new RegExp("\\b(?:" + matches.join("|") + ")\\b");
   for (const form of forms) wordForms.set(form, pattern);
@@ -54,8 +58,11 @@ for (const singular of [
 // Distinguish the dish or fruit from the same words in a utensil or
 // compound ingredient. Keep word order independent for multi-term queries.
 function matchesTerm(text, term, tokens) {
-  // Here pâte means dough or batter, whereas pâtes always means pasta.
-  if (term === "pate") return /\bpate\b/.test(text);
+  // Bare pâtes means pasta. With a pastry type it is the plural of pâte.
+  if (term === "pate" || term === "pates") {
+    const dough = term === "pate" || tokens.some(word => /^(?:brisee|feuilletee|sablee|pizza)s?$/.test(word));
+    return dough ? /\bpate\b/.test(text) : /\bpates\b/.test(text);
+  }
   if (term === "pomme" || term === "pommes") {
     return tokens.includes("terre")
       ? /\bpommes? de terre\b/.test(text)

@@ -123,7 +123,7 @@ Pour emporter la liste, ouvrez « Liste de courses » et choisissez « Imprimer 
 
 - Recherche multi-mots (`poulet coco`). Chaque mot doit apparaître dans le texte indexé de la recette, qui regroupe le nom, la description, les ingrédients, l’appareil et les ustensiles.
 
-- « Salades » et « purées » fonctionnent aussi au pluriel. « Pâte » retrouve les préparations de pâte, « pâtes » les quatre plats de pâtes. « Beurre salé » retrouve les crêpes et la soupe à l’oseille, sans inclure les plats qui demandent simplement de saler.
+- Essayez « citrons verts » ou « salades vertes » dans la recherche ou le filtre Ingrédients. « Pâtes » retrouve les quatre plats de pâtes. Précisez « pâtes feuilletées » ou « pâtes brisées » pour trouver les fonds de tarte. « Beurre salé » retrouve les crêpes et la soupe à l’oseille, sans inclure les plats qui demandent simplement de saler.
 - « Pomme » et « pommes » retrouvent les quatre recettes aux fruits. « Pomme de terre » retrouve les six plats à base de pommes de terre. « Soupe » affiche les trois soupes du catalogue. Pour rechercher l’ustensile, saisissez « cuillère à soupe ».
 
 - Les noms courts qui prêtent à confusion sont recherchés comme des mots entiers. « coco » retrouve les trois recettes à la noix de coco, sans retenir celles qui demandent simplement une cocotte. « eau » ne correspond ni à « couteau » ni à « morceaux ». Les fragments comme « cocot » restent utilisables.
