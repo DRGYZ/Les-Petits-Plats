@@ -299,13 +299,25 @@
     const firstPending = dish.steps.findIndex((_, i) => !dish.completed.has(i));
     showStep(positions.get(id) ?? Math.max(0, firstPending));
 
-    const alternatives = dish.inMenu ? selectedRecipes(recipes, state.compareIds).filter(item => item.id !== id) : [];
-    others.hidden = !alternatives.length;
-    others.querySelector("div").replaceChildren(...alternatives.map(item => {
+    // A timer can interrupt a standalone dish, or lead outside the menu.
+    // Keep a way back to every recipe visited in this kitchen session.
+    const alternatives = new Set(dish.inMenu ? state.compareIds : []);
+    alternatives.delete(id);
+    const menuCount = alternatives.size;
+    for (const visited of positions.keys()) {
+      if (visited !== id) alternatives.add(visited);
+    }
+    others.hidden = !alternatives.size;
+    others.querySelector("h3").textContent = alternatives.size === menuCount
+      ? "Continuer le menu" : "Passer à une autre recette";
+    others.querySelector("div").replaceChildren(...selectedRecipes(recipes, alternatives).map(item => {
       const button = document.createElement("button");
       button.type = "button";
       const progress = document.createElement("span");
-      progress.textContent = stepCount(state.completedSteps.get(item.id)?.size ?? 0, recipeSteps(item).length);
+      const steps = completedStepsFor(item.id);
+      const position = positions.get(item.id);
+      progress.textContent = (position === undefined ? "" : "Étape " + (position + 1) + " · ")
+        + stepCount(steps.size, recipeSteps(item).length);
       button.append(item.name, progress);
       button.addEventListener("click", () => switchDish(item.id));
       return button;

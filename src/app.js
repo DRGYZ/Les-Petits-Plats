@@ -793,6 +793,10 @@ function kitchenSheet(dish) {
   </div>`;
 }
 
+function completedStepsFor(id) {
+  return (state.compareIds.has(id) ? state.completedSteps : soloSteps).get(id) ?? new Set();
+}
+
 function cookingRecipe(id, soloPortions) {
   const recipe = recipes.find(item => item.id === id);
   const inMenu = state.compareIds.has(id);
@@ -803,7 +807,7 @@ function cookingRecipe(id, soloPortions) {
     name: recipe.name,
     portions,
     steps: recipeSteps(recipe, portions),
-    completed: (inMenu ? state.completedSteps : soloSteps).get(id) ?? new Set(),
+    completed: completedStepsFor(id),
     amounts: planningNote(recipe) + ingredientList(recipe, portions) + preparationNotes(recipe, portions),
   };
 }
