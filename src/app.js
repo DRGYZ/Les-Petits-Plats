@@ -139,7 +139,9 @@ function previewPath(original) {
 }
 
 function photoSources(original) {
-  return `${previewPath(original)} 480w, ${original} 800w`;
+  const preview = `${previewPath(original)} 480w`;
+  // Leave the JPEG in src for recovery if the WebP fails.
+  return navigator.connection?.saveData ? preview : `${preview}, ${original} 800w`;
 }
 
 function tryAlternatePhoto(photo) {

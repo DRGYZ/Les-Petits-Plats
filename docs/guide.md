@@ -191,6 +191,6 @@ Les scripts du dossier `src/` partagent le même jeu de données dans `data/reci
 
 ## Note sur les images
 
-Les cartes proposent les aperçus WebP de 480 pixels dans `public/assets/previews` et les originaux JPEG de 800 pixels dans `public/assets/images`. Si le fichier choisi manque, la carte essaie l’autre format une seule fois. Si aucune photo ne charge, la recette reste consultable. La [procédure de régénération](../qa/README.md) est facultative.
+Les cartes proposent les aperçus WebP de 480 pixels dans `public/assets/previews` et les originaux JPEG de 800 pixels dans `public/assets/images`. Si le navigateur signale l’économie de données, les cartes et le menu privilégient les aperçus même sur écran haute densité. Si le fichier choisi manque, la carte essaie l’autre format une seule fois. Si aucune photo ne charge, la recette reste consultable. La [procédure de régénération](../qa/README.md) est facultative.
 
 La police de titre Fraunces est servie localement au format WOFF2 (@fontsource-variable/fraunces@5.3.2, [licence SIL OFL](../public/assets/fonts/fraunces-OFL.txt)).

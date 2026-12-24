@@ -812,6 +812,28 @@ async function checkKitchenScreen(page) {
   assert(await page.locator('#instruction').isVisible())
 }
 
+async function checkEconomyPhotos(page) {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'connection', { value: { saveData: true } })
+  })
+  const originals = []
+  page.on('request', request => {
+    if (request.url().includes('/images/Recette')) originals.push(request.url())
+  })
+  await page.goto(origin)
+  const first = page.locator('.card-media img').first()
+  await first.evaluate(img => img.decode())
+  assert.match(await first.getAttribute('srcset'), /[.]webp 480w$/)
+  assert.deepEqual(originals, [])
+  await page.route('**/previews/Recette01.webp', route => route.abort())
+  await page.reload()
+  await page.waitForFunction(() => {
+    const photo = document.querySelector('.card-media img')
+    return photo?.naturalWidth && photo.currentSrc.endsWith('Recette01.jpg')
+  })
+  assert.equal(originals.length, 1)
+}
+
 async function run() {
   const browser = await browserType.launch({
     executablePath: engine === 'chromium' ? process.env.CHROMIUM_PATH : undefined,
@@ -823,6 +845,7 @@ async function run() {
       const page = await browser.newPage({
         viewport: { width, height: 820 },
         hasTouch: touch,
+        deviceScaleFactor: touch ? 3 : 1,
         isMobile: touch && engine !== 'firefox',
         reducedMotion: 'reduce',
       })
@@ -840,6 +863,7 @@ async function run() {
       })
       if (touch) {
         await checkTouch(page)
+        await checkEconomyPhotos(page)
       } else {
         await check(page)
         await checkKitchenScreen(page)
