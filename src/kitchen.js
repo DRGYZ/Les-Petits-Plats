@@ -18,15 +18,19 @@
 
   // Native printing and the button both use the current dish, even when
   // a different menu or its shopping list is open behind the dialog.
+  const pageTitle = document.title;
+  let timerTitle = pageTitle;
   const sheet = document.getElementById("kitchen-sheet");
   dialog.querySelector("#print-dish").addEventListener("click", () => window.print());
   window.addEventListener("beforeprint", () => {
     if (!dialog.open || !dish) return;
+    document.title = pageTitle;
     sheet.innerHTML = kitchenSheet(dish);
     sheet.classList.add("print-recipes");
   });
   function clearSheet() {
     sheet.classList.remove("print-recipes");
+    document.title = timerTitle;
     sheet.replaceChildren();
   }
   window.addEventListener("afterprint", clearSheet);
@@ -68,8 +72,22 @@
   const returnToStep = timer.querySelector("#timer-return");
   let timedStep;
 
+  function setTimerTitle(message) {
+    timerTitle = message ? message + " · Les Petits Plats" : pageTitle;
+    if (!sheet.classList.contains("print-recipes")) document.title = timerTitle;
+  }
+
+  // Background intervals can be suspended. Catch up before the first
+  // interaction on return, including a visit restored by Back.
+  function refreshTimer() {
+    if (!document.hidden) timedStep?.tick?.();
+  }
+  document.addEventListener("visibilitychange", refreshTimer);
+  window.addEventListener("pageshow", refreshTimer);
+
   function resetTimer() {
     clearInterval(interval);
+    if (timedStep) setTimerTitle("");
     timedStep = null;
     status.textContent = "";
     timer.hidden = true;
@@ -101,20 +119,24 @@
 
   function startTimer(minutes) {
     const label = dish.name + " · étape " + (index + 1) + " · " + minutes + " min";
-    timer.querySelector("#timer-label").textContent = label;
+    const deadline = Date.now() + minutes * 60000;
+    const finish = new Date(deadline).toLocaleTimeString("fr-FR");
+    setTimerTitle("Fin à " + finish);
+    timer.querySelector("#timer-label").textContent = label + " · fin à " + finish;
     choices.hidden = true;
     active.hidden = false;
     stop.textContent = "Arrêter";
     stop.setAttribute("aria-label", "Arrêter le minuteur");
-    timedStep = { id: dish.id, index };
+    timedStep = { id: dish.id, index, tick };
     returnToStep.hidden = true;
-    const deadline = Date.now() + minutes * 60000;
     function tick() {
       const seconds = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
       const time = Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0");
       if (clock.textContent !== time) clock.textContent = time;
       if (!seconds) {
         clearInterval(interval);
+        timedStep.tick = null;
+        setTimerTitle("Temps écoulé");
         status.textContent = "Temps écoulé · " + label;
         stop.textContent = "Terminer";
         stop.setAttribute("aria-label", "Terminer le minuteur");

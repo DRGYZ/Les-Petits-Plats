@@ -851,8 +851,16 @@ async function checkTimer(page) {
   await page.locator('#step-position:focus').waitFor()
   await page.keyboard.press('ArrowLeft')
   assert.deepEqual(await page.locator('#timer-choices button').allInnerTexts(), ['Minuter 20 min', 'Minuter 25 min'])
+  const initialTitle = await page.title()
   await start.press('Enter')
   await page.locator('#timer-stop:focus').waitFor()
+  const finish = (await page.title()).match(/^Fin à (.+) · Les Petits Plats$/)
+  assert(finish)
+  assert((await page.locator('#timer-label').innerText()).endsWith('fin à ' + finish[1]))
+  await page.evaluate(() => window.dispatchEvent(new Event('beforeprint')))
+  assert.equal(await page.title(), initialTitle)
+  await page.evaluate(() => window.dispatchEvent(new Event('afterprint')))
+  assert.equal(await page.title(), finish[0])
   const returnToStep = page.locator('#timer-return')
   assert(await returnToStep.isHidden())
   await page.keyboard.press('ArrowRight')
@@ -869,10 +877,14 @@ async function checkTimer(page) {
   await page.locator('#next-step').click()
   assert(await returnToStep.isVisible())
   await audit(page, 'Minuteur')
-  await page.evaluate(() => {
+  const resumed = await page.evaluate(() => {
     const now = Date.now()
     Date.now = () => now + 21 * 60000
+    document.dispatchEvent(new Event('visibilitychange'))
+    return document.querySelector('#step-timer [role=timer]').textContent
   })
+  assert.equal(resumed, '0:00')
+  assert.equal(await page.title(), 'Temps écoulé · Les Petits Plats')
   await page.locator('#timer-status').filter({ hasText: 'Temps écoulé · Brownie' }).waitFor()
   assert.equal(await page.locator('#step-timer [role=timer]').innerText(), '0:00')
   assert(!await page.locator('#step-done').isChecked())
@@ -883,6 +895,7 @@ async function checkTimer(page) {
   await page.locator('#other-dishes button').click()
   assert.match(await page.locator('#step-position').innerText(), /Étape 2/)
   await page.locator('#timer-stop').press('Enter')
+  assert.equal(await page.title(), initialTitle)
   await page.locator('#step-done:focus').waitFor()
   await page.locator('#other-dishes button').click()
   await start.press('Enter')
@@ -891,6 +904,7 @@ async function checkTimer(page) {
   await page.locator('#preparation-8 [data-cook]').click()
   assert(await page.locator('#step-timer').isHidden())
   assert.equal(await page.locator('#timer-status').textContent(), '')
+  assert.equal(await page.title(), initialTitle)
   await page.keyboard.press('Escape')
 }
 
