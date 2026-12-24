@@ -73,7 +73,9 @@ Ouvrez [le brownie et la limonade en local](http://127.0.0.1:5500/index.html?rec
 
 Le minuteur est **silencieux**, sans notification système. Un seul décompte peut tourner à la fois. L’heure de fin apparaît dans la recette et dans le titre de l’onglet. À la fin, le titre indique « Temps écoulé » sans nommer le plat. Vous décidez quand cocher l’étape.
 
-Gardez le mode cuisine ouvert. Fermer la fenêtre de cuisine ou recharger la page arrête le décompte. En arrière-plan, l’affichage peut prendre du retard et se recale à votre retour. Si votre navigateur propose « Garder l’écran allumé », cette option consomme plus de batterie. Elle reste active quand vous changez de plat et se désactive à la fermeture ou lorsque vous quittez l’onglet. Vous pouvez la décocher à tout moment. Si l’appareil refuse, la recette reste accessible.
+Fermez le mode cuisine pour consulter les courses. Le bouton « Minuteur » près des filtres indique le temps restant et rouvre directement l’étape minutée. Même si vous retirez le plat du menu, le minuteur continue et le plat reste hors du menu. Pour arrêter le décompte, ouvrez le minuteur et choisissez « Arrêter ». Il reste silencieux et disparaît si vous rechargez ou fermez la page.
+
+En arrière-plan, l’affichage peut prendre du retard et se recale à votre retour. Si votre navigateur propose « Garder l’écran allumé », cette option consomme plus de batterie. Elle reste active quand vous changez de plat et se désactive à la fermeture ou lorsque vous quittez l’onglet. Vous pouvez la décocher à tout moment. Si l’appareil refuse, la recette reste accessible.
 
 ### Imprimer une recette ou un menu
 

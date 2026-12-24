@@ -20,15 +20,18 @@
   // a different menu or its shopping list is open behind the dialog.
   const pageTitle = document.title;
   let timerTitle = pageTitle;
+  let printing = false;
   const sheet = document.getElementById("kitchen-sheet");
   dialog.querySelector("#print-dish").addEventListener("click", () => window.print());
   window.addEventListener("beforeprint", () => {
-    if (!dialog.open || !dish) return;
+    printing = true;
     document.title = pageTitle;
+    if (!dialog.open || !dish) return;
     sheet.innerHTML = kitchenSheet(dish);
     sheet.classList.add("print-recipes");
   });
   function clearSheet() {
+    printing = false;
     sheet.classList.remove("print-recipes");
     document.title = timerTitle;
     sheet.replaceChildren();
@@ -72,11 +75,15 @@
   const status = dialog.querySelector("#timer-status");
   let interval;
   const returnToStep = timer.querySelector("#timer-return");
+  const resumeTimer = document.getElementById("timer-resume");
+  const remaining = resumeTimer.querySelector("strong");
+  const alert = document.getElementById("timer-alert");
   let timedStep;
+  let openedFromTimer = false;
 
   function setTimerTitle(message) {
     timerTitle = message ? message + " · Les Petits Plats" : pageTitle;
-    if (!sheet.classList.contains("print-recipes")) document.title = timerTitle;
+    if (!printing) document.title = timerTitle;
   }
 
   // Background intervals can be suspended. Catch up before the first
@@ -91,6 +98,8 @@
     clearInterval(interval);
     if (timedStep) setTimerTitle("");
     timedStep = null;
+    resumeTimer.hidden = true;
+    alert.textContent = "";
     status.textContent = "";
     timer.hidden = true;
   }
@@ -137,6 +146,9 @@
     const finish = new Date(deadline).toLocaleTimeString("fr-FR");
     setTimerTitle("Fin à " + finish);
     timer.querySelector("#timer-label").textContent = label + " · fin à " + finish;
+    resumeTimer.querySelector("span").textContent = " · Revoir " + label;
+    resumeTimer.hidden = false;
+    alert.textContent = "";
     choices.hidden = true;
     active.hidden = false;
     stop.textContent = "Arrêter";
@@ -147,11 +159,15 @@
       const now = Date.now();
       const seconds = Math.max(0, Math.ceil((deadline - now) / 1000));
       const time = Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0");
-      if (clock.textContent !== time) clock.textContent = time;
+      if (clock.textContent !== time) {
+        clock.textContent = time;
+        remaining.textContent = seconds ? time : "écoulé";
+      }
       if (!seconds && !finished) {
         finished = true;
         setTimerTitle("Temps écoulé");
         status.textContent = "Temps écoulé · " + label;
+        if (!dialog.open) alert.textContent = status.textContent;
         stop.textContent = "Terminer";
         stop.setAttribute("aria-label", "Terminer le minuteur");
         if (now < limit) {
@@ -231,7 +247,11 @@
   dialog.addEventListener("close", () => {
     if (dialog.open) return;
     clearSheet();
-    resetTimer();
+    // The timer shortcut can disappear when its own dialog stops the timer.
+    if (openedFromTimer && !timedStep &&
+        (document.activeElement === document.body || dialog.contains(document.activeElement))) {
+      document.getElementById("duration").focus();
+    }
     dish = null;
     positions.clear();
     dialog.querySelector("#dish-amounts").replaceChildren();
@@ -278,14 +298,18 @@
   }
 
   document.addEventListener("click", event => {
-    const opener = event.target.closest("[data-cook], [data-cook-card]");
+    const opener = event.target.closest("[data-cook], [data-cook-card], #timer-resume");
     if (!opener) return;
-    resetTimer();
+    refreshTimer();
     positions.clear();
-    showDish(Number(opener.dataset.cook || opener.dataset.cookCard));
+    openedFromTimer = opener === resumeTimer;
+    if (openedFromTimer && !timedStep) return;
+    if (openedFromTimer) positions.set(timedStep.id, timedStep.index);
+    showDish(openedFromTimer ? timedStep.id : Number(opener.dataset.cook || opener.dataset.cookCard));
     opener.focus({ preventScroll: true });
     dialog.showModal();
     dialog.scrollTop = 0;
+    if (openedFromTimer) dialog.querySelector("#step-position").focus();
   });
   document.documentElement.classList.add("kitchen-ready");
 

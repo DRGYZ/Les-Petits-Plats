@@ -1981,6 +1981,25 @@ body {
 }
 
 .results-toolbar { flex-wrap: wrap; }
+#timer-resume {
+  min-height: 44px;
+  padding: 6px 12px;
+  border: 1px solid var(--ink);
+  border-radius: var(--radius-md);
+  background: var(--ink);
+  color: white;
+  font: 600 .875rem var(--font-sans);
+  cursor: pointer;
+}
+/* Reserve the full label through 120:00, 9:59 and écoulé. */
+#timer-resume strong {
+  display: inline-block;
+  min-width: 6.8ch;
+  color: var(--citron);
+  font-family: var(--font-mono);
+}
+#timer-resume:hover strong { text-decoration: underline; }
+@media print { #timer-resume, #timer-alert { display: none; } }
 .duration-filter select {
   min-height: 36px;
   padding: 6px 10px;
