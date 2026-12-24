@@ -215,6 +215,26 @@ async function check(page) {
   assert(await cardsWithTitles.evaluateAll(cards => cards.every(card => card.scrollWidth <= card.clientWidth + 1)),
     'The card border should not clip a title or its serving count at large text sizes')
   await spacing.evaluate(el => el.remove())
+  if (page.viewportSize().width === 1366) {
+    await page.evaluate(() => document.fonts.ready)
+    const actionRows = () => cardsWithTitles.evaluateAll(cards => {
+      const byTop = new Map()
+      for (const card of cards) {
+        const top = card.offsetTop
+        const action = card.querySelector('[data-cook-card]').getBoundingClientRect().top
+        if (byTop.has(top) && Math.abs(byTop.get(top) - action) > 1) return false
+        byTop.set(top, action)
+      }
+      return byTop.size === 17
+    })
+    assert(await actionRows(), 'Align cooking buttons beneath headings and planning notes')
+    const instructions = cardsWithTitles.nth(1).locator('[data-expand-id]')
+    const neighbor = cardsWithTitles.first().locator('.card-section')
+    const before = await neighbor.boundingBox()
+    await instructions.evaluate(button => button.click())
+    assert.equal((await neighbor.boundingBox()).y, before.y)
+    await instructions.evaluate(button => button.click())
+  }
   const largeType = await page.addStyleTag({ content: 'html{font-size:200%!important}' })
   const groups = page.locator('.compare-ings:visible')
   await groups.first().waitFor()

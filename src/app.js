@@ -208,13 +208,15 @@ function createCard(r, index) {
     </div>
 
     <div class="card-body">
-      <div class="card-head">
-        <h2 class="card-title">${title}</h2>
-        <span class="card-servings">${escapeHTML(servingsText)}</span>
-      </div>
+      <div>
+        <div class="card-head">
+          <h2 class="card-title">${title}</h2>
+          <span class="card-servings">${escapeHTML(servingsText)}</span>
+        </div>
 
-      ${planningNote(r)}
-      <div class="match-badge" hidden></div>
+        ${planningNote(r)}
+        <div class="match-badge" hidden></div>
+      </div>
 
       <div class="card-reading">
         <button
@@ -230,14 +232,16 @@ function createCard(r, index) {
         <button type="button" class="card-expand-btn" data-cook-card="${r.id}"
           aria-label="Mode cuisine · ${title}" aria-haspopup="dialog">Mode cuisine</button>
       </div>
-      <p id="description-${r.id}" class="card-description${isExpanded ? " is-expanded" : ""}">${desc}</p>
+      <div>
+        <p id="description-${r.id}" class="card-description${isExpanded ? " is-expanded" : ""}">${desc}</p>
 
-      <div class="card-section">
-        <div class="card-meta-row">
-          <p class="card-label">Ingrédients (${r.ingredients.length})</p>
-          <span class="card-ustensils">Ustensiles : ${escapeHTML(ustensilsText)}</span>
+        <div class="card-section">
+          <div class="card-meta-row">
+            <p class="card-label">Ingrédients (${r.ingredients.length})</p>
+            <span class="card-ustensils">Ustensiles : ${escapeHTML(ustensilsText)}</span>
+          </div>
+          <div class="ingredients-grid"></div>
         </div>
-        <div class="ingredients-grid"></div>
       </div>
     </div>`;
   updateCompareButton(el.querySelector("[data-compare-id]"));

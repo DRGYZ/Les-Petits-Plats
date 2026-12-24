@@ -1384,6 +1384,25 @@ body {
   padding: 18px;
 }
 
+/* Align each row’s actions below its longest heading and planning notes.
+   Expanding instructions must not separate adjacent recipes from their ingredients. */
+@supports (grid-template-rows: subgrid) {
+  .cards-grid { container-type: inline-size; }
+  /* Leave titles independent when enlarged text needs several extra lines. */
+  @container (min-width: 43rem) {
+    .card, .card-body {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: subgrid;
+      row-gap: 0;
+    }
+    .card { grid-row: span 4; height: auto; }
+    .card-media { width: 100%; }
+    .card-body { grid-row: span 3; }
+    .card-body .planning-note:last-of-type { margin-bottom: 0; }
+  }
+}
+
 .card-head {
   display: flex;
   flex-wrap: wrap;
