@@ -961,6 +961,13 @@ async function checkTimer(page) {
   await page.locator('#next-step').click()
   assert(await returnToStep.isVisible())
   await audit(page, 'Minuteur')
+  await page.emulateMedia({ forcedColors: 'active' })
+  assert(await page.evaluate(() => {
+    const style = selector => getComputedStyle(document.querySelector(selector))
+    return style('#kitchen').outlineStyle === 'solid' && style('.search-wrapper').outlineStyle === 'solid' &&
+      style('#step-track [aria-current=step]').backgroundColor !== style('#step-track [aria-current=false]').backgroundColor
+  }))
+  await page.emulateMedia({ forcedColors: 'none' })
   const resumed = await page.evaluate(() => {
     const now = Date.now()
     Date.now = () => now + 21 * 60000

@@ -2134,6 +2134,19 @@ html:has(.compare-dock:not([hidden])) { scroll-padding-bottom: 6rem; }
 }
 
 @media (forced-colors: active) {
+  /* Shadows and translucent backdrops disappear in system palettes. */
+  .search-wrapper, #step-timer { outline: 1px solid CanvasText; }
+  :is(#engine-lab, #kitchen) { outline: 3px solid CanvasText; }
+  #step-track button[aria-current="step"] {
+    forced-color-adjust: none;
+    color: HighlightText;
+    background: Highlight;
+    box-shadow: none;
+  }
+  #step-track button[aria-current="step"]:focus-visible {
+    outline: 2px solid CanvasText;
+    outline-offset: 1px;
+  }
   .ingredient-item.is-hit .ingredient-name, .compare-ings li.is-hit {
     text-decoration: underline 2px;
     text-underline-offset: .2em;
