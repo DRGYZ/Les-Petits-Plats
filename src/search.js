@@ -263,3 +263,30 @@ function suggestCorrection(catalogue, tokens, selected, maxMinutes) {
   const count = runFilterPipeline(catalogue, query, selected, maxMinutes).length;
   return count ? { query, count } : null;
 }
+
+// Prefer an exact fit for the current time budget. A correction that
+// needs longer must be unambiguous across the entire filtered catalogue.
+function suggestQueries(catalogue, tokens, selected, minutes, limits) {
+  if (!tokens.length || tokens.length > 12) return [];
+  const options = [];
+  const correction = suggestCorrection(catalogue, tokens, selected, minutes);
+  if (correction) {
+    options.push({ ...correction, minutes });
+  } else if (minutes) {
+    const longer = suggestCorrection(catalogue, tokens, selected, 0);
+    if (longer) {
+      const matches = runFilterPipeline(catalogue, longer.query, selected);
+      const duration = suggestDuration(matches, minutes, limits);
+      if (duration) options.push({ query: longer.query, ...duration });
+    }
+  }
+
+  // Removing a word never changes the time budget.
+  for (let i = tokens.length - 1; i >= 0 && options.length < 3; i--) {
+    const query = tokens.filter((_, j) => i !== j).join(" ");
+    if (query.length < 3) continue;
+    const count = runFilterPipeline(catalogue, query, selected, minutes).length;
+    if (count) options.push({ query, count, minutes });
+  }
+  return options;
+}

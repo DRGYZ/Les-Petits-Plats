@@ -339,3 +339,28 @@ test("closest filters preserve the typed query and the duration in both engines"
   }
   setEngine(searchFunctional);
 });
+
+test("typo recovery exposes the smallest usable duration and exact counts without changing filters", () => {
+  const { suggestQueries, tokenize } = runInContext("({ suggestQueries, tokenize })", context);
+  const limits = [0, 15, 30, 45, 60];
+  for (const engine of [searchFunctional, searchLoops]) {
+    setEngine(engine);
+    for (const [input, query, minutes] of [
+      ["puréee", "puree", 30], ["citorn", "citron", 15],
+      ["pouelt coco", "poulet coco", 0], ["charlottte", "charlotte", 0],
+    ]) {
+      const selected = selectFacets();
+      const options = suggestQueries(recipes, tokenize(input), selected, 15, limits);
+      assert.equal(options[0].query, query);
+      assert.equal(options[0].minutes, minutes);
+      for (const option of options) {
+        const matches = runFilterPipeline(recipes, option.query, selected, option.minutes);
+        assert.equal(option.count, matches.length);
+        assert.ok(option.count > 0);
+      }
+    }
+    const selected = selectFacets({ ingredients: ["Chocolat"] });
+    assert.equal(suggestQueries(recipes, ["pureee"], selected, 15, limits).length, 0);
+    assert.deepEqual([...selected.ingredients], ["chocolat"]);
+  }
+});

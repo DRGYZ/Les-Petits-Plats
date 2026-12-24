@@ -967,10 +967,10 @@ function buildRecoveryOptions() {
   const options = [];
   const trimmed = state.query.trim();
   const tokens = tokenize(trimmed);
+  const limits = Array.from(durationEl?.options ?? [], option => Number(option.value));
 
   if (state.maxMinutes) {
     const matches = runFilterPipeline(recipes, trimmed, state.selected);
-    const limits = Array.from(durationEl?.options ?? [], option => Number(option.value));
     const suggestion = suggestDuration(matches, state.maxMinutes, limits);
     if (suggestion) options.push({
       label: suggestion.minutes
@@ -984,26 +984,16 @@ function buildRecoveryOptions() {
     });
   }
 
-  const correction = suggestCorrection(recipes, tokens, state.selected, state.maxMinutes);
-  if (correction) options.push({
-    label: `Essayer « ${correction.query} » (${correction.count})`,
-    run: () => setSearchQuery(correction.query),
-  });
-
-  // Try dropping one word at a time, keeping the other criteria intact.
-  // Limit work for long pasted queries and always leave space for a reset.
-  if (tokens.length > 1 && tokens.length <= 12) {
-    const tried = new Set();
-    for (let i = tokens.length - 1; i >= 0 && options.length < 3; i--) {
-      const shorter = tokens.filter((_, j) => i !== j).join(" ");
-      if (shorter.length < 3 || tried.has(shorter)) continue;
-      tried.add(shorter);
-      const hits = runFilterPipeline(recipes, shorter, state.selected, state.maxMinutes);
-      if (hits.length) options.push({
-        label: `Essayer « ${shorter} » (${hits.length})`,
-        run: () => setSearchQuery(shorter),
-      });
-    }
+  for (const { query, minutes, count } of suggestQueries(recipes, tokens, state.selected, state.maxMinutes, limits)) {
+    const change = minutes === state.maxMinutes ? ""
+      : minutes ? ` · ${minutes} min max.` : " · sans limite de durée";
+    options.push({
+      label: `Essayer « ${query} »${change} (${count})`,
+      run: () => {
+        state.maxMinutes = minutes;
+        setSearchQuery(query);
+      },
+    });
   }
 
   if (options.length < 3) {
