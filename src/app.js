@@ -28,6 +28,7 @@ const pad2 = (n) => String(n).padStart(2, "0");
 const durationEl = document.getElementById("duration");
 const cardsEl = document.getElementById("cards");
 const emptyEl = document.getElementById("empty");
+const reviewSuggestions = document.getElementById("review-suggestions");
 const countEl = document.getElementById("results-count");
 const inputEl = document.getElementById("main-search");
 const implEl = document.getElementById("impl");
@@ -552,8 +553,7 @@ function updateSearchStatus() {
   if (count > 0) {
     statusEl.innerHTML = `<span>Recherche active dès 3 caractères, sans accents.</span><button type="button" class="broaden-btn" id="broaden-btn">Voir aussi « ${escapeHTML(last)} » (${count} recette${count > 1 ? "s" : ""})</button>`;
     document.getElementById("broaden-btn")?.addEventListener("click", () => {
-      setSearchQuery(last);
-      inputEl.focus();
+      trySuggestion(() => setSearchQuery(last));
     });
     return;
   }
@@ -1035,6 +1035,33 @@ function buildRecoveryOptions() {
   }];
 }
 
+// Keep one search in memory only. Restoring it must not undo changes
+// made to the menu, shopping list or cooking progress while browsing.
+function dismissSuggestions() {
+  reviewSuggestions.hidden = true;
+  reviewSuggestions.onclick = null;
+}
+
+function trySuggestion(run, index) {
+  const { query, maxMinutes } = state;
+  const selected = Object.fromEntries(facetTypes.map(type => [type, new Set(state.selected[type])]));
+  run();
+  if (document.activeElement !== durationEl) inputEl.focus();
+  reviewSuggestions.textContent = index === undefined ? "Rétablir ma recherche" : "Revenir aux suggestions";
+  reviewSuggestions.hidden = false;
+  reviewSuggestions.onclick = () => {
+    state.maxMinutes = maxMinutes;
+    state.selected = selected;
+    setSearchQuery(query);
+    const previous = index === undefined
+      ? document.getElementById("broaden-btn")
+      : emptyEl.querySelectorAll("[data-recovery-idx]")[index];
+    const target = previous || inputEl;
+    target.focus({ preventScroll: true });
+    target.scrollIntoView({ block: "center" });
+  };
+}
+
 function renderEmptyState() {
   if (!emptyEl) return;
   const trimmed = state.query.trim();
@@ -1068,8 +1095,7 @@ function renderEmptyState() {
     btn.addEventListener("click", () => {
       const idx = Number(btn.getAttribute("data-recovery-idx"));
       if (!options[idx]) return;
-      options[idx].run();
-      if (document.activeElement !== durationEl) inputEl.focus();
+      trySuggestion(options[idx].run, idx);
     });
   });
 }
@@ -1127,6 +1153,7 @@ function rememberFilters() {
 }
 
 function applyAll(recipesArr) {
+  dismissSuggestions();
   syncControls();
   rememberFilters();
   const t0 = performance.now();
@@ -1297,6 +1324,7 @@ function init() {
 
   // Main search wiring
   if (inputEl) {
+    inputEl.addEventListener("input", dismissSuggestions);
     inputEl.addEventListener("input", debounce(submitQuery, 200));
 
     inputEl.form.addEventListener("submit", event => {

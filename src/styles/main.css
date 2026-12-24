@@ -1571,6 +1571,14 @@ body {
   transition: background 0.15s ease;
 }
 
+#review-suggestions {
+  margin-bottom: 16px;
+  color: var(--basil);
+  background: var(--bg-card);
+}
+#review-suggestions:hover { text-decoration: underline; }
+@media print { #review-suggestions { display: none; } }
+
 .recovery-btn:hover {
   background: #e2e8f0;
 }

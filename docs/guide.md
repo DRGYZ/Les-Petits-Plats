@@ -31,7 +31,7 @@ Au bout de trois secondes d’attente, un message propose de recharger la page. 
 
 ## Retrouver une recette avec les ingrédients disponibles
 
-Sélectionnez Poulet, Lait de coco, Tomate et Chocolat dans les raccourcis. Aucun plat ne réunit les quatre. Retirez Tomate et Chocolat avec la suggestion pour retrouver le poulet coco réunionnais. Chaque proposition retire le moins de filtres possible à recherche et durée constantes. Le nombre entre parenthèses indique combien de recettes resteront.
+Sélectionnez Poulet, Lait de coco, Tomate et Chocolat dans les raccourcis. Aucun plat ne réunit les quatre. Retirez Tomate et Chocolat avec la suggestion pour retrouver le poulet coco réunionnais. « Revenir aux suggestions » rétablit les critères de départ pour essayer une autre piste. Un plat ajouté entre-temps reste dans le menu. Le bouton disparaît dès que vous modifiez la recherche ou ses filtres. Chaque proposition retire le moins de filtres possible à recherche et durée constantes. Le nombre entre parenthèses indique combien de recettes resteront.
 
 ## Préparer un menu pour quatre
 
@@ -123,7 +123,7 @@ Pour emporter la liste, ouvrez « Liste de courses » et choisissez « Imprimer 
 - « Des poires » retrouve la charlotte aux poires. La recherche et les surlignages ignorent les articles courants quand la saisie contient un autre mot de trois lettres ou plus. Les filtres restent exacts.
 - Si la recherche « pouelt coco » reste vide, le site propose « poulet coco » avec le nombre exact de recettes. La correction est facultative. Elle garde les autres mots, les filtres et la durée. Deux corrections possibles ou plusieurs mots inconnus désactivent la suggestion.
 
-- Le raccourci **Voir aussi** reprend le dernier mot de la recherche et conserve les filtres et la durée. En l’absence de résultats, les suggestions indiquent combien de recettes retrouver en retirant un mot ou un critère. **Tout afficher** réinitialise la recherche.
+- Le raccourci **Voir aussi** reprend le dernier mot de la recherche et conserve les filtres et la durée. **Rétablir ma recherche** retrouve le texte complet. En l’absence de résultats, les suggestions indiquent combien de recettes retrouver en retirant un mot ou un critère. **Tout afficher** réinitialise la recherche.
 
 Un **debounce** est appliqué aux champs de recherche afin d’éviter des recalculs inutiles lors de la saisie utilisateur.
 
