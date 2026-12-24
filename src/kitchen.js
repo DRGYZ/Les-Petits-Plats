@@ -93,13 +93,14 @@
     if (element.textContent !== value) element.textContent = value;
   }
 
-  function nextTimer() {
-    return [...timers.values()].sort((a, b) => a.deadline - b.deadline)[0];
+  function timersByDeadline() {
+    return [...timers.values()].sort((a, b) => a.deadline - b.deadline);
   }
 
   function tick() {
     const now = Date.now();
-    const first = nextTimer();
+    const ordered = timersByDeadline();
+    const first = ordered[0];
     const finished = [];
     let running = false;
     for (const entry of timers.values()) {
@@ -126,10 +127,16 @@
     updateText(announcements, message(finished.filter(entry => entry !== timedStep)));
     updateText(alert, dialog.open ? "" : message(finished));
     if (first) {
-      updateText(resumeTimer.querySelector("span"), " · Revoir " + first.label);
+      // The button always opens the first unacknowledged alarm. Keep
+      // the next cooking deadline visible while that alarm is waiting.
+      const following = finished.length ? ordered[finished.length] : null;
       const count = timers.size > 1 ? finished.length + "/" + timers.size + " " : "";
-      updateText(remaining, finished.length ? count + (finished.length > 1 ? "écoulés" : "écoulé")
-        : timerReading(first, now).time);
+      const elapsed = count + (finished.length > 1 ? "écoulés" : "écoulé");
+      const label = timers.size === 1 ? "Minuteur" : "Minuteurs (" + timers.size + ")";
+      updateText(resumeTimer.querySelector("b"), following ? elapsed + " · puis" : label);
+      updateText(remaining, following ? timerReading(following, now).time
+        : finished.length ? elapsed : timerReading(first, now).time);
+      updateText(resumeTimer.querySelector("span"), (following ? " · " + following.name + " · Revoir le minuteur de " : " · Revoir ") + first.label);
     }
     const title = finished.length ? "Temps écoulé" : first && "Fin à " + first.finish;
     timerTitle = title ? title + " · Les Petits Plats" : pageTitle;
@@ -148,7 +155,7 @@
 
   function showTimer(preferredId) {
     const current = timers.get(dish.id);
-    timedStep = current ?? timers.get(preferredId) ?? nextTimer();
+    timedStep = current ?? timers.get(preferredId) ?? timersByDeadline()[0];
     const options = current ? [] : stepTimers(dish.steps[index]);
     if (!timedStep) status.textContent = "";
     const changingChoice = choices.contains(document.activeElement);
@@ -174,7 +181,6 @@
     if (timedStep) {
       returnToStep.hidden = timedStep === current && timedStep.index === index;
       timerLabel.textContent = timedStep.label + " · fin à " + timedStep.finish;
-      resumeTimer.querySelector("b").textContent = timers.size === 1 ? "Minuteur" : "Minuteurs (" + timers.size + ")";
     }
     const shortcuts = [...timers.values()].filter(item => item !== timedStep).map(item => item.shortcut);
     // Left and Right also work while a shortcut is focused. Do not
@@ -348,7 +354,7 @@
     refreshTimer();
     positions.clear();
     openedFromTimer = opener === resumeTimer;
-    if (openedFromTimer) timedStep = nextTimer();
+    if (openedFromTimer) timedStep = timersByDeadline()[0];
     if (openedFromTimer && !timedStep) return;
     if (openedFromTimer) positions.set(timedStep.id, timedStep.index);
     showDish(openedFromTimer ? timedStep.id : Number(opener.dataset.cook || opener.dataset.cookCard));

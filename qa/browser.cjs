@@ -1291,7 +1291,9 @@ async function checkParallelTimers(page) {
   assert.match(await page.locator('#timer-updates').textContent(), /Tartiflette/)
   await page.keyboard.press('Escape')
   const resume = page.locator('#timer-resume')
-  assert.equal(await resume.locator('strong').innerText(), '1/3 écoulé')
+  assert.match(await resume.innerText(), /1\/3 écoulé · puis\s+9:00/)
+  assert.match(await resume.textContent(), /Brownie · Revoir le minuteur de Tartiflette/)
+  assert(await resume.evaluate(button => button.getBoundingClientRect().right <= innerWidth))
   // Check a timed dish from a standalone recipe without losing the
   // current instruction, the smaller batch or the three-dish menu.
   await page.locator('[data-cook-card="4"]').press('Enter')
