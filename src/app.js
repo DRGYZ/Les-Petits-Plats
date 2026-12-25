@@ -98,7 +98,7 @@ function isIngredientMatched(ingredientName, tokens = tokenize(state.query)) {
   const trimmed = state.query.trim();
   if (trimmed.length < 3) return false;
   const terms = ingredientText(normIng);
-  return tokens.some((t) => matchesTerm(terms, t, tokens));
+  return tokens.some((t) => t !== noOven && matchesTerm(terms, t, tokens));
 }
 
 // ---- Rendering: Cards ----
@@ -556,7 +556,8 @@ function updateSearchStatus() {
 
   statusEl.className = "search-status";
   const tokens = tokenize(trimmed);
-  const last = tokens.at(-1);
+  // Keep the equipment constraint when offering a broader search.
+  const last = tokens.includes(noOven) ? noOven : tokens.at(-1);
   const count = tokens.length > 1 && last.length >= 3
     ? runFilterPipeline(recipes, last, state.selected, state.maxMinutes).length
     : 0;

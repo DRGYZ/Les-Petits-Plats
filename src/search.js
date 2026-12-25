@@ -55,6 +55,17 @@ for (const singular of [
   for (const form of forms) wordForms.set(form, pattern);
 }
 
+// "Fourchette" is a fork, not an oven. Check the instructions as well
+// as the named appliance so a recipe that finishes in the oven stays out.
+const ovenUse = /\b(?:fours?|enfourn\w*)\b/;
+const noOven = "sans four";
+
+function matchesRecipeTerm(recipe, term, tokens) {
+  return term === noOven
+    ? getRecipeFacets(recipe).appliances.has(noOven)
+    : matchesTerm(getBlob(recipe), term, tokens);
+}
+
 // Distinguish the dish or fruit from the same words in a utensil or
 // compound ingredient. Keep word order independent for multi-term queries.
 function matchesTerm(text, term, tokens) {
@@ -90,7 +101,8 @@ function tokenize(str) {
   if (!n) return [];
   // Matching uses AND, so repeats cannot change the result. Check each
   // distinct word once, even when a long pasted list repeats ingredients.
-  const tokens = [...new Set(n.split(" "))];
+  // Keep the entire constraint intact through corrections and suggestions.
+  const tokens = [...new Set(n.match(/sans four\b|\S+/g))];
   if (tokens.length === 1) return tokens;
   const terms = tokens.filter(word => !queryFillers.has(word));
   return terms.some(word => word.length >= 3) ? terms : tokens;
@@ -117,7 +129,11 @@ function getRecipeFacets(recipe) {
     const label = typeof item === "string" ? item : item.ingredient;
     add(facets.ingredients, label, ingredientKey(label));
   }
-  if (recipe.appliance) add(facets.appliances, recipe.appliance);
+  if (recipe.appliance) {
+    add(facets.appliances, recipe.appliance);
+    const equipment = [recipe.appliance, recipe.description, ...(recipe.ustensils || [])];
+    if (!ovenUse.test(normalize(equipment.join(" ")))) add(facets.appliances, "Sans four", noOven);
+  }
   for (const label of recipe.ustensils || []) add(facets.ustensils, label);
   recipeFacets.set(recipe, facets);
   return facets;
@@ -136,7 +152,7 @@ function buildBlob(r) {
 function searchFunctional(arr, q) {
   const tokens = tokenize(q);
   if (tokens.length < 1) return arr;
-  return arr.filter((r) => tokens.every((t) => matchesTerm(getBlob(r), t, tokens)));
+  return arr.filter((r) => tokens.every((t) => matchesRecipeTerm(r, t, tokens)));
 }
 
 function searchLoops(arr, q) {
@@ -145,10 +161,9 @@ function searchLoops(arr, q) {
   const out = [];
   for (let i = 0; i < arr.length; i++) {
     const r = arr[i];
-    const blob = getBlob(r);
     let ok = true;
     for (let j = 0; j < tokens.length; j++) {
-      if (!matchesTerm(blob, tokens[j], tokens)) {
+      if (!matchesRecipeTerm(r, tokens[j], tokens)) {
         ok = false;
         break;
       }
@@ -162,7 +177,8 @@ let SEARCH_IMPL = searchFunctional;
 
 // Rank the cards after filtering. Both engines and the benchmark keep the
 // original order. Each group also keeps catalogue order for equal matches.
-function titleMatchesFirst(list, tokens) {
+function titleMatchesFirst(list, terms) {
+  const tokens = terms.filter(term => term !== noOven);
   if (!tokens.length || list.length < 2) return list;
   const exact = [];
   const titles = [];
@@ -287,13 +303,13 @@ function oneEditApart(left, right) {
 
 function suggestCorrection(catalogue, tokens, selected, maxMinutes) {
   if (!tokens.length || tokens.length > 12 || tokens.some(word => word.length > 32)) return null;
-  const unknown = tokens.filter(word => !catalogue.some(recipe => matchesTerm(getBlob(recipe), word, tokens)));
+  const unknown = tokens.filter(word => !catalogue.some(recipe => matchesRecipeTerm(recipe, word, tokens)));
   if (unknown.length !== 1 || unknown[0].length < 4) return null;
   const typo = unknown[0];
   const rest = tokens.filter(word => word !== typo);
   const candidates = new Set();
   for (const recipe of runFilterPipeline(catalogue, "", selected, maxMinutes)) {
-    if (!rest.every(word => matchesTerm(getBlob(recipe), word, tokens))) continue;
+    if (!rest.every(word => matchesRecipeTerm(recipe, word, tokens))) continue;
     const ingredients = [...getRecipeFacets(recipe).ingredients.keys()];
     for (const label of [recipe.name, ...ingredients]) {
       for (const word of tokenize(label)) {
@@ -328,6 +344,7 @@ function suggestQueries(catalogue, tokens, selected, minutes, limits) {
 
   // Removing a word never changes the time budget.
   for (let i = tokens.length - 1; i >= 0 && options.length < 3; i--) {
+    if (tokens[i] === noOven) continue;
     const query = tokens.filter((_, j) => i !== j).join(" ");
     if (query.length < 3) continue;
     const count = runFilterPipeline(catalogue, query, selected, minutes).length;

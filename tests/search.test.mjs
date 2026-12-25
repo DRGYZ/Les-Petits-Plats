@@ -32,6 +32,9 @@ const cocoFacets = {
   ustensils: ["cuillère à soupe"],
 };
 const cases = [
+  ["appliance exclusion", "recettes avec du chocolat sans four", {}, [15, 41, 42, 44]],
+  ["appliance exclusion facet", "chocolat", { appliances: ["Sans four"] }, [15, 41, 42, 44]],
+  ["equipment conflict", "sans four", { appliances: ["Four"] }, []],
   ["empty search", "", {}, Array.from(recipes, (recipe) => recipe.id)],
   ["salted butter without saler", "beurre salé", {}, [15, 27]],
   ["split peas without casserole", "cassé", {}, [30]],
@@ -429,5 +432,24 @@ test("a compound ingredient outranks terms spread across the instructions", () =
     assert.deepEqual(ids("recettes avec du fromage blanc"), [33, 32]);
     assert.deepEqual(ids("jus de citron").slice(0, 4), [1, 17, 33, 47]);
     assert.deepEqual(ids("glace sucre"), ids("sucre glace"));
+  }
+});
+
+test("sans four checks instructions, keeps forks and stays intact during typo recovery", () => {
+  const dishes = [
+    { appliance: "Poêle", ustensils: ["Fourchette"] },
+    { appliance: "Poêle", description: "Enfourner le plat." },
+    { appliance: "Poêle", description: "Finir au four." },
+    { appliance: "Four" },
+  ];
+  for (const engine of [searchFunctional, searchLoops]) {
+    assert.deepEqual(Array.from(engine(dishes, "SANS FOUR")), [dishes[0]]);
+    assert.equal(engine(dishes, "sans fourchette").length, 0);
+    setEngine(engine);
+    const suggest = runInContext("suggestQueries", context);
+    const options = suggest(recipes, ["chocloat", "sans four"], selectFacets(), 0, []);
+    assert.equal(options[0].query, "chocolat sans four");
+    assert.equal(options[0].count, 4);
+    assert(options.every(option => option.query.includes("sans four")));
   }
 });
