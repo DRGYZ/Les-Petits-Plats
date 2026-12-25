@@ -5,6 +5,7 @@ function emptyMenu() {
     portions: 0,
     shoppingOpen: false,
     showSources: false,
+    byAisle: false,
     onlyMissing: false,
     checkedItems: new Set(),
     completedSteps: new Map(),
@@ -37,10 +38,37 @@ function restoreMenu(state, shared, view) {
   return returning;
 }
 
+// Move the entire menu into the undo slot before replacing its collections.
+// Search and catalogue fields stay live and never enter the snapshot.
+function clearMenu(state) {
+  const empty = emptyMenu();
+  const previous = Object.fromEntries(Object.keys(empty).map(key => [key, state[key]]));
+  Object.assign(state, empty);
+  return previous;
+}
+
+// Keep the menu order and take progress with each dish, in either direction.
+function addToMenu(state, solo, id, replaceId) {
+  if (state.compareIds.has(id)) return;
+  if (state.compareIds.size >= 3) {
+    if (!state.compareIds.has(replaceId)) return;
+    state.compareIds = new Set([...state.compareIds].map(current => current === replaceId ? id : current));
+    if (state.completedSteps.has(replaceId)) {
+      solo.set(replaceId, state.completedSteps.get(replaceId));
+      state.completedSteps.delete(replaceId);
+    }
+  } else state.compareIds.add(id);
+  if (solo.has(id)) {
+    state.completedSteps.set(id, solo.get(id));
+    solo.delete(id);
+  }
+}
+
 function removeRecipe(state, id) {
+  if (state.compareIds.size === 1 && state.compareIds.has(id)) return clearMenu(state);
   state.compareIds.delete(id);
   state.completedSteps.delete(id);
-  if (!state.compareIds.size) Object.assign(state, emptyMenu());
+  return null;
 }
 
 // A closed panel can still lose a recipe. Invalidate checked quantities
@@ -90,7 +118,7 @@ const countLabels = new Set(["citrons", "sachets", "tranches", "tiges", "verres"
 // exact fraction, leaving approximate quantities and metric units decimal.
 function countAmount(value) {
   const whole = Math.floor(value);
-  for (const denominator of [2, 3, 4, 6, 8]) {
+  for (const denominator of [2, 3, 4, 5, 6, 8, 10, 12]) {
     const numerator = (value - whole) * denominator;
     const rounded = Math.round(numerator);
     if (rounded > 0 && rounded < denominator && Math.abs(rounded - numerator) < 1e-9) {
@@ -179,7 +207,13 @@ function shoppingList(selection, portions) {
       ? { quantity: quantity / 1000, unit: largeUnit }
       : { quantity, unit };
     const amount = formatIngredientAmount(display, 1, 1);
-    return { name, amount, sources, key: JSON.stringify([ingredientKey(name), unit, amount]) };
+    // Round up only the number of whole eggs to have on hand, after
+    // combining recipes. The quantities used in the kitchen stay exact.
+    const ingredient = ingredientKey(name);
+    const eggs = !unit && (ingredient === "oeuf" || ingredient === "oeuf dur");
+    const whole = eggs && Number.isFinite(quantity) && Math.abs(quantity - Math.round(quantity)) > 1e-9
+      ? Math.ceil(quantity) : null;
+    return { name, amount, whole, sources, key: JSON.stringify([ingredient, unit, amount]) };
   }).sort((a, b) => a.name.localeCompare(b.name, "fr"));
 
   // Steps sometimes mention items missing from the measured ingredients.
@@ -195,20 +229,121 @@ function shoppingList(selection, portions) {
   return totals;
 }
 
+// Use exact catalogue keys. For example, coconut milk belongs with the
+// shelf-stable goods, while milk and cream go together in the dairy aisle.
+const aisles = [
+  ["Fruits et légumes", [
+    "ail", "ananas", "banane", "basilic", "carotte", "champignons de paris", "citron", "citron vert", "jus de citron",
+    "concombre", "courgette", "echalote", "feuilles de laitue", "fraise", "haricots verts", "kiwi",
+    "mache", "mangue", "menthe", "oignon", "orange", "oseille", "pasteque", "patate douce", "petits pois",
+    "poireau", "poivron rouge", "pomme", "pommes de terre", "rhubarbe", "salade verte", "tomate", "tomates cerises",
+  ]],
+  ["Boulangerie", ["pain", "pain de mie"]],
+  ["Épicerie salée", [
+    "coulis de tomate", "creme de coco", "cumin", "huile d olive", "lait de coco", "lasagnes", "macaronis",
+    "mais", "mayonnaise", "moutarde de dijon", "noix de muscade", "olives", "paprika", "pennes", "pois casse",
+    "pois chiches", "riz blanc", "spaghettis", "tagliatelles", "thon en miettes", "tomates pelees", "vermicelles",
+    "vinaigre balsamique", "vinaigre de cidre", "vinaigrette",
+  ]],
+  ["Épicerie sucrée et pâtisserie", [
+    "bicarbonate", "boudoirs", "chocolat", "chocolat au lait", "chocolat noir", "chocolat noir en pepites",
+    "farine", "farine de ble noir", "maizena", "miel", "noix", "poires au jus", "poudre d amandes",
+    "pruneaux", "sucre", "sucre en poudre", "sucre glace", "sucre roux", "sucre vanille",
+  ]],
+  ["Boissons", ["eau", "vin blanc sec", "vin rouge"]],
+  ["Produits frais et œufs", [
+    "beurre", "beurre fondu", "beurre sale", "creme fraiche", "creme liquide", "emmental", "fromage a raclette",
+    "fromage blanc", "fromage de chevre", "gruyere", "gruyere rape", "lait", "mascarpone", "mozzarella", "oeuf",
+    "oeuf dur", "parmesan", "pate a pizza", "pate brisee", "pate feuilletee", "pate sablee", "reblochon",
+  ]],
+  ["Viandes et poissons", [
+    "blanc de dinde", "jambon de parme", "jambon fume", "lardons", "poulet", "saucisse bretonne ou de toulouse",
+    "saumon fume", "thon rouge ou blanc", "viande hachee", "viande hachee 1 de matiere grasse",
+  ]],
+  ["Surgelés", ["glace a la vanille", "glacons"]],
+];
+const aisleByKey = new Map(aisles.flatMap(([label, keys]) => keys.map(key => [key, label])));
+
+function shoppingGroups(items, byAisle) {
+  if (!byAisle) return [["", items]];
+  const labels = [...aisles.map(([label]) => label), "Autres", "À vérifier"];
+  const groups = new Map(labels.map(label => [label, []]));
+  for (const item of items) {
+    const label = item.dish ? "À vérifier" : aisleByKey.get(ingredientKey(item.name)) ?? "Autres";
+    groups.get(label).push(item);
+  }
+  return [...groups].filter(([, rows]) => rows.length);
+}
+
 // The link and the printed sheets follow the order chosen by the cook.
 function selectedRecipes(catalogue, ids) {
   return Array.from(ids, id => catalogue.find(recipe => recipe.id === id)).filter(Boolean);
 }
 
+function shoppingAmount(amount, whole) {
+  if (whole) return amount + " · prévoir " + whole;
+  return amount || "à prévoir";
+}
+
 // Plain text travels well between notes apps. Include only items still needed.
-function shoppingNote(selection, portions, checked) {
+function shoppingNote(selection, portions, checked, byAisle = false) {
   const remaining = shoppingList(selection, portions).filter(item => !checked.has(item.key));
   return [
     "Liste de courses · " + (portions ? portions + " pers." : "quantités d’origine"),
     selection.map(recipe => recipe.name).join(" · "),
-    "",
-    ...remaining.map(item => item.dish
-      ? "☐ À vérifier pour " + item.dish + " · " + item.name
-      : "☐ " + item.name + " — " + (item.amount || "à prévoir")),
+    ...shoppingGroups(remaining, byAisle).flatMap(([label, rows]) => [
+      "", ...(label ? [label] : []),
+      ...rows.map(item => item.dish
+        ? "☐ À vérifier pour " + item.dish + " · " + item.name
+        : "☐ " + item.name + " — " + shoppingAmount(item.amount, item.whole)),
+    ]),
   ].join("\n");
+}
+
+// Four instructions contain measures outside the ingredient table. Match
+// their full phrases so times, temperatures and unrelated numbers stay put.
+function scaledInstruction(step, portions) {
+  return step
+    .replace("1 à 2 cuillères à soupe de crème de coco pour 2 personnes",
+      () => countAmount(portions / 2) + " à " + portions + " cuillère" + (portions > 1 ? "s" : "") + " à soupe de crème de coco")
+    .replace("25 cl d’eau par personne", () => (portions % 4 ? portions * 25 + " cl" : portions / 4 + " L") + " d’eau")
+    .replace("un grand verre d’eau pour 4 personnes", () => glassAmount(portions / 4, "grand") + " d’eau")
+    .replace("un petit verre de rhum pour 6 personnes", () => glassAmount(portions / 6, "petit") + " de rhum");
+}
+
+function glassAmount(amount, size) {
+  const unit = amount >= 2 ? size + "s verres" : size + " verre";
+  return countAmount(amount) + (amount < 1 ? " de " : " ") + unit;
+}
+
+function recipeSteps(r, portions) {
+  const steps = r.description.split(/(?<=[.!?])\s+(?=\p{Lu})/u);
+  if (!portions || portions === r.servings) return steps;
+  return steps.map(step => scaledInstruction(step, portions));
+}
+
+// Keep each published duration or temperature intact, including ranges
+// and qualifiers. Only the matching text receives emphasis.
+const stepCue = /\b(?:(?:au moins|environ) )?(\d+)(?: à (\d+))? (minutes?|heures?|°C)\b/gi;
+
+// Every range keeps its original start, even across a suspended tab.
+function timerReading(entry, now) {
+  const seconds = Math.max(0, Math.ceil((entry.deadline - now) / 1000));
+  const time = Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0");
+  return { time, finished: seconds === 0, canExtend: seconds === 0 && now < entry.limit };
+}
+
+// Only an explicit range links two deadlines. Independent instructions
+// such as "1 heure puis 5 minutes" remain separate timer choices.
+function stepTimers(step) {
+  const choices = new Map();
+  for (const [, start, end, unit] of step.matchAll(stepCue)) {
+    if (unit.startsWith("°")) continue;
+    const factor = /^h/i.test(unit) ? 60 : 1;
+    const first = Number(start) * factor;
+    const last = Number(end) * factor;
+    if (first > 0) choices.set(first, last > first ? last : null);
+    if (last > 0) choices.set(last, null);
+  }
+  return Array.from(choices, ([minutes, maximum]) => ({ minutes, maximum }));
 }

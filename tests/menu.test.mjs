@@ -5,6 +5,31 @@ import { context } from "./load-app.mjs";
 
 const recipes = runInContext("recipes", context);
 
+test("every grocery has one aisle, without changing quantities or losing reminders", () => {
+  const { shoppingList, shoppingGroups } = context;
+  const items = shoppingList(recipes, 4);
+  const groups = new Map(shoppingGroups(items, true));
+  assert(!groups.has("Autres"));
+  const keys = rows => Array.from(rows, item => item.key).sort();
+  assert.deepEqual(keys([...groups.values()].flat()), keys(items));
+  assert.deepEqual(keys(groups.get("À vérifier")), keys(items.filter(item => item.dish)));
+  assert(groups.get("Fruits et légumes").some(item => item.name === "Jus de citron"));
+  assert(groups.get("Épicerie salée").some(item => item.name === "Lait de coco"));
+  assert(groups.get("Produits frais et œufs").some(item => item.name === "Lait"));
+  assert.equal(shoppingGroups([{ name: "Nouveauté" }], true)[0][0], "Autres");
+});
+
+test("copied groceries skip finished aisles and keep each remaining line intact", () => {
+  const { shoppingList, shoppingNote } = context;
+  const menu = [recipes[2], recipes[0]];
+  const taken = new Set(shoppingList(menu, 4).filter(item => item.name === "Poulet").map(item => item.key));
+  const grouped = shoppingNote(menu, 4, taken, true);
+  assert(!grouped.includes("Viandes et poissons"));
+  assert(grouped.includes("Fruits et légumes"));
+  const lines = note => note.split("\n").filter(line => line.startsWith("☐")).sort();
+  assert.deepEqual(lines(grouped), lines(shoppingNote(menu, 4, taken)));
+});
+
 test("the crumble shows its estimated yield and scales consistently in the kitchen and shopping list", () => {
   runInContext("Object.assign(state, emptyMenu())", context);
   const crumble = recipes.find(recipe => recipe.id === 39);
@@ -14,6 +39,21 @@ test("the crumble shows its estimated yield and scales consistently in the kitch
   assert.match(cook(39).amounts, /estimée à 4 personnes.*40 personnes/);
   assert.match(cook(39, 2).amounts, /50\u00a0g/);
   assert.equal(shopping([crumble], 2).find(item => item.name === "Farine").amount, "50\u00a0g");
+});
+
+test("a kitchen sheet keeps every step, equipment and the current portions without menu controls", () => {
+  runInContext("Object.assign(state, emptyMenu())", context);
+  const cook = runInContext("cookingRecipe", context);
+  const sheet = runInContext("kitchenSheet", context);
+  for (const recipe of recipes) {
+    const dish = cook(recipe.id, 2);
+    const html = sheet(dish);
+    assert.ok(html.includes(dish.amounts));
+    assert.match(html, /Pour 2 pers/);
+    assert.match(html, /Ustensiles/);
+    assert.equal(html.match(/<li>/g).length, dish.steps.length);
+    assert.doesNotMatch(html, /<(button|input|img)\b/);
+  }
 });
 
 test("comparison scales from original quantities and preserves missing units", () => {
@@ -198,8 +238,144 @@ test("removing the final dish resets the whole menu without losing catalogue fil
   assert.equal(state.completedSteps.size, 0);
   assert.ok(state.checkedItems.size > 0);
   assert.ok(state.checkedItems.size < rows.length);
-  removeRecipe(state, 3);
+  state.completedSteps.set(3, new Set([1]));
+  const snapshot = removeRecipe(state, 3);
+  assert.deepEqual([...snapshot.compareIds], [3]);
+  assert.deepEqual([...snapshot.completedSteps.get(3)], [1]);
+  assert.ok(snapshot.checkedItems.size > 0);
+  assert.equal("query" in snapshot, false);
+  assert.equal(state.completedSteps.size, 0);
   assert.equal(state.checkedItems.size, 0);
   assert.equal(state.showSources, false);
   assert.equal(state.query, "coco");
+});
+
+test("kitchen cues preserve ranges, minimums and temperatures without interpreting markup", () => {
+  const step = runInContext("stepMarkup", context);
+  assert.equal(step("Cuire 20 à 25 minutes à 180 °C."),
+    'Cuire <strong class="step-cue">20 à 25 minutes</strong> à <strong class="step-cue">180 °C</strong>.');
+  assert.match(step("Laisser au moins 2 heures."), />au moins 2 heures</);
+  assert.match(step("Enfourner à environ 220 °C."), />environ 220 °C</);
+  assert.equal(step("Ajouter 2 œufs & <b>mélanger"), "Ajouter 2 œufs &amp; &lt;b&gt;mélanger");
+  const steps = runInContext("recipeSteps", context);
+  const escape = runInContext("escapeHTML", context);
+  for (const recipe of recipes) {
+    for (const instruction of steps(recipe)) {
+      assert.equal(step(instruction).replace(/<[^>]*>/g, ""), escape(instruction));
+    }
+  }
+});
+
+test("a step offers only stated durations, with both ends of a range", () => {
+  const timers = runInContext("stepTimers", context);
+  const minutes = text => timers(text).map(option => option.minutes);
+  assert.deepEqual([...minutes("Cuire 20 à 25 minutes à 180 °C.")], [20, 25]);
+  assert.deepEqual([...minutes("Au moins 2 heures. Encore 1 minute.")], [120, 1]);
+  assert.deepEqual([...minutes("Environ 1 heure ou 60 minutes.")], [60]);
+  assert.deepEqual([...minutes("Chauffer quelques minutes à 200 °C.")], []);
+});
+
+test("a second deadline belongs only to the lower end of the same range", () => {
+  const timers = runInContext("stepTimers", context);
+  const options = text => Array.from(timers(text), t => [t.minutes, t.maximum]);
+  assert.deepEqual(options("Cuire 20 à 25 minutes à 180 °C."), [[20, 25], [25, null]]);
+  assert.deepEqual(options("1 à 2 heures"), [[60, 120], [120, null]]);
+  assert.deepEqual(options("Cuire 5 minutes puis attendre 10 minutes."), [[5, null], [10, null]]);
+  assert.deepEqual(recipes.filter(r => timers(r.description).some(t => t.maximum)).map(r => r.id).join(), "8,36,45");
+});
+
+test("explicit preparation amounts scale without changing the instructions' timing or order", () => {
+  const split = runInContext("recipeSteps", context);
+  const timers = runInContext("stepTimers", context);
+  const steps = (id, parts) => split(recipes.find(r => r.id === id), parts).join(" ");
+  assert.match(steps(2, 1), /selon le goût, ajouter 1\/2 à 1 cuillère à soupe/);
+  assert.match(steps(2, 6), /3 à 6 cuillères à soupe/);
+  assert.match(steps(27, 8), /2 L d’eau/);
+  assert.match(steps(27, 6), /150 cl d’eau/);
+  assert.match(steps(31, 1), /1\/4 de grand verre/);
+  assert.match(steps(31, 12), /3 grands verres/);
+  assert.match(steps(46, 8), /1 1\/3 petit verre/);
+  assert.match(steps(46, 12), /2 petits verres/);
+  const changed = new Set();
+  for (const recipe of recipes) {
+    const original = split(recipe);
+    assert.deepEqual(split(recipe, recipe.servings), original);
+    for (let parts = 1; parts <= 12; parts++) {
+      const adjusted = split(recipe, parts);
+      assert.equal(adjusted.length, original.length);
+      adjusted.forEach((step, index) => {
+        if (step === original[index]) return;
+        changed.add(recipe.id);
+        assert.deepEqual(timers(step), timers(original[index]));
+      });
+    }
+  }
+  assert.deepEqual([...changed], [2, 27, 31, 46]);
+});
+
+test("replacing a full menu slot keeps order and transfers both dishes' separate progress", () => {
+  const menu = runInContext("emptyMenu()", context);
+  const add = runInContext("addToMenu", context);
+  const solo = new Map([[4, new Set([0])]]);
+  menu.portions = 6;
+  for (const id of [1, 3, 2]) add(menu, solo, id);
+  menu.completedSteps.set(3, new Set([1, 2]));
+  for (const [incoming, outgoing] of [[4, undefined], [4, 99], [1, 3]]) {
+    add(menu, solo, incoming, outgoing);
+    assert.deepEqual([...menu.compareIds], [1, 3, 2]);
+  }
+  add(menu, solo, 4, 3);
+  assert.deepEqual([...menu.compareIds], [1, 4, 2]);
+  assert.equal(menu.portions, 6);
+  assert.deepEqual([...menu.completedSteps.get(4)], [0]);
+  assert.deepEqual([...solo.get(3)], [1, 2]);
+  assert(!menu.completedSteps.has(3));
+  assert(!solo.has(4));
+  add(menu, solo, 3, 4);
+  assert.deepEqual([...menu.completedSteps.get(3)], [1, 2]);
+});
+
+test("independent timers round up, expire and close their own extension windows", () => {
+  const { timerReading } = context;
+  const short = { deadline: 1200000, limit: 1500000 };
+  const long = { deadline: 7200000, limit: 7200000 };
+  assert.equal(timerReading(long, 0).time, "120:00");
+  assert.equal(timerReading(short, 1199999).time, "0:01");
+  assert.equal(timerReading(short, 1200000).finished, true);
+  assert.equal(timerReading(short, 1200000).canExtend, true);
+  assert.equal(timerReading(long, 1200000).time, "100:00");
+  assert.equal(timerReading(short, 1500000).canExtend, false);
+  assert.equal(timerReading(long, 7200000).canExtend, false);
+});
+
+test("all serving sizes keep exact pieces and small spoon fractions", () => {
+  const { formatIngredientAmount: format } = context;
+  for (const recipe of recipes) {
+    for (const item of recipe.ingredients) {
+      if (!Number(item.quantity) || item.unit || item.unite) continue;
+      for (let portions = 1; portions <= 12; portions++) {
+        const amount = format(item, recipe.servings, portions);
+        const value = amount.split(" ").reduce((sum, part) => {
+          const [n, d = 1] = part.split("/").map(Number);
+          return sum + n / d;
+        }, 0);
+        assert(Math.abs(value - item.quantity * portions / recipe.servings) < 1e-9, recipe.name + " " + amount);
+      }
+    }
+  }
+  assert.equal(format({ quantity: 1, unit: "cuillères à soupe" }, 5, 1), "1/5 c. à s.");
+  assert.equal(format({ quantity: 0.5 }, 6, 1), "1/12");
+});
+
+test("whole eggs to have on hand use the combined requirement, never per-dish rounding", () => {
+  const { shoppingList, shoppingNote } = context;
+  const menu = recipes.filter(recipe => [6, 8, 15].includes(recipe.id));
+  const egg = portions => shoppingList(menu, portions).find(item => item.name === "Œuf");
+  assert.deepEqual(Array.from(egg(3).sources, item => item.amount), ["1", "3/5", "9/10"]);
+  assert.equal(egg(3).amount, "2 1/2");
+  assert.equal(egg(3).whole, 3);
+  assert.match(shoppingNote(menu, 3, new Set()), /Œuf — 2 1\/2 · prévoir 3/);
+  assert.equal(egg(6).whole, null);
+  assert.equal(egg(6).amount, "5");
+  assert.doesNotMatch(shoppingNote(menu, 3, new Set([egg(3).key])), /Œuf/);
 });

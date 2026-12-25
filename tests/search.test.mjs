@@ -32,9 +32,31 @@ const cocoFacets = {
   ustensils: ["cuillère à soupe"],
 };
 const cases = [
+  ["appliance exclusion", "recettes avec du chocolat sans four", {}, [15, 41, 42, 44]],
+  ["appliance exclusion facet", "chocolat", { appliances: ["Sans four"] }, [15, 41, 42, 44]],
+  ["equipment conflict", "sans four", { appliances: ["Four"] }, []],
   ["empty search", "", {}, Array.from(recipes, (recipe) => recipe.id)],
+  ["salted butter without saler", "beurre salé", {}, [15, 27]],
+  ["split peas without casserole", "cassé", {}, [30]],
+  ["grated without râper", "râpée", {}, [5, 16, 20, 32, 36, 37, 48]],
+  ["salads including a lettuce leaf", "salades", {}, [4, 9, 11, 13, 24, 33]],
+  ["purées", "purées", {}, [30, 34, 35]],
+  ["tarts including tartlets", "tartes", {}, [5, 6, 7, 43, 50]],
+  ["tartlets only", "tartelette", {}, [7]],
+  ["puff pastry in plural", "recettes avec des pâtes feuilletées", {}, [5, 50]],
+  ["shortcrust in reverse order", "brisées pâtes", {}, [6, 23, 43]],
+  ["sweet pastry with facet", "pâtes sablées", { ingredients: ["Pâte sablée"] }, [7]],
+  ["pizza dough", "pâtes à pizza", {}, [48]],
+  ["limes", "citrons verts", {}, [2, 40]],
+  ["green salads", "salades vertes", {}, [11]],
+  ["sandwiches", "sandwiches", {}, [33]],
+  ["pasta", "pâtes", {}, [16, 20, 21, 24]],
+  ["dough or batter", "pâte", {}, [5, 6, 7, 14, 15, 23, 25, 39, 43, 46, 48, 50]],
+  ["cream plural", "crèmes", {}, creamIds],
   ["accented query", "crème", {}, creamIds],
   ["unaccented query", "creme", {}, creamIds],
+  ["natural recipe request", "recette de brownie", {}, [8]],
+  ["recipe request with facets", "recettes avec du lait de coco et du citron", cocoFacets, [1]],
   ["French articles", "des poires", {}, [42]],
   ["elided articles", "de l’ail", {}, [26, 29, 30]],
   ["articles with facets", "du lait de coco", cocoFacets, [1]],
@@ -234,12 +256,43 @@ test("known plurals match without confusing eggs and beef or pears and leeks", (
     assert.deepEqual(ids("bœuf"), [37]);
     assert.ok(!ids("œuf").includes(37));
     for (const [one, many] of [["œuf", "oeufs"], ["poire", "poires"], ["poireau", "poireaux"],
-      ["orange", "oranges"], ["oignon", "oignons"], ["patate douce", "patates douces"]]) {
+      ["orange", "oranges"], ["oignon", "oignons"], ["patate douce", "patates douces"],
+      ["fromage blanc", "fromages blancs"], ["chocolat noir", "chocolats noirs"],
+      ["glace à la vanille", "glaces à la vanille"], ["poivron rouge", "poivrons rouges"],
+      ["crème fraîche", "crèmes fraîches"], ["œuf dur", "œufs durs"]]) {
       assert.ok(ids(one).length > 0);
       assert.deepEqual(ids(one), ids(many));
     }
     assert.ok(!ids("poire").some(id => ids("poireaux").includes(id)));
     assert.ok(ids("poiv").length > 0);
+  }
+});
+
+test("pasting repeated ingredients does not multiply the compound-word checks", () => {
+  const tokenize = runInContext("tokenize", context);
+  const query = "pommes de terre ".repeat(3000);
+  assert.deepEqual([...tokenize(query)], ["pommes", "terre"]);
+  for (const engine of [searchFunctional, searchLoops]) {
+    assert.deepEqual(engine(recipes, query), engine(recipes, "pommes de terre"));
+  }
+});
+
+test("common dish names stay distinct from compound ingredients and utensils", () => {
+  for (const engine of [searchFunctional, searchLoops]) {
+    const ids = query => resultIds(engine, query, selectFacets());
+    assert.deepEqual(ids("pommes"), [6, 11, 12, 39]);
+    assert.deepEqual(ids("pomme"), ids("pommes"));
+    assert.deepEqual(ids("pomme de terre"), [10, 13, 26, 28, 31, 35]);
+    assert.deepEqual(ids("terre pommes"), ids("pomme de terre"));
+    assert.deepEqual(ids("soupes"), [26, 27, 28]);
+    assert.deepEqual(ids("soupe"), ids("soupes"));
+    assert.deepEqual(ids("cuillère à soupe"), [1, 2, 32, 38]);
+    assert.deepEqual(ids("soupe de pommes de terre"), [26, 28]);
+    assert.deepEqual(ids("sel"), [27, 31]);
+    assert.deepEqual(ids("cru"), [2]);
+    assert.deepEqual(ids("thé"), []);
+    assert.deepEqual(ids("crum"), [39]);
+    assert.equal(engine([{ name: "Soupe", ustensils: ["Cuillère à soupe"] }], "soupe").length, 1);
   }
 });
 
@@ -252,6 +305,19 @@ test("ingredient words inside unrelated preparation and tool names are not hits"
     }
     assert.equal(engine([unrelated], "cocot").length, 1);
     assert.equal(engine([unrelated], "laitue").length, 1);
+  }
+});
+
+test("recipe phrases preserve all 50 title searches and keep meaningful modifiers", () => {
+  const tokenize = runInContext("tokenize", context);
+  assert.deepEqual([...tokenize("recettes avec du lait et du chocolat")], ["lait", "chocolat"]);
+  assert.deepEqual([...tokenize("recette sans lait")], ["sans", "lait"]);
+  assert.deepEqual([...tokenize("avec")], ["avec"]);
+  for (const recipe of recipes) {
+    const expected = searchFunctional(recipes, recipe.name);
+    for (const engine of [searchFunctional, searchLoops]) {
+      assert.deepEqual(engine(recipes, "recette de " + recipe.name), expected, recipe.name);
+    }
   }
 });
 
@@ -310,4 +376,80 @@ test("closest filters preserve the typed query and the duration in both engines"
     assert.equal(closest(recipes, "poulet coco", selected, 15).length, 0);
   }
   setEngine(searchFunctional);
+});
+
+test("typo recovery exposes the smallest usable duration and exact counts without changing filters", () => {
+  const { suggestQueries, tokenize } = runInContext("({ suggestQueries, tokenize })", context);
+  const limits = [0, 15, 30, 45, 60];
+  for (const engine of [searchFunctional, searchLoops]) {
+    setEngine(engine);
+    for (const [input, query, minutes] of [
+      ["puréee", "puree", 30], ["citorn", "citron", 15],
+      ["pouelt coco", "poulet coco", 0], ["charlottte", "charlotte", 0],
+    ]) {
+      const selected = selectFacets();
+      const options = suggestQueries(recipes, tokenize(input), selected, 15, limits);
+      assert.equal(options[0].query, query);
+      assert.equal(options[0].minutes, minutes);
+      for (const option of options) {
+        const matches = runFilterPipeline(recipes, option.query, selected, option.minutes);
+        assert.equal(option.count, matches.length);
+        assert.ok(option.count > 0);
+      }
+    }
+    const selected = selectFacets({ ingredients: ["Chocolat"] });
+    assert.equal(suggestQueries(recipes, ["pureee"], selected, 15, limits).length, 0);
+    assert.deepEqual([...selected.ingredients], ["chocolat"]);
+  }
+});
+
+test("exact titles lead related dishes without changing either engine's order", () => {
+  const { titleMatchesFirst, tokenize } = runInContext("({ titleMatchesFirst, tokenize })", context);
+  for (const search of [searchFunctional, searchLoops]) {
+    const ranked = query => titleMatchesFirst(search(recipes, query), tokenize(query));
+    for (const recipe of recipes) {
+      assert.equal(ranked(recipe.name)[0], recipe, recipe.name);
+      assert.equal(ranked("recette de " + recipe.name)[0], recipe, recipe.name);
+    }
+    const original = search(recipes, "tomate");
+    const result = titleMatchesFirst(original, tokenize("tomate"));
+    assert.deepEqual(Array.from(result.slice(0, 3), r => r.name), [
+      "Salade tomate, mozzarella et pommes", "Gratin de pâtes à la tomate", "Soupe de tomates",
+    ]);
+    assert.deepEqual(Array.from(result.slice(3)), Array.from(original).filter(r => !r.name.includes("tomate")));
+    assert.equal(original[0].id, 2);
+    assert.deepEqual(Array.from(ranked("limonade"), r => r.id), [40, 1]);
+    assert.deepEqual(Array.from(ranked("riz"), r => r.id), [4, 3]);
+    assert.deepEqual(Array.from(search(recipes, "riz"), r => r.id), [3, 4]);
+  }
+});
+
+test("a compound ingredient outranks terms spread across the instructions", () => {
+  const { titleMatchesFirst, tokenize } = runInContext("({ titleMatchesFirst, tokenize })", context);
+  for (const search of [searchFunctional, searchLoops]) {
+    const ids = query => Array.from(titleMatchesFirst(search(recipes, query), tokenize(query)), r => r.id);
+    assert.deepEqual(ids("sucre glace"), [19, 50, 8, 22]);
+    assert.deepEqual(ids("recettes avec du fromage blanc"), [33, 32]);
+    assert.deepEqual(ids("jus de citron").slice(0, 4), [1, 17, 33, 47]);
+    assert.deepEqual(ids("glace sucre"), ids("sucre glace"));
+  }
+});
+
+test("sans four checks instructions, keeps forks and stays intact during typo recovery", () => {
+  const dishes = [
+    { appliance: "Poêle", ustensils: ["Fourchette"] },
+    { appliance: "Poêle", description: "Enfourner le plat." },
+    { appliance: "Poêle", description: "Finir au four." },
+    { appliance: "Four" },
+  ];
+  for (const engine of [searchFunctional, searchLoops]) {
+    assert.deepEqual(Array.from(engine(dishes, "SANS FOUR")), [dishes[0]]);
+    assert.equal(engine(dishes, "sans fourchette").length, 0);
+    setEngine(engine);
+    const suggest = runInContext("suggestQueries", context);
+    const options = suggest(recipes, ["chocloat", "sans four"], selectFacets(), 0, []);
+    assert.equal(options[0].query, "chocolat sans four");
+    assert.equal(options[0].count, 4);
+    assert(options.every(option => option.query.includes("sans four")));
+  }
 });

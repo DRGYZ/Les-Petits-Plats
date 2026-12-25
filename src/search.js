@@ -29,37 +29,82 @@ function ingredientText(key) {
   return ingredientTerms.get(key) || key;
 }
 
-// Fold only known produce and pantry terms. A substring search for "oeuf"
+// Fold only known catalogue terms. A substring search for "oeuf"
 // would also return "boeuf", and "poire" would pick up "poireau".
 const wordForms = new Map();
 for (const singular of [
+  "creme", "poulet", "pizza", "quiche", "salade", "puree", "smoothie", "galette",
+  "crepe", "limonade", "lasagne", "mousse", "compote", "brownie", "tartelette",
+  "gratin", "cookie", "fondant", "crumble", "sandwich", "shake", "charlotte",
+  "sale", "casse", "rape", "tarte", "brisee", "feuilletee", "sablee",
+  "vert", "noir", "blanc", "rouge", "fraiche", "dur", "liquide",
+  "fromage", "chocolat", "glace", "saucisse", "saumon", "jambon", "pain",
   "oeuf", "poire", "poireau", "pruneau", "oignon", "carotte", "citron", "orange",
   "mangue", "fraise", "courgette", "tomate", "concombre", "poivron", "glacon",
   "eau", "ail", "lait", "coco", "ble", "vin", "jus", "mie", "parme", "pois", "vinaigre",
-  "patate", "douce", "echalote", "champignon", "haricot", "amande", "olive",
+  "sel", "the", "four", "cuillere", "patate", "douce", "echalote", "champignon", "haricot", "amande", "olive",
 ]) {
   const forms = [singular];
   if (!singular.endsWith("s")) forms.push(singular + (singular.endsWith("eau") ? "x" : "s"));
   if (singular === "ail") forms.push("aulx");
-  const pattern = new RegExp("\\b(?:" + forms.join("|") + ")\\b");
+  if (singular === "sandwich") forms.push("sandwiches");
+  if (singular === "blanc") forms.push("blanche", "blanches");
+  if (["sale", "casse", "rape", "vert", "noir", "dur"].includes(singular)) forms.push(singular + "e", singular + "es");
+  const matches = singular === "tarte" ? [...forms, "tartelette", "tartelettes"] : forms;
+  const pattern = new RegExp("\\b(?:" + matches.join("|") + ")\\b");
   for (const form of forms) wordForms.set(form, pattern);
 }
 
-function matchesTerm(text, term) {
+// "Fourchette" is a fork, not an oven. Check the instructions as well
+// as the named appliance so a recipe that finishes in the oven stays out.
+const ovenUse = /\b(?:fours?|enfourn\w*)\b/;
+const noOven = "sans four";
+
+function matchesRecipeTerm(recipe, term, tokens) {
+  return term === noOven
+    ? getRecipeFacets(recipe).appliances.has(noOven)
+    : matchesTerm(getBlob(recipe), term, tokens);
+}
+
+// Distinguish the dish or fruit from the same words in a utensil or
+// compound ingredient. Keep word order independent for multi-term queries.
+function matchesTerm(text, term, tokens) {
+  // Bare pâtes means pasta. With a pastry type it is the plural of pâte.
+  if (term === "pate" || term === "pates") {
+    const dough = term === "pate" || tokens.some(word => /^(?:brisee|feuilletee|sablee|pizza)s?$/.test(word));
+    return dough ? /\bpate\b/.test(text) : /\bpates\b/.test(text);
+  }
+  if (term === "pomme" || term === "pommes") {
+    return tokens.includes("terre")
+      ? /\bpommes? de terre\b/.test(text)
+      : /\bpommes?\b(?! de terre\b)/.test(text);
+  }
+  if (term === "soupe" || term === "soupes") {
+    return tokens.includes("cuillere") || tokens.includes("cuilleres")
+      ? /\bcuilleres? a soupe\b/.test(text)
+      : /\bsoupes?\b/.test(text.replace(/\bcuilleres? a soupe\b/g, ""));
+  }
+  if (/^crue?s?$/.test(term)) return /\bcrue?s?\b/.test(text);
   const pattern = wordForms.get(term);
   return pattern ? pattern.test(text) : text.includes(term);
 }
 
-// Only skip French articles when the query includes a searchable term.
-// Keep the original ingredient keys and exact facet labels intact.
-const articles = new Set(["le", "la", "les", "du", "de", "des", "un", "une", "au", "aux", "d", "l"]);
+// "Recettes avec du lait et du coco" asks for both terms, even when
+// the instructions never say "avec". Keep bare queries and exact facets.
+const queryFillers = new Set([
+  "le", "la", "les", "du", "de", "des", "un", "une", "au", "aux", "d", "l",
+  "a", "et", "avec", "recette", "recettes",
+]);
 
 function tokenize(str) {
   const n = normalize(str);
   if (!n) return [];
-  const tokens = n.split(" ");
+  // Matching uses AND, so repeats cannot change the result. Check each
+  // distinct word once, even when a long pasted list repeats ingredients.
+  // Keep the entire constraint intact through corrections and suggestions.
+  const tokens = [...new Set(n.match(/sans four\b|\S+/g))];
   if (tokens.length === 1) return tokens;
-  const terms = tokens.filter(word => !articles.has(word));
+  const terms = tokens.filter(word => !queryFillers.has(word));
   return terms.some(word => word.length >= 3) ? terms : tokens;
 }
 
@@ -84,7 +129,11 @@ function getRecipeFacets(recipe) {
     const label = typeof item === "string" ? item : item.ingredient;
     add(facets.ingredients, label, ingredientKey(label));
   }
-  if (recipe.appliance) add(facets.appliances, recipe.appliance);
+  if (recipe.appliance) {
+    add(facets.appliances, recipe.appliance);
+    const equipment = [recipe.appliance, recipe.description, ...(recipe.ustensils || [])];
+    if (!ovenUse.test(normalize(equipment.join(" ")))) add(facets.appliances, "Sans four", noOven);
+  }
   for (const label of recipe.ustensils || []) add(facets.ustensils, label);
   recipeFacets.set(recipe, facets);
   return facets;
@@ -103,7 +152,7 @@ function buildBlob(r) {
 function searchFunctional(arr, q) {
   const tokens = tokenize(q);
   if (tokens.length < 1) return arr;
-  return arr.filter((r) => tokens.every((t) => matchesTerm(getBlob(r), t)));
+  return arr.filter((r) => tokens.every((t) => matchesRecipeTerm(r, t, tokens)));
 }
 
 function searchLoops(arr, q) {
@@ -112,10 +161,9 @@ function searchLoops(arr, q) {
   const out = [];
   for (let i = 0; i < arr.length; i++) {
     const r = arr[i];
-    const blob = getBlob(r);
     let ok = true;
     for (let j = 0; j < tokens.length; j++) {
-      if (!matchesTerm(blob, tokens[j])) {
+      if (!matchesRecipeTerm(r, tokens[j], tokens)) {
         ok = false;
         break;
       }
@@ -126,6 +174,34 @@ function searchLoops(arr, q) {
 }
 
 let SEARCH_IMPL = searchFunctional;
+
+// Rank the cards after filtering. Both engines and the benchmark keep the
+// original order. Each group also keeps catalogue order for equal matches.
+function titleMatchesFirst(list, terms) {
+  const tokens = terms.filter(term => term !== noOven);
+  if (!tokens.length || list.length < 2) return list;
+  const exact = [];
+  const titles = [];
+  const ingredients = [];
+  const other = [];
+  const query = tokens.join(" ");
+  for (const recipe of list) {
+    const title = normalize(recipe.name);
+    if (tokens.every(term => matchesTerm(title, term, tokens))) {
+      if (tokenize(title).join(" ") === query) exact.push(recipe);
+      else titles.push(recipe);
+      continue;
+    }
+    // "Sucre glace" in one ingredient outranks sugar in the batter
+    // and ice cream in a serving suggestion. Keep both dishes searchable.
+    const together = tokens.length > 1 && Array.from(getRecipeFacets(recipe).ingredients.keys()).some(key => {
+      const terms = ingredientText(key);
+      return tokens.every(term => matchesTerm(terms, term, tokens));
+    });
+    (together ? ingredients : other).push(recipe);
+  }
+  return [...exact, ...titles, ...ingredients, ...other];
+}
 
 // ---- Tag Filtering (shared by applyAll + empty-state recovery) ----
 function matchesTagSelection(r, selectedObj) {
@@ -227,13 +303,13 @@ function oneEditApart(left, right) {
 
 function suggestCorrection(catalogue, tokens, selected, maxMinutes) {
   if (!tokens.length || tokens.length > 12 || tokens.some(word => word.length > 32)) return null;
-  const unknown = tokens.filter(word => !catalogue.some(recipe => matchesTerm(getBlob(recipe), word)));
+  const unknown = tokens.filter(word => !catalogue.some(recipe => matchesRecipeTerm(recipe, word, tokens)));
   if (unknown.length !== 1 || unknown[0].length < 4) return null;
   const typo = unknown[0];
   const rest = tokens.filter(word => word !== typo);
   const candidates = new Set();
   for (const recipe of runFilterPipeline(catalogue, "", selected, maxMinutes)) {
-    if (!rest.every(word => matchesTerm(getBlob(recipe), word))) continue;
+    if (!rest.every(word => matchesRecipeTerm(recipe, word, tokens))) continue;
     const ingredients = [...getRecipeFacets(recipe).ingredients.keys()];
     for (const label of [recipe.name, ...ingredients]) {
       for (const word of tokenize(label)) {
@@ -247,4 +323,32 @@ function suggestCorrection(catalogue, tokens, selected, maxMinutes) {
   const query = tokens.map(word => word === typo ? replacement : word).join(" ");
   const count = runFilterPipeline(catalogue, query, selected, maxMinutes).length;
   return count ? { query, count } : null;
+}
+
+// Prefer an exact fit for the current time budget. A correction that
+// needs longer must be unambiguous across the entire filtered catalogue.
+function suggestQueries(catalogue, tokens, selected, minutes, limits) {
+  if (!tokens.length || tokens.length > 12) return [];
+  const options = [];
+  const correction = suggestCorrection(catalogue, tokens, selected, minutes);
+  if (correction) {
+    options.push({ ...correction, minutes });
+  } else if (minutes) {
+    const longer = suggestCorrection(catalogue, tokens, selected, 0);
+    if (longer) {
+      const matches = runFilterPipeline(catalogue, longer.query, selected);
+      const duration = suggestDuration(matches, minutes, limits);
+      if (duration) options.push({ query: longer.query, ...duration });
+    }
+  }
+
+  // Removing a word never changes the time budget.
+  for (let i = tokens.length - 1; i >= 0 && options.length < 3; i--) {
+    if (tokens[i] === noOven) continue;
+    const query = tokens.filter((_, j) => i !== j).join(" ");
+    if (query.length < 3) continue;
+    const count = runFilterPipeline(catalogue, query, selected, minutes).length;
+    if (count) options.push({ query, count, minutes });
+  }
+  return options;
 }

@@ -28,6 +28,7 @@ const pad2 = (n) => String(n).padStart(2, "0");
 const durationEl = document.getElementById("duration");
 const cardsEl = document.getElementById("cards");
 const emptyEl = document.getElementById("empty");
+const reviewSuggestions = document.getElementById("review-suggestions");
 const countEl = document.getElementById("results-count");
 const inputEl = document.getElementById("main-search");
 const implEl = document.getElementById("impl");
@@ -97,7 +98,7 @@ function isIngredientMatched(ingredientName, tokens = tokenize(state.query)) {
   const trimmed = state.query.trim();
   if (trimmed.length < 3) return false;
   const terms = ingredientText(normIng);
-  return tokens.some((t) => matchesTerm(terms, t));
+  return tokens.some((t) => t !== noOven && matchesTerm(terms, t, tokens));
 }
 
 // ---- Rendering: Cards ----
@@ -139,7 +140,9 @@ function previewPath(original) {
 }
 
 function photoSources(original) {
-  return `${previewPath(original)} 480w, ${original} 800w`;
+  const preview = `${previewPath(original)} 480w`;
+  // Leave the JPEG in src for recovery if the WebP fails.
+  return navigator.connection?.saveData ? preview : `${preview}, ${original} 800w`;
 }
 
 function tryAlternatePhoto(photo) {
@@ -160,19 +163,17 @@ function loadPhoto(photo) {
 const nearbyPhotos = typeof IntersectionObserver === "undefined" ? null :
   new IntersectionObserver(entries => {
     for (const { target, isIntersecting } of entries) {
-      if (!isIntersecting || !target.isConnected) continue;
+      if (!isIntersecting || !target.isConnected || !target.dataset.src) continue;
       nearbyPhotos.unobserve(target);
       loadPhoto(target);
     }
   }, { rootMargin: "300px 0px" });
 
-function createCard(r, index) {
+function createCard(r) {
   const title = escapeHTML(r.name || r.title || "Recette");
   const desc = escapeHTML(r.description || "");
   const imgPath = r.image ? `public/assets/images/${escapeHTML(r.image)}` : "";
 
-  const isCompared = state.compareIds.has(r.id);
-  const limitReached = !isCompared && state.compareIds.size >= 3;
   const isExpanded = state.expandedIds.has(r.id);
   const timeText = durationLabel(r);
   const servingsText = `${r.servings || 1} pers.`;
@@ -181,7 +182,7 @@ function createCard(r, index) {
     : "—";
 
   const el = document.createElement("article");
-  el.className = `card${isCompared ? " is-compared" : ""}`;
+  el.className = "card";
   el.innerHTML = `
     <div class="card-media">
       <img
@@ -201,24 +202,21 @@ function createCard(r, index) {
       </div>
       <button
         type="button"
-        class="card-compare-btn${isCompared ? " is-active" : ""}"
+        class="card-compare-btn"
         data-compare-id="${r.id}"
-        ${limitReached ? "disabled" : ""}
-        aria-label="Comparer · ${title}"
-        aria-pressed="${isCompared ? "true" : "false"}"
-      >
-        ${isCompared ? "✓ Comparer" : "+ Comparer"}
-      </button>
+      ></button>
     </div>
 
     <div class="card-body">
-      <div class="card-head">
-        <h2 class="card-title">${title}</h2>
-        <span class="card-servings">${escapeHTML(servingsText)}</span>
-      </div>
+      <div>
+        <div class="card-head">
+          <h2 class="card-title">${title}</h2>
+          <span class="card-servings">${escapeHTML(servingsText)}</span>
+        </div>
 
-      ${planningNote(r)}
-      <div class="match-badge" hidden></div>
+        ${planningNote(r)}
+        <div class="match-badge" hidden></div>
+      </div>
 
       <div class="card-reading">
         <button
@@ -234,14 +232,16 @@ function createCard(r, index) {
         <button type="button" class="card-expand-btn" data-cook-card="${r.id}"
           aria-label="Mode cuisine · ${title}" aria-haspopup="dialog">Mode cuisine</button>
       </div>
-      <p id="description-${r.id}" class="card-description${isExpanded ? " is-expanded" : ""}">${desc}</p>
+      <div>
+        <p id="description-${r.id}" class="card-description${isExpanded ? " is-expanded" : ""}">${desc}</p>
 
-      <div class="card-section">
-        <div class="card-meta-row">
-          <p class="card-label">Ingrédients (${r.ingredients.length})</p>
-          <span class="card-ustensils">Ustensiles : ${escapeHTML(ustensilsText)}</span>
+        <div class="card-section">
+          <div class="card-meta-row">
+            <p class="card-label">Ingrédients (${r.ingredients.length})</p>
+            <span class="card-ustensils">Ustensiles : ${escapeHTML(ustensilsText)}</span>
+          </div>
+          <div class="ingredients-grid"></div>
         </div>
-        <div class="ingredients-grid"></div>
       </div>
     </div>`;
   const photo = el.querySelector(".card-media img");
@@ -252,13 +252,22 @@ function createCard(r, index) {
     fallback.textContent = "Photo indisponible";
     event.target.replaceWith(fallback);
   });
+  return el;
+}
+
+function prepareCard(card, index, expanded) {
+  updateCompareButton(card.querySelector("[data-compare-id]"));
+  const button = card.querySelector("[data-expand-id]");
+  if (button.getAttribute("aria-expanded") !== String(expanded)) updateCardExpansion(button, expanded);
+
+  const photo = card.querySelector("img[data-src]");
+  if (!photo) return;
   if ((index === 0 && !state.compareOpen) || !nearbyPhotos) {
     if (index > 0) photo.loading = "lazy";
     loadPhoto(photo);
   } else {
     nearbyPhotos.observe(photo);
   }
-  return el;
 }
 
 function menuUrl(url) {
@@ -289,11 +298,26 @@ function rememberMenuView(address = location.href) {
   }
 }
 
-function syncComparisonLink() {
+// Holding an arrow on the portions selector can exhaust WebKit's history
+// budget. Preserve instant edits for short bursts, then write the latest
+// menu once the selector settles. Never capture an outdated menu or hash.
+let linkTimer;
+let nextPortionWrite = 0;
+function syncComparisonLink(portionChange = false) {
+  clearTimeout(linkTimer);
+  linkTimer = undefined;
   document.getElementById("menu-notice").hidden = true;
   if (inputEl.getAttribute("aria-describedby") === "menu-notice") inputEl.removeAttribute("aria-describedby");
   const url = menuUrl(new URL(location.href));
   if (url.href === location.href || url.protocol === "file:") return;
+  if (portionChange) {
+    const now = performance.now();
+    if (nextPortionWrite > now + 2400) {
+      linkTimer = setTimeout(syncComparisonLink, 180);
+      return;
+    }
+    nextPortionWrite = Math.max(now, nextPortionWrite) + 400;
+  }
   rememberMenuView(url.href);
 }
 
@@ -303,14 +327,17 @@ function refreshComparison(restoring = false) {
   if (!restoring) state.clearedItems = null;
   syncComparisonLink();
   for (const button of cardsEl.querySelectorAll("[data-compare-id]")) {
-    const selected = state.compareIds.has(Number(button.dataset.compareId));
-    button.disabled = !selected && state.compareIds.size >= 3;
-    button.classList.toggle("is-active", selected);
-    button.closest(".card").classList.toggle("is-compared", selected);
-    button.setAttribute("aria-pressed", String(selected));
-    button.textContent = selected ? "✓ Comparer" : "+ Comparer";
+    updateCompareButton(button);
   }
   renderComparison();
+}
+
+function updateCardExpansion(button, expanded) {
+  const card = button.closest(".card");
+  card.querySelector(".card-description").classList.toggle("is-expanded", expanded);
+  button.textContent = expanded ? "Réduire" : "Lire toute la recette";
+  button.setAttribute("aria-expanded", String(expanded));
+  button.setAttribute("aria-label", button.textContent + " · " + card.querySelector(".card-title").textContent);
 }
 
 function toggleSteps(id) {
@@ -319,13 +346,7 @@ function toggleSteps(id) {
   else state.expandedIds.delete(id);
   if (state.compareIds.has(id)) rememberMenuView();
   const button = cardsEl.querySelector(`[data-expand-id="${id}"]`);
-  if (button) {
-    const card = button.closest(".card");
-    card.querySelector(".card-description").classList.toggle("is-expanded", expanded);
-    button.textContent = expanded ? "Réduire" : "Lire toute la recette";
-    button.setAttribute("aria-expanded", String(expanded));
-    button.setAttribute("aria-label", button.textContent + " · " + card.querySelector(".card-title").textContent);
-  }
+  if (button) updateCardExpansion(button, expanded);
   const toggle = comparePanelEl?.querySelector(`[data-compare-expand="${id}"]`);
   if (toggle) {
     const column = toggle.closest(".compare-col");
@@ -336,32 +357,39 @@ function toggleSteps(id) {
   }
 }
 
-// Both engines preserve catalogue order. Remove only vanished results and
-// insert new cards around the survivors, preserving their photos and focus.
-const visibleCards = new Map();
+// Reuse existing cards when a title match rises to the top. Moving a
+// focused node with insertBefore can blur its control in older browsers.
+// The catalogue is a fixed set of 50 recipes. Keep at most one card per
+// recipe. A failed image gets a fresh request when the recipe returns.
+const catalogueCards = new Map();
 
 function render(list) {
   const tokens = tokenize(state.query);
   const remaining = new Set(list);
-  for (const [recipe, card] of visibleCards) {
-    if (remaining.has(recipe)) continue;
+  for (const [recipe, card] of catalogueCards) {
+    if (!card.isConnected || remaining.has(recipe)) continue;
     const pending = card.querySelector("img[data-src]");
     if (pending) nearbyPhotos?.unobserve(pending);
     card.remove();
-    visibleCards.delete(recipe);
   }
 
+  const ordered = state.query.trim().length >= 3 ? titleMatchesFirst(list, tokens) : list;
+  const focused = document.activeElement;
   let next = cardsEl.firstElementChild;
-  list.forEach((recipe, index) => {
-    let card = visibleCards.get(recipe);
-    if (!card) {
-      card = createCard(recipe, index);
-      visibleCards.set(recipe, card);
+  ordered.forEach((recipe, index) => {
+    let card = catalogueCards.get(recipe);
+    if (!card || (!card.isConnected && card.querySelector(".missing-photo"))) {
+      card = createCard(recipe);
+      catalogueCards.set(recipe, card);
     }
+    if (!card.isConnected) prepareCard(card, index, state.expandedIds.has(recipe.id));
     updateIngredients(card, recipe, tokens);
     if (card !== next) cardsEl.insertBefore(card, next);
     next = card.nextElementSibling;
   });
+  if (focused && focused !== document.activeElement && cardsEl.contains(focused)) {
+    focused.focus({ preventScroll: true });
+  }
   if (countEl) {
     countEl.textContent = `${pad2(list.length)} recette${
       list.length > 1 ? "s" : ""
@@ -478,7 +506,7 @@ function renderFacetList(type, entries) {
     const shown = available.filter(([norm]) => {
       if (type !== "ingredients") return norm.includes(q);
       const text = ingredientText(norm);
-      return terms.every(term => matchesTerm(text, term));
+      return terms.every(term => matchesTerm(text, term, terms));
     });
 
     list.innerHTML = shown.length
@@ -528,15 +556,15 @@ function updateSearchStatus() {
 
   statusEl.className = "search-status";
   const tokens = tokenize(trimmed);
-  const last = tokens.at(-1);
+  // Keep the equipment constraint when offering a broader search.
+  const last = tokens.includes(noOven) ? noOven : tokens.at(-1);
   const count = tokens.length > 1 && last.length >= 3
     ? runFilterPipeline(recipes, last, state.selected, state.maxMinutes).length
     : 0;
   if (count > 0) {
     statusEl.innerHTML = `<span>Recherche active dès 3 caractères, sans accents.</span><button type="button" class="broaden-btn" id="broaden-btn">Voir aussi « ${escapeHTML(last)} » (${count} recette${count > 1 ? "s" : ""})</button>`;
     document.getElementById("broaden-btn")?.addEventListener("click", () => {
-      setSearchQuery(last);
-      inputEl.focus();
+      trySuggestion(() => setSearchQuery(last));
     });
     return;
   }
@@ -544,8 +572,98 @@ function updateSearchStatus() {
   statusEl.textContent = "Recherche active dès 3 caractères, sans accents.";
 }
 
+// A clipboard prompt may finish after the list, servings or menu changed.
+const copyAttempts = new WeakMap();
+function resetCopy(panel) {
+  copyAttempts.delete(panel);
+  panel.querySelector(".copy-result [role=status]").textContent = "";
+  const manual = panel.querySelector("textarea");
+  if (manual) {
+    manual.hidden = true;
+    manual.value = "";
+  }
+}
+
+async function copyMenuText(button, text, confirmation) {
+  const panel = button.closest("details");
+  resetCopy(panel);
+  const attempt = Symbol();
+  copyAttempts.set(panel, attempt);
+  button.focus({ preventScroll: true });
+  const current = () => panel.open && panel.isConnected && copyAttempts.get(panel) === attempt;
+  const message = panel.querySelector(".copy-result [role=status]");
+  try {
+    await navigator.clipboard.writeText(text);
+    if (current()) message.textContent = confirmation;
+  } catch {
+    if (!current()) return;
+    offerManualCopy(button, text, "Copiez le texte dans le champ.");
+  }
+}
+
+function offerManualCopy(button, text, instruction) {
+  const panel = button.closest("details");
+  const field = panel.querySelector("textarea, #menu-link");
+  field.value = text;
+  field.hidden = false;
+  panel.querySelector(".copy-result [role=status]").textContent = instruction;
+  if (document.activeElement === button) {
+    field.focus();
+    field.select();
+    field.scrollTop = 0;
+    field.scrollLeft = 0;
+  }
+}
+
+function exportShoppingNote(button) {
+  const selection = selectedRecipes(recipes, state.compareIds);
+  const note = shoppingNote(selection, state.portions, state.checkedItems, state.byAisle);
+  if (button.matches("[data-shop-copy]")) {
+    return copyMenuText(button, note, "Courses restantes copiées.");
+  }
+
+  resetCopy(button.closest("details"));
+  button.focus({ preventScroll: true });
+  let url;
+  try {
+    const link = document.createElement("a");
+    if (!("download" in link)) throw new Error("Download unavailable");
+    url = URL.createObjectURL(new Blob([note], { type: "text/plain;charset=utf-8" }));
+    link.href = url;
+    link.download = "courses.txt";
+    link.click();
+  } catch {
+    offerManualCopy(button, note, "Téléchargement indisponible. Copiez le texte dans le champ.");
+  } finally {
+    if (url) setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+}
+
 function resetLabel() {
   return state.clearedItems ? "Annuler la remise à zéro" : "Tout décocher";
+}
+
+function shoppingRows(selection, items) {
+  return shoppingGroups(items, state.byAisle).map(([label, rows]) => `
+    <div class="shopping-group">
+      ${label ? `<h3>${escapeHTML(label)}</h3>` : ""}
+      <div class="shopping-items">
+        ${rows.map(({ name, key, amount, whole, sources, dish }) => `
+          <div class="shopping-row${dish ? " shopping-extra" : ""}">
+            <label>
+              <input type="checkbox" autocomplete="off" data-shop="${escapeHTML(key)}" ${state.checkedItems.has(key) ? "checked" : ""}>
+              <span>${escapeHTML(dish ? (label ? dish : "À vérifier pour " + dish) : name)}</span>
+              <b>${escapeHTML(dish ? name : shoppingAmount(amount, whole))}</b>
+            </label>
+            ${sources && selection.length > 1 ? `<ul class="shopping-sources" aria-label="${escapeHTML(name)} par recette">
+              ${sources.map(source => `<li>
+                  <span>${escapeHTML(source.recipe)}</span>
+                  ${sources.length > 1 ? `<strong>${escapeHTML(source.amount || "à prévoir")}</strong>` : ""}
+                </li>`).join("")}
+            </ul>` : ""}
+          </div>`).join("")}
+      </div>
+    </div>`).join("");
 }
 
 function shoppingMarkup(selection, items) {
@@ -562,28 +680,22 @@ function shoppingMarkup(selection, items) {
       <input type="checkbox" autocomplete="off" data-shop-sources ${state.showSources ? "checked" : ""}>
       Voir les quantités par recette
     </label>` : ""}
-    <div class="shopping-items">
-      ${items.map(({ name, key, amount, sources, dish }) => `
-        <div class="shopping-row${dish ? " shopping-extra" : ""}">
-          <label>
-            <input type="checkbox" autocomplete="off" data-shop="${escapeHTML(key)}" ${state.checkedItems.has(key) ? "checked" : ""}>
-            <span>${escapeHTML(dish ? "À vérifier pour " + dish : name)}</span>
-            <b>${escapeHTML(dish ? name : amount || "à prévoir")}</b>
-          </label>
-          ${sources && selection.length > 1 ? `<ul class="shopping-sources" aria-label="${escapeHTML(name)} par recette">
-            ${sources.map(source => `<li>
-                <span>${escapeHTML(source.recipe)}</span>
-                ${sources.length > 1 ? `<strong>${escapeHTML(source.amount || "à prévoir")}</strong>` : ""}
-              </li>`).join("")}
-          </ul>` : ""}
-        </div>`).join("")}
-    </div>
+    <label class="shopping-filter">
+      <input type="checkbox" autocomplete="off" data-shop-aisles ${state.byAisle ? "checked" : ""}>
+      Regrouper par rayon
+    </label>
+    <div class="shopping-groups">${shoppingRows(selection, items)}</div>
     <p class="shopping-complete">Tout est coché pour ce menu.</p>
     <button type="button" class="card-expand-btn" data-shop-print>Imprimer la liste</button>
+    <button type="button" class="card-expand-btn" data-shop-copy ${remaining ? "" : "disabled"}>Copier le reste</button>
     <button type="button" class="card-expand-btn" data-shop-save ${remaining ? "" : "disabled"}>
       Télécharger le reste (.txt)
     </button>
     <button type="button" class="card-expand-btn" data-shop-reset>${resetLabel()}</button>
+    <div class="copy-result">
+      <p role="status"></p>
+      <textarea aria-label="Courses à copier" readonly rows="6" hidden></textarea>
+    </div>
   </details>`;
 }
 
@@ -605,6 +717,8 @@ function updateShoppingStatus(list) {
   const total = list.querySelectorAll("[data-shop]").length;
   const remaining = total - state.checkedItems.size;
   list.querySelector("[data-shop-save]").disabled = remaining === 0;
+  list.querySelector("[data-shop-copy]").disabled = remaining === 0;
+  resetCopy(list);
   list.querySelector("[data-shop-reset]").textContent = resetLabel();
   list.querySelector("[role=status]").textContent = `${remaining} / ${total} à prendre`;
 }
@@ -613,8 +727,8 @@ function stepCount(done, total) {
   return done === total ? "Toutes les étapes sont cochées" : done + " / " + total + " étapes cochées";
 }
 
-function recipeSteps(r) {
-  return r.description.split(/(?<=[.!?])\s+(?=\p{Lu})/u);
+function stepMarkup(step) {
+  return escapeHTML(step).replace(stepCue, "<strong class=\"step-cue\">$&</strong>");
 }
 
 function ingredientList(r, portions) {
@@ -634,7 +748,7 @@ function ingredientList(r, portions) {
 function preparationNotes(r, portions) {
   return `${r.pantry ? `<p><strong>À vérifier</strong> · ${escapeHTML(r.pantry)}</p>` : ""}
   ${portions && portions !== r.servings
-    ? `<p>Utilisez les quantités de la liste pour ${portions} pers. Les quantités de base correspondent à ${r.servings} pers.</p>`
+    ? `<p>Quantités pour ${portions} pers. · Recette d’origine pour ${r.servings} pers.</p>`
     : ""}`;
 }
 
@@ -662,6 +776,45 @@ function portionOptions(selected) {
   ).join("");
 }
 
+function equipmentMarkup(r) {
+  return `
+    <div class="compare-equip">
+      <div>
+        <span class="compare-equip-label">Appareil</span>
+        <span class="compare-equip-val">${escapeHTML(
+          r.appliance || "—"
+        )}</span>
+      </div>
+      <div>
+        <span class="compare-equip-label">Ustensiles</span>
+        <span class="compare-equip-val">${escapeHTML(
+          (r.ustensils || []).join(", ") || "—"
+        )}</span>
+      </div>
+    </div>`;
+}
+
+function kitchenSheet(dish) {
+  const recipe = recipes.find(item => item.id === dish.id);
+  return `<div class="compare-col">
+    <h1 class="compare-col-title">${escapeHTML(dish.name)}</h1>
+    <div class="compare-specs">
+      <span class="compare-time">${durationLabel(recipe)}</span>
+      <span class="compare-servings">Pour ${dish.portions} pers.</span>
+    </div>
+    ${equipmentMarkup(recipe)}
+    <div class="preparation">
+      ${dish.amounts}
+      <h4>Préparation</h4>
+      <ol>${dish.steps.map(step => `<li>${stepMarkup(step)}</li>`).join("")}</ol>
+    </div>
+  </div>`;
+}
+
+function completedStepsFor(id) {
+  return (state.compareIds.has(id) ? state.completedSteps : soloSteps).get(id) ?? new Set();
+}
+
 function cookingRecipe(id, soloPortions) {
   const recipe = recipes.find(item => item.id === id);
   const inMenu = state.compareIds.has(id);
@@ -671,8 +824,8 @@ function cookingRecipe(id, soloPortions) {
     inMenu,
     name: recipe.name,
     portions,
-    steps: recipeSteps(recipe),
-    completed: (inMenu ? state.completedSteps : soloSteps).get(id) ?? new Set(),
+    steps: recipeSteps(recipe, portions),
+    completed: completedStepsFor(id),
     amounts: planningNote(recipe) + ingredientList(recipe, portions) + preparationNotes(recipe, portions),
   };
 }
@@ -680,8 +833,8 @@ function cookingRecipe(id, soloPortions) {
 // A portion change should not replace the active native select or cause
 // the browser to reload the photos, recipe steps and sharing controls.
 function renderAmounts(selection, items) {
-  comparePanelEl.querySelector(".portion-bar [role=status]").textContent = state.portions
-        ? `Ingrédients ajustés pour ${state.portions} pers. (arrondis). Étapes et temps d’origine.`
+  comparePanelEl.querySelector(".portion-bar > [role=status]").textContent = state.portions
+        ? `Ingrédients ajustés pour ${state.portions} pers. (arrondis). Temps de cuisson inchangés.`
         : "Choisissez le même nombre de parts pour toutes les recettes.";
   comparePanelEl.querySelector(".shopping").outerHTML = shoppingMarkup(selection, items);
   selection.forEach(recipe => {
@@ -689,9 +842,16 @@ function renderAmounts(selection, items) {
     column.querySelector(".compare-servings").textContent = `Pour ${state.portions || recipe.servings} pers.`;
     column.querySelector(".compare-ings").outerHTML = ingredientList(recipe, state.portions);
     column.querySelector(".portion-notes").innerHTML = preparationNotes(recipe, state.portions);
+    const steps = recipeSteps(recipe, state.portions);
+    for (const box of column.querySelectorAll("[data-step]")) {
+      const text = box.nextElementSibling;
+      const step = steps[box.dataset.step];
+      if (text.textContent !== step) text.innerHTML = stepMarkup(step);
+    }
   });
   highlightMenu();
   const link = document.getElementById("menu-link");
+  resetCopy(link.closest("details"));
   const clean = new URL(location.href);
   clean.search = clean.hash = "";
   const shared = menuUrl(clean);
@@ -716,11 +876,12 @@ function renderComparison() {
     compareDockEl.hidden = (count === 0 && !clearedMenu) || state.compareOpen;
     compareDockOpenBtn.textContent = clearedMenu ? "Restaurer le menu" : "Ouvrir le comparatif";
     compareDockClearBtn.setAttribute("aria-label", clearedMenu ? "Fermer sans restaurer" : "Vider la comparaison");
-    compareDockLabelEl.textContent = `${count} recette${
-      count > 1 ? "s" : ""
-    } prête${count > 1 ? "s" : ""} à comparer`;
-    if (clearedMenu) compareDockLabelEl.textContent = "Menu effacé";
-    if (count === 3) compareDockLabelEl.textContent = "3/3 · Retirez une recette pour en ajouter une autre";
+    compareDockLabelEl.textContent = clearedMenu ? "Menu effacé" : `Menu (${count}/3)`;
+    if (count === 3) {
+      const hint = document.createElement("span");
+      hint.textContent = "Remplacez un plat depuis sa fiche";
+      compareDockLabelEl.append(hint);
+    }
   }
 
   if (!comparePanelEl) return;
@@ -755,6 +916,8 @@ function renderComparison() {
         <label>Lien à copier · recettes et portions uniquement
           <input id="menu-link" type="text" readonly />
         </label>
+        <button type="button" class="card-expand-btn" data-menu-copy>Copier le lien</button>
+        <span class="copy-result"><span role="status"></span></span>
       </details>
       <span role="status"></span>
       <button type="button" class="card-expand-btn" data-menu-print>Imprimer les fiches recettes</button>
@@ -768,40 +931,29 @@ function renderComparison() {
           const completed = state.completedSteps.get(r.id) ?? new Set();
           return `
             <div class="compare-col">
-              <div>
-                <div class="compare-col-head">
-                  <img
-                    class="compare-thumb"
-                    sizes="64px"
-                    srcset="${photoSources(`public/assets/images/${escapeHTML(r.image)}`)}"
-                    src="public/assets/images/${escapeHTML(r.image)}"
-                    alt=""
-                    width="128"
-                    height="112"
-                  />
-                  <div>
-                    <h3 tabindex="-1" id="dish-${r.id}" class="compare-col-title">${escapeHTML(r.name)}</h3>
-                    <div class="compare-specs">
-                      <span class="compare-time">${durationLabel(r)}</span>
-                      <span class="compare-servings"></span>
+              <div class="compare-info">
+                <div class="compare-intro">
+                  <div class="compare-col-head">
+                    <img
+                      class="compare-thumb"
+                      sizes="64px"
+                      srcset="${photoSources(`public/assets/images/${escapeHTML(r.image)}`)}"
+                      src="public/assets/images/${escapeHTML(r.image)}"
+                      alt=""
+                      width="128"
+                      height="112"
+                    />
+                    <div>
+                      <h3 tabindex="-1" id="dish-${r.id}" class="compare-col-title">${escapeHTML(r.name)}</h3>
+                      <div class="compare-specs">
+                        <span class="compare-time">${durationLabel(r)}</span>
+                        <span class="compare-servings"></span>
+                      </div>
                     </div>
                   </div>
+                  ${planningNote(r)}
                 </div>
-                ${planningNote(r)}
-                <div class="compare-equip">
-                  <div>
-                    <span class="compare-equip-label">Appareil</span>
-                    <span class="compare-equip-val">${escapeHTML(
-                      r.appliance || "—"
-                    )}</span>
-                  </div>
-                  <div>
-                    <span class="compare-equip-label">Ustensiles</span>
-                    <span class="compare-equip-val">${escapeHTML(
-                      (r.ustensils || []).join(", ") || "—"
-                    )}</span>
-                  </div>
-                </div>
+                ${equipmentMarkup(r)}
                 <ul class="compare-ings"></ul>
               </div>
               <div class="compare-col-foot">
@@ -815,6 +967,8 @@ function renderComparison() {
                 >
                   ${isExp ? "Masquer étapes" : "Lire la recette"}
                 </button>
+                ${r === compareRecipes[0] ? "" : `<button type="button" class="menu-first"
+                  data-menu-first="${r.id}" aria-label="En premier · ${escapeHTML(r.name)}">En premier ↑</button>`}
                 <button
                   type="button"
                   class="compare-remove-btn"
@@ -833,7 +987,7 @@ function renderComparison() {
                   ${steps.map((step, index) => `<li>
                     <label>
                       <input type="checkbox" autocomplete="off" data-recipe="${r.id}" data-step="${index}" ${completed.has(index) ? "checked" : ""}>
-                      <span>${escapeHTML(step)}</span>
+                      <span>${stepMarkup(step)}</span>
                     </label>
                   </li>`).join("")}
                 </ol>
@@ -858,10 +1012,10 @@ function buildRecoveryOptions() {
   const options = [];
   const trimmed = state.query.trim();
   const tokens = tokenize(trimmed);
+  const limits = Array.from(durationEl?.options ?? [], option => Number(option.value));
 
   if (state.maxMinutes) {
     const matches = runFilterPipeline(recipes, trimmed, state.selected);
-    const limits = Array.from(durationEl?.options ?? [], option => Number(option.value));
     const suggestion = suggestDuration(matches, state.maxMinutes, limits);
     if (suggestion) options.push({
       label: suggestion.minutes
@@ -875,26 +1029,16 @@ function buildRecoveryOptions() {
     });
   }
 
-  const correction = suggestCorrection(recipes, tokens, state.selected, state.maxMinutes);
-  if (correction) options.push({
-    label: `Essayer « ${correction.query} » (${correction.count})`,
-    run: () => setSearchQuery(correction.query),
-  });
-
-  // Try dropping one word at a time, keeping the other criteria intact.
-  // Limit work for long pasted queries and always leave space for a reset.
-  if (tokens.length > 1 && tokens.length <= 12) {
-    const tried = new Set();
-    for (let i = tokens.length - 1; i >= 0 && options.length < 3; i--) {
-      const shorter = tokens.filter((_, j) => i !== j).join(" ");
-      if (shorter.length < 3 || tried.has(shorter)) continue;
-      tried.add(shorter);
-      const hits = runFilterPipeline(recipes, shorter, state.selected, state.maxMinutes);
-      if (hits.length) options.push({
-        label: `Essayer « ${shorter} » (${hits.length})`,
-        run: () => setSearchQuery(shorter),
-      });
-    }
+  for (const { query, minutes, count } of suggestQueries(recipes, tokens, state.selected, state.maxMinutes, limits)) {
+    const change = minutes === state.maxMinutes ? ""
+      : minutes ? ` · ${minutes} min max.` : " · sans limite de durée";
+    options.push({
+      label: `Essayer « ${query} »${change} (${count})`,
+      run: () => {
+        state.maxMinutes = minutes;
+        setSearchQuery(query);
+      },
+    });
   }
 
   if (options.length < 3) {
@@ -924,6 +1068,33 @@ function buildRecoveryOptions() {
     label: `Tout afficher (${recipes.length})`,
     run: () => resetAllFilters(),
   }];
+}
+
+// Keep one search in memory only. Restoring it must not undo changes
+// made to the menu, shopping list or cooking progress while browsing.
+function dismissSuggestions() {
+  reviewSuggestions.hidden = true;
+  reviewSuggestions.onclick = null;
+}
+
+function trySuggestion(run, index) {
+  const { query, maxMinutes } = state;
+  const selected = Object.fromEntries(facetTypes.map(type => [type, new Set(state.selected[type])]));
+  run();
+  if (document.activeElement !== durationEl) inputEl.focus();
+  reviewSuggestions.textContent = index === undefined ? "Rétablir ma recherche" : "Revenir aux suggestions";
+  reviewSuggestions.hidden = false;
+  reviewSuggestions.onclick = () => {
+    state.maxMinutes = maxMinutes;
+    state.selected = selected;
+    setSearchQuery(query);
+    const previous = index === undefined
+      ? document.getElementById("broaden-btn")
+      : emptyEl.querySelectorAll("[data-recovery-idx]")[index];
+    const target = previous || inputEl;
+    target.focus({ preventScroll: true });
+    target.scrollIntoView({ block: "center" });
+  };
 }
 
 function renderEmptyState() {
@@ -959,8 +1130,7 @@ function renderEmptyState() {
     btn.addEventListener("click", () => {
       const idx = Number(btn.getAttribute("data-recovery-idx"));
       if (!options[idx]) return;
-      options[idx].run();
-      if (document.activeElement !== durationEl) inputEl.focus();
+      trySuggestion(options[idx].run, idx);
     });
   });
 }
@@ -1018,6 +1188,7 @@ function rememberFilters() {
 }
 
 function applyAll(recipesArr) {
+  dismissSuggestions();
   syncControls();
   rememberFilters();
   const t0 = performance.now();
@@ -1044,14 +1215,58 @@ function applyAll(recipesArr) {
   renderActiveTags();
 }
 
+// Optional scripts can fail independently. Retrying one must not reload
+// the catalogue or discard checked steps and groceries.
+function loadOptional(src, label, enable) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "recovery-btn";
+  button.addEventListener("click", load);
+
+  function load() {
+    if (button.hasAttribute("aria-disabled")) return;
+    button.setAttribute("aria-disabled", "true");
+    button.textContent = label + " · Chargement…";
+    const script = document.createElement("script");
+    script.src = src;
+    script.onerror = () => {
+      script.remove();
+      button.removeAttribute("aria-disabled");
+      button.textContent = label + " indisponible · Réessayer";
+      if (!button.isConnected) document.getElementById("feature-recovery").append(button);
+    };
+    script.onload = () => {
+      const target = enable(document.activeElement === button);
+      if (document.activeElement === button) (target || inputEl).focus();
+      button.remove();
+    };
+    document.head.append(script);
+  }
+  load();
+}
+
 // ---- Init ----
 function init() {
+  // Print styles shorten the page. Return to the same part of the screen
+  // after printing or cancelling, including when using the browser shortcut.
+  window.addEventListener("beforeprint", () => {
+    const top = window.scrollY;
+    window.addEventListener("afterprint", () => {
+      window.scrollTo({ top, behavior: "instant" });
+    }, { once: true });
+  });
+
   const bar = document.querySelector(".controls-bar");
   function measureControls() {
-    document.documentElement.style.setProperty("--controls-height", (bar.offsetHeight + 8) + "px");
+    // Wrapping filters and the timer can otherwise cover most of a recipe.
+    const height = bar.offsetHeight;
+    const oversized = height > window.innerHeight / 3;
+    bar.classList.toggle("is-tall", oversized);
+    document.documentElement.style.setProperty("--controls-height", oversized ? "0px" : (height + 8) + "px");
   }
   if (bar && typeof ResizeObserver !== "undefined") {
     new ResizeObserver(measureControls).observe(bar);
+    window.addEventListener("resize", measureControls);
   }
 
   // Prebuild search blobs and permanent facet label index
@@ -1062,6 +1277,9 @@ function init() {
   }
 
   restoreFilters();
+  window.addEventListener("pagehide", () => {
+    if (linkTimer !== undefined) syncComparisonLink();
+  });
   window.addEventListener("pageshow", () => setTimeout(syncControls, 0));
   const shared = readComparison(new URLSearchParams(location.search), recipes);
   const notice = document.getElementById("menu-notice");
@@ -1086,19 +1304,41 @@ function init() {
     (shared.notice ? notice : comparePanelEl).scrollIntoView({ block: "start" });
   }
 
+  bindSearch();
+  bindQuickPantry();
+  bindCardActions();
+  bindMenu();
+}
+
+function bindSearch() {
+  function submitQuery() {
+    const next = inputEl.value;
+    if (state.query === next) return;
+    const wasActive = state.query.trim().length >= 3;
+    state.query = next;
+    if (!wasActive && next.trim().length < 3) {
+      updateSearchStatus();
+      return;
+    }
+    applyAll(recipes);
+  }
+
   durationEl.addEventListener("change", () => {
     state.maxMinutes = Number(durationEl.value);
     applyAll(recipes);
   });
 
-  // A slow or missing benchmark must never delay the recipe catalogue.
-  function enableLab() {
-    const button = document.getElementById("search-perf");
-    setupEngineLab(button, state, submitQuery);
-    button.hidden = false;
+  if (typeof document.getElementById("kitchen").showModal === "function") {
+    loadOptional("src/kitchen.js", "Mode cuisine", focused => focused &&
+      Array.from(document.querySelectorAll("[data-cook], [data-cook-card]"))
+        .find(control => control.getClientRects().length));
+    loadOptional("src/engineLab.js", "Labo", () => {
+      const button = document.getElementById("search-perf");
+      setupEngineLab(button, state, submitQuery);
+      button.hidden = false;
+      return button;
+    });
   }
-  if (typeof setupEngineLab === "function") enableLab();
-  else document.getElementById("lab-script").addEventListener("load", enableLab, { once: true });
 
   // Algorithm switch
   if (implEl) {
@@ -1108,6 +1348,50 @@ function init() {
     });
   }
 
+  bindFacets(submitQuery);
+
+  // Main search wiring
+  if (inputEl) {
+    inputEl.addEventListener("input", dismissSuggestions);
+    inputEl.addEventListener("input", debounce(submitQuery, 200));
+
+    inputEl.form.addEventListener("submit", event => {
+      event.preventDefault();
+      submitQuery();
+      inputEl.focus();
+    });
+
+    const toggleClear = () => {
+      if (!heroClear) return;
+      heroClear.classList.toggle("show", !!inputEl.value.trim());
+    };
+    inputEl.addEventListener("input", toggleClear);
+    toggleClear();
+  }
+
+  if (heroClear && inputEl) {
+    heroClear.addEventListener("click", () => {
+      setSearchQuery("");
+      inputEl.focus();
+    });
+  }
+
+  if (logoEl) {
+    logoEl.addEventListener("click", (e) => {
+      e.preventDefault();
+      resetAllFilters();
+    });
+  }
+
+  if (resetAllBtn) {
+    resetAllBtn.addEventListener("click", () => {
+      resetAllFilters();
+      inputEl.focus();
+    });
+  }
+}
+
+function bindFacets(submitQuery) {
   // Only one filter dropdown open at a time; close on outside click or Escape
   const dropdowns = [...document.querySelectorAll(".dropdown")];
   dropdowns.forEach((dropdown) => {
@@ -1170,59 +1454,9 @@ function init() {
       dropdowns.forEach((d) => d.removeAttribute("open"));
     }
   });
+}
 
-  function submitQuery() {
-    const next = inputEl.value;
-    if (state.query === next) return;
-    const wasActive = state.query.trim().length >= 3;
-    state.query = next;
-    if (!wasActive && next.trim().length < 3) {
-      updateSearchStatus();
-      return;
-    }
-    applyAll(recipes);
-  }
-
-  // Main search wiring
-  if (inputEl) {
-    inputEl.addEventListener("input", debounce(submitQuery, 200));
-
-    inputEl.form.addEventListener("submit", event => {
-      event.preventDefault();
-      submitQuery();
-      inputEl.focus();
-    });
-
-    const toggleClear = () => {
-      if (!heroClear) return;
-      heroClear.classList.toggle("show", !!inputEl.value.trim());
-    };
-    inputEl.addEventListener("input", toggleClear);
-    toggleClear();
-  }
-
-  if (heroClear && inputEl) {
-    heroClear.addEventListener("click", () => {
-      setSearchQuery("");
-      inputEl.focus();
-    });
-  }
-
-  if (logoEl) {
-    logoEl.addEventListener("click", (e) => {
-      e.preventDefault();
-      resetAllFilters();
-    });
-  }
-
-  if (resetAllBtn) {
-    resetAllBtn.addEventListener("click", () => {
-      resetAllFilters();
-      inputEl.focus();
-    });
-  }
-
-  // Quick pantry chips (event delegation)
+function bindQuickPantry() {
   if (quickPantryEl) {
     const pantryToggle = document.querySelector(".pantry-toggle");
     pantryToggle.addEventListener("click", () => {
@@ -1238,6 +1472,16 @@ function init() {
       if (event.isComposing || event.shiftKey || event.altKey || event.ctrlKey || event.metaKey) return;
       const { target, key } = event;
       let next;
+      if (key === "ArrowUp" || key === "ArrowDown") {
+        // Follow the rendered columns after resizing. A collapsed toolbar
+        // has only one row, so leave vertical scrolling to the browser.
+        if (getComputedStyle(quickPantryEl).display !== "grid") return;
+        const pills = Array.from(quickPantryEl.children);
+        const columns = pills.findIndex(pill => pill.offsetTop !== pills[0].offsetTop);
+        if (columns < 1) return;
+        const step = key === "ArrowUp" ? -columns : columns;
+        next = pills[(pills.indexOf(target) + step + pills.length) % pills.length];
+      }
       if (key === "Home") next = quickPantryEl.firstElementChild;
       if (key === "End") next = quickPantryEl.lastElementChild;
       if (key === "ArrowRight") next = target.nextElementSibling || quickPantryEl.firstElementChild;
@@ -1258,28 +1502,70 @@ function init() {
       applyAll(recipes);
     });
   }
+}
 
-  // Card compare & expand (event delegation)
+function updateCompareButton(button) {
+  const selected = state.compareIds.has(Number(button.dataset.compareId));
+  const swap = !selected && state.compareIds.size === 3;
+  const card = button.closest(".card");
+  const title = card.querySelector(".card-title").textContent;
+  card.classList.toggle("is-compared", selected);
+  button.classList.toggle("is-active", selected);
+  button.textContent = swap ? "Remplacer…" : selected ? "✓ Comparer" : "+ Comparer";
+  button.setAttribute("aria-label", (swap ? "Remplacer un plat par " : "Comparer · ") + title);
+  if (swap) {
+    button.setAttribute("aria-haspopup", "dialog");
+    button.removeAttribute("aria-pressed");
+  } else {
+    button.removeAttribute("aria-haspopup");
+    button.setAttribute("aria-pressed", String(selected));
+  }
+}
+
+function refreshFromCard(button) {
+  // The toolbar can wrap and the comparison panel grows above the grid.
+  const top = button.getBoundingClientRect().top;
+  refreshComparison();
+  const shift = button.getBoundingClientRect().top - top;
+  if (shift) window.scrollBy({ top: shift, behavior: "instant" });
+}
+
+function chooseReplacement(button, id) {
+  const dialog = document.getElementById("swap-dish");
+  const title = button.closest(".card").querySelector(".card-title").textContent;
+  dialog.querySelector("#swap-title strong").textContent = title;
+  const choices = selectedRecipes(recipes, state.compareIds).map((recipe, index) => {
+    const option = document.createElement("button");
+    option.type = "button";
+    const count = state.completedSteps.get(recipe.id)?.size ?? 0;
+    option.innerHTML = `<b>${index + 1}</b><span>${escapeHTML(recipe.name)}
+      <small>${stepCount(count, recipeSteps(recipe).length)}</small></span>`;
+    option.addEventListener("click", () => {
+      dialog.close();
+      addToMenu(state, soloSteps, id, recipe.id);
+      refreshFromCard(button);
+    });
+    return option;
+  });
+  document.getElementById("swap-options").replaceChildren(...choices);
+  button.focus({ preventScroll: true });
+  dialog.showModal();
+  dialog.scrollTop = 0;
+}
+
+function bindCardActions() {
   if (cardsEl) {
     cardsEl.addEventListener("click", (e) => {
       const compareBtn = e.target.closest("[data-compare-id]");
       if (compareBtn) {
         const id = Number(compareBtn.getAttribute("data-compare-id"));
         if (state.compareIds.has(id)) {
-          removeRecipe(state, id);
+          clearedMenu = removeRecipe(state, id);
         } else {
-          if (state.compareIds.size >= 3) return;
-          state.compareIds.add(id);
-          if (soloSteps.has(id)) {
-            state.completedSteps.set(id, soloSteps.get(id));
-            soloSteps.delete(id);
-          }
+          if (state.compareIds.size === 3) return chooseReplacement(compareBtn, id);
+          addToMenu(state, soloSteps, id);
         }
-        // The toolbar can wrap and the comparison panel grows above the grid.
-        const top = compareBtn.getBoundingClientRect().top;
-        refreshComparison();
-        const shift = compareBtn.getBoundingClientRect().top - top;
-        if (shift) window.scrollBy({ top: shift, behavior: "instant" });
+        refreshFromCard(compareBtn);
         return;
       }
 
@@ -1290,7 +1576,90 @@ function init() {
       }
     });
   }
+}
 
+// When a checked row vanishes, put its undo action immediately before
+// the next focused checkbox. Shift+Tab reaches it without leaving the aisle.
+// Rebuilding the list discards the action along with the old quantity.
+function offerPurchaseUndo(input, next) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "card-expand-btn shop-undo";
+  button.textContent = "Annuler · " + input.nextElementSibling.textContent;
+  button.addEventListener("click", () => {
+    input.checked = false;
+    updatePurchase(input);
+    input.focus();
+  });
+  if (!next) {
+    input.closest(".shopping").querySelector("[data-shop-filter]").closest("label").after(button);
+    return;
+  }
+  const group = next.closest(".shopping-group");
+  // At an aisle boundary the previous ingredient doesn't belong under
+  // the new heading. Keep it between the two groups.
+  const entering = !group.contains(input) && group.querySelector("[data-shop]:not(:checked)") === next;
+  (entering ? group : next.closest(".shopping-row")).before(button);
+}
+
+function updatePurchase(input) {
+  const list = input.closest(".shopping");
+  list.querySelector(".shop-undo")?.remove();
+  if (input.matches("[data-shop-aisles]")) {
+    state.byAisle = input.checked;
+    const selection = selectedRecipes(recipes, state.compareIds);
+    list.querySelector(".shopping-groups").innerHTML = shoppingRows(selection, menuItems(state, selection));
+    resetCopy(list);
+    return;
+  }
+  if (input.matches("[data-shop-sources]")) {
+    state.showSources = input.checked;
+    return;
+  }
+  if (input.matches("[data-shop-filter]")) {
+    state.onlyMissing = input.checked;
+    return;
+  }
+  const { shop } = input.dataset;
+  if (shop) {
+    if (input.checked) state.checkedItems.add(shop);
+    else state.checkedItems.delete(shop);
+    state.clearedItems = null;
+    if (state.onlyMissing && input.checked) {
+      // Follow the next unchecked row when the active one disappears.
+      const boxes = Array.from(list.querySelectorAll("[data-shop]"));
+      const index = boxes.indexOf(input);
+      const next = boxes.slice(index + 1).find(box => !box.checked)
+        || boxes.slice(0, index).reverse().find(box => !box.checked);
+      offerPurchaseUndo(input, next);
+      (next || list.querySelector("[data-shop-filter]")).focus();
+    }
+    updateShoppingStatus(list);
+    return;
+  }
+}
+
+function togglePurchases(reset) {
+  if (state.clearedItems) {
+    state.checkedItems = state.clearedItems;
+    state.clearedItems = null;
+  } else {
+    if (!state.checkedItems.size) return;
+    state.clearedItems = state.checkedItems;
+    state.checkedItems = new Set();
+  }
+  // Keep the menu, images and focused controls mounted. With hidden
+  // purchases the list can grow by several screens beneath the pointer.
+  const list = reset.closest(".shopping");
+  list.querySelector(".shop-undo")?.remove();
+  for (const box of list.querySelectorAll("[data-shop]")) {
+    box.checked = state.checkedItems.has(box.dataset.shop);
+  }
+  updateShoppingStatus(list);
+  reset.scrollIntoView({ block: "nearest", behavior: "instant" });
+}
+
+function bindMenu() {
   // Both entry points reveal the panel above the grid. Return to the last
   // selected card still visible under the current filters, or to the toolbar.
   function selectedCard(ids = state.compareIds) {
@@ -1334,9 +1703,7 @@ function init() {
       target.focus();
       return;
     }
-    const empty = emptyMenu();
-    clearedMenu = Object.fromEntries(Object.keys(empty).map(key => [key, state[key]]));
-    Object.assign(state, empty);
+    clearedMenu = clearMenu(state);
     refreshComparison();
     compareDockOpenBtn.focus();
   });
@@ -1352,6 +1719,7 @@ function init() {
       }
     });
     comparePanelEl.addEventListener("toggle", (event) => {
+      if (!event.target.open && event.target.matches(".shopping, .menu-share")) resetCopy(event.target);
       if (event.target.matches(".shopping")) {
         state.shoppingOpen = event.target.open;
         rememberMenuView();
@@ -1365,39 +1733,24 @@ function init() {
         markStep(id, index, input.checked);
         return;
       }
-      if (event.target.matches("[data-shop-sources]")) {
-        state.showSources = event.target.checked;
-        return;
-      }
-      if (event.target.matches("[data-shop-filter]")) {
-        state.onlyMissing = event.target.checked;
-        return;
-      }
-      const { shop } = event.target.dataset;
-      if (shop) {
-        if (event.target.checked) state.checkedItems.add(shop);
-        else state.checkedItems.delete(shop);
-        const list = event.target.closest(".shopping");
-        state.clearedItems = null;
-        if (state.onlyMissing && event.target.checked) {
-          // Follow the next unchecked row when the active one disappears.
-          const boxes = Array.from(list.querySelectorAll("[data-shop]"));
-          const index = boxes.indexOf(event.target);
-          const next = boxes.slice(index + 1).find(box => !box.checked)
-            || boxes.slice(0, index).reverse().find(box => !box.checked);
-          (next || list.querySelector("[data-shop-filter]")).focus();
-        }
-        updateShoppingStatus(list);
+      if (event.target.closest(".shopping")) {
+        updatePurchase(event.target);
         return;
       }
       if (event.target.id !== "portions") return;
       state.clearedItems = null;
       state.portions = Number(event.target.value);
-      syncComparisonLink();
+      syncComparisonLink(true);
       const selection = selectedRecipes(recipes, state.compareIds);
       renderAmounts(selection, menuItems(state, selection));
     });
     comparePanelEl.addEventListener("click", (e) => {
+      // A quick close and reopen can produce a single open toggle event.
+      const summary = e.target.closest(".shopping > summary, .menu-share > summary");
+      if (summary) {
+        resetCopy(summary.parentElement);
+        return;
+      }
       if (e.target.closest("[data-menu-print]")) {
         comparePanelEl.classList.add("print-recipes");
         window.addEventListener("afterprint", () => {
@@ -1411,35 +1764,29 @@ function init() {
         window.print();
         return;
       }
-      if (e.target.closest("[data-shop-save]")) {
-        const selection = selectedRecipes(recipes, state.compareIds);
-        const note = shoppingNote(selection, state.portions, state.checkedItems);
-        const url = URL.createObjectURL(new Blob([note], { type: "text/plain;charset=utf-8" }));
-        const link = document.createElement("a");
-        link.href = url;
-        link.download = "courses.txt";
-        link.click();
-        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      const menuCopy = e.target.closest("[data-menu-copy]");
+      if (menuCopy) {
+        copyMenuText(menuCopy, document.getElementById("menu-link").value, "Lien copié.");
+        return;
+      }
+      const exportButton = e.target.closest("[data-shop-copy], [data-shop-save]");
+      if (exportButton) {
+        exportShoppingNote(exportButton);
         return;
       }
       const reset = e.target.closest("[data-shop-reset]");
       if (reset) {
-        if (state.clearedItems) {
-          state.checkedItems = state.clearedItems;
-          state.clearedItems = null;
-        } else {
-          if (!state.checkedItems.size) return;
-          state.clearedItems = state.checkedItems;
-          state.checkedItems = new Set();
-        }
-        // Keep the menu, images and focused controls mounted. With hidden
-        // purchases the list can grow by several screens beneath the pointer.
-        const list = reset.closest(".shopping");
-        for (const box of list.querySelectorAll("[data-shop]")) {
-          box.checked = state.checkedItems.has(box.dataset.shop);
-        }
-        updateShoppingStatus(list);
-        reset.scrollIntoView({ block: "nearest", behavior: "instant" });
+        togglePurchases(reset);
+        return;
+      }
+      const first = e.target.closest("[data-menu-first]");
+      if (first) {
+        const id = Number(first.dataset.menuFirst);
+        state.compareIds = new Set([id, ...state.compareIds]);
+        refreshComparison(true);
+        const heading = document.getElementById("dish-" + id);
+        heading.focus({ preventScroll: true });
+        heading.closest(".compare-col").scrollIntoView({ block: "start" });
         return;
       }
       const jump = e.target.closest("[data-menu-jump]");
@@ -1458,7 +1805,7 @@ function init() {
       if (remBtn) {
         const id = Number(remBtn.getAttribute("data-compare-remove"));
         const index = [...state.compareIds].indexOf(id);
-        removeRecipe(state, id);
+        clearedMenu = removeRecipe(state, id);
         refreshComparison();
         const remaining = comparePanelEl.querySelectorAll("[data-compare-remove]");
         const next = remaining[index] || remaining[index - 1]

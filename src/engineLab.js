@@ -28,11 +28,45 @@ function setupEngineLab(trigger, state, submitQuery) {
     }));
   }
 
+  const measurements = dialog.querySelector("#lab-samples");
+  const rows = measurements.querySelector("tbody");
+  const formatTime = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 2 });
+
+  // Preserve the order of the eight pairs. Sorting for the median must
+  // never turn two unrelated samples into a single comparison.
+  function showSamples(samples) {
+    const longest = Math.max(...samples.flat());
+    rows.replaceChildren(...samples[0].map((_, round) => {
+      const row = document.createElement("tr");
+      const heading = document.createElement("th");
+      heading.scope = "row";
+      heading.textContent = round + 1;
+      row.append(heading);
+      samples.forEach((values, engine) => {
+        const cell = row.insertCell();
+        const value = values[round];
+        cell.textContent = value ? formatTime.format(value) : "—";
+        cell.style.setProperty("--duration", (longest ? 100 * value / longest : 0) + "%");
+        if (engine === round % 2) {
+          const order = document.createElement("span");
+          order.className = "sr-only";
+          order.textContent = " · testé en premier";
+          cell.append(order);
+        }
+      });
+      return row;
+    }));
+    measurements.hidden = false;
+  }
+
   const rounds = 8;
   let frame;
 
   function measure() {
     cancelAnimationFrame(frame);
+    measurements.hidden = true;
+    measurements.open = false;
+    rows.replaceChildren();
     const example = state.query.trim().length < 3 || !tokenize(state.query).length;
     const query = example ? "coco" : state.query.trim();
     // Bound the repeated work for unusually long pasted searches.
@@ -67,11 +101,12 @@ function setupEngineLab(trigger, state, submitQuery) {
         frame = requestAnimationFrame(step);
         return;
       }
+      showSamples(samples);
       samples.forEach((values, i) => {
-        values.sort((a, b) => a - b);
+        const sorted = [...values].sort((a, b) => a - b);
         const mid = rounds / 2;
-        const median = (values[mid - 1] + values[mid]) / 2;
-        outputs[i].textContent = median ? median.toLocaleString("fr-FR", { maximumFractionDigits: 1 }) + " µs" : "Non mesurable";
+        const median = (sorted[mid - 1] + sorted[mid]) / 2;
+        outputs[i].textContent = median ? formatTime.format(median) + " µs" : "Non mesurable";
       });
       status.textContent = first.length === 0 ? "Aucune recette pour les deux moteurs."
         : first.length === 1 ? "Même recette pour les deux moteurs."

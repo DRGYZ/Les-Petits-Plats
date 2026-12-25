@@ -1,6 +1,7 @@
 const assert = require('node:assert/strict')
 const path = require('node:path')
 const engine = process.argv[2] ?? 'chromium'
+const motion = process.argv.includes('--motion')
 assert(['chromium', 'firefox', 'webkit'].includes(engine), 'Unknown browser engine')
 const browserType = require('playwright-core')[engine]
 
@@ -40,6 +41,24 @@ async function audit(page, state) {
 }
 
 async function check(page) {
+  await checkSearchLab(page)
+  await checkMenuLinks(page)
+  const shared = origin + '/?recettes=3,1&parts=4'
+  await checkStartupRecovery(page, shared)
+  await checkMenuCooking(page, shared)
+  await checkPhotoFallbacks(page)
+  const review = page.locator('#review-suggestions')
+  await checkPantryShortcuts(page, review)
+  await checkSearchRecovery(page, review)
+  await checkSearchRendering(page)
+  const buttons = page.locator('[data-compare-id]')
+  await checkMenuReplacement(page, buttons)
+  const restore = page.getByRole('button', { name: 'Restaurer le menu' })
+  await checkGroceries(page, buttons, restore)
+  await checkMenuOrderAndPrint(page, restore)
+}
+
+async function checkSearchLab(page) {
   // Hold one request open until the independent interaction succeeds.
   let release
   const pending = new Promise(resolve => { release = resolve })
@@ -58,9 +77,41 @@ async function check(page) {
   }
   await page.locator('#search-perf').click()
   await page.getByText(/3 recettes identiques/).waitFor()
+  await page.locator('#lab-samples summary').click()
+  const series = await page.locator('#lab-samples tbody tr').evaluateAll(rows => rows.map(row =>
+    [...row.querySelectorAll('td')].map(cell => ({
+      value: cell.firstChild.textContent,
+      first: Boolean(cell.querySelector('.sr-only')),
+      width: parseFloat(cell.style.getPropertyValue('--duration')),
+    }))
+  ))
+  assert.equal(series.length, 8)
+  const parseTime = text => Number(text.replace(/[\s\u202f]/g, '').replace(',', '.').replace('µs', '')) || 0
+  for (const [index, name] of ['functional', 'loops'].entries()) {
+    series.forEach((row, i) => assert.equal(row[index].first, i % 2 === index))
+    const times = series.map(row => parseTime(row[index].value)).sort((a, b) => a - b)
+    const median = parseTime(await page.locator('#lab-' + name).innerText())
+    assert(Math.abs(median - (times[3] + times[4]) / 2) <= .011)
+  }
+  const maxWidth = Math.max(...series.flat().map(cell => cell.width))
+  assert(maxWidth === 0 || Math.abs(maxWidth - 100) < .001)
   await audit(page, 'Mesure de recherche')
+  // An imprecise clock can leave every measured batch below its resolution.
+  await page.evaluate(() => {
+    performance.now = () => 10
+    document.querySelector('#lab-repeat').click()
+  })
+  await page.locator('#lab-repeat:enabled').waitFor()
+  assert.equal(await page.locator('#lab-functional').innerText(), 'Non mesurable')
+  assert.equal(await page.locator('#lab-samples td').count(), 16)
+  assert(await page.locator('#lab-samples td').evaluateAll(cells => cells.every(cell =>
+    cell.firstChild.textContent === '—' && cell.style.getPropertyValue('--duration') === '0%'
+  )))
+  await page.evaluate(() => { delete performance.now })
   await page.keyboard.press('Escape')
+}
 
+async function checkMenuLinks(page) {
   await page.goto(origin + '/?recettes=999')
   const notice = page.locator('#menu-notice')
   await notice.waitFor()
@@ -82,7 +133,40 @@ async function check(page) {
   await page.locator('#portions').selectOption('2')
   assert(await notice.isHidden())
   assert.equal(page.url(), origin + '/?recettes=3&parts=2')
-  const shared = origin + '/?recettes=3,1&parts=4'
+  await page.locator('[data-compare-expand="3"]').click()
+  const preparation = await page.locator('#preparation-3').boundingBox()
+  const ingredients = await page.locator('.compare-info').boundingBox()
+  const menu = await page.locator('.compare-grid').boundingBox()
+  if (page.viewportSize().width > 1100) {
+    assert(preparation.x >= ingredients.x + ingredients.width)
+    assert(Math.abs(preparation.y - ingredients.y) < 1)
+    assert(preparation.width + ingredients.width > menu.width * .9)
+  } else {
+    assert(preparation.y >= ingredients.y + ingredients.height)
+  }
+  await page.goto(origin + '/?recettes=2,27&parts=6')
+  await page.locator('[data-compare-expand="2"]').click()
+  if (page.viewportSize().width > 1100) {
+    for (const selector of ['.compare-equip', '.compare-ings', '.compare-col-foot']) {
+      const row = page.locator('.compare-grid ' + selector)
+      assert.equal((await row.first().boundingBox()).y, (await row.last().boundingBox()).y)
+    }
+  }
+  const optional = page.locator('#preparation-2 li').last()
+  assert.match(await optional.innerText(), /3 à 6 cuillères à soupe/)
+  await optional.locator('input').check()
+  await page.locator('#portions').selectOption('1')
+  assert.match(await optional.innerText(), /1\/2 à 1 cuillère à soupe/)
+  assert(await optional.locator('input').isChecked())
+  await page.locator('[data-cook-card="31"]').click()
+  await page.locator('#step-track button').nth(2).click()
+  await page.locator('#kitchen summary').click()
+  await page.locator('#solo-portions').selectOption('12')
+  assert.match(await page.locator('#instruction').innerText(), /3 grands verres/)
+  await page.keyboard.press('Escape')
+}
+
+async function checkStartupRecovery(page, shared) {
   if (page.viewportSize().width === 320) {
     let resume
     const delayed = new Promise(resolve => { resume = resolve })
@@ -103,6 +187,28 @@ async function check(page) {
     assert(await page.locator('.startup-message button').isHidden())
     assert.equal(page.url(), shared)
   }
+  for (const asset of ['kitchen', 'engineLab']) {
+    await page.route('**/src/' + asset + '.js', route => route.fulfill({ status: 503 }), { times: 1 })
+  }
+  await page.goto(origin + '/?recettes=3,1&parts=6')
+  const retryLab = page.getByRole('button', { name: /Labo indisponible/ })
+  const retryCooking = page.getByRole('button', { name: /Mode cuisine indisponible/ })
+  await page.locator('[data-compare-expand="3"]').click()
+  const progress = page.locator('#preparation-3 [data-step]').first()
+  await progress.check()
+  const checkedStep = await progress.elementHandle()
+  await retryCooking.press('Enter')
+  await page.locator('#preparation-3 [data-cook]:focus').waitFor()
+  await page.keyboard.press('Enter')
+  assert.match(await page.locator('#step-position').innerText(), /Étape 2/)
+  await page.keyboard.press('Escape')
+  assert(await retryLab.isVisible())
+  await retryLab.press('Enter')
+  await page.locator('#search-perf:focus').waitFor()
+  assert.equal(await page.locator('#portions').inputValue(), '6')
+  assert(await checkedStep.evaluate(node => node.isConnected && node.checked))
+  assert.equal(await page.locator('#feature-recovery button').count(), 0)
+
   await page.route('**/src/menu.js', route => route.fulfill({ status: 503 }))
   await page.goto(shared)
   await page.unroute('**/src/menu.js')
@@ -118,6 +224,20 @@ async function check(page) {
   await page.locator('#preparation-1 .menu-return').click()
   await page.locator('#jump-1:focus').waitFor()
   assert.equal(page.url(), shared)
+  // The URL must catch up even when a held key would exceed history limits.
+  await page.locator('#portions').evaluate(select => {
+    for (let i = 0; i < 121; i++) {
+      select.value = String(i === 120 ? 8 : 2 + i % 2)
+      select.dispatchEvent(new Event('change', { bubbles: true }))
+    }
+  })
+  assert.match(await page.locator('#menu-link').inputValue(), /parts=8$/)
+  await page.waitForFunction(() => new URL(location.href).searchParams.get('parts') === '8')
+  await page.reload()
+  assert.equal(await page.locator('#portions').inputValue(), '8')
+}
+
+async function checkMenuCooking(page, shared) {
   await page.goto(shared + '&source=extra#cards')
   await page.locator('#portions').selectOption('6')
   await page.locator('.menu-share summary').click()
@@ -130,7 +250,32 @@ async function check(page) {
   assert(await page.locator('.shopping-items').evaluate(list => list.scrollWidth <= list.clientWidth))
   await page.locator('[data-shop-sources]').uncheck()
   await page.locator('.shopping summary').click()
+  await spacing.evaluate(el => { el.textContent = el.textContent.replace('150%', '200%') })
+  const cardsWithTitles = page.locator('.card')
+  assert.equal(await cardsWithTitles.count(), 50)
+  assert(await cardsWithTitles.evaluateAll(cards => cards.every(card => card.scrollWidth <= card.clientWidth + 1)),
+    'The card border should not clip a title or its serving count at large text sizes')
   await spacing.evaluate(el => el.remove())
+  if (page.viewportSize().width === 1366) {
+    await page.evaluate(() => document.fonts.ready)
+    const actionRows = () => cardsWithTitles.evaluateAll(cards => {
+      const byTop = new Map()
+      for (const card of cards) {
+        const top = card.offsetTop
+        const action = card.querySelector('[data-cook-card]').getBoundingClientRect().top
+        if (byTop.has(top) && Math.abs(byTop.get(top) - action) > 1) return false
+        byTop.set(top, action)
+      }
+      return byTop.size === 17
+    })
+    assert(await actionRows(), 'Align cooking buttons beneath headings and planning notes')
+    const instructions = cardsWithTitles.nth(1).locator('[data-expand-id]')
+    const neighbor = cardsWithTitles.first().locator('.card-section')
+    const before = await neighbor.boundingBox()
+    await instructions.evaluate(button => button.click())
+    assert.equal((await neighbor.boundingBox()).y, before.y)
+    await instructions.evaluate(button => button.click())
+  }
   const largeType = await page.addStyleTag({ content: 'html{font-size:200%!important}' })
   const groups = page.locator('.compare-ings:visible')
   await groups.first().waitFor()
@@ -143,6 +288,22 @@ async function check(page) {
     const field = document.querySelector('#menu-link')
     return field.selectionStart === 0 && field.selectionEnd === field.value.length
   })
+  await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', {
+    value: { writeText: async text => { window.copied = text } },
+  }))
+  const copyLink = page.locator('[data-menu-copy]')
+  await copyLink.click()
+  assert.equal(await page.evaluate(() => window.copied), origin + '/?recettes=3%2C1&parts=6')
+  await page.evaluate(() => { navigator.clipboard.writeText = () => new Promise(resolve => { window.grantCopy = resolve }) })
+  await copyLink.click()
+  await page.locator('.menu-share summary').evaluate(summary => {
+    summary.click()
+    summary.click()
+    window.grantCopy()
+  })
+  assert(await copyLink.isVisible())
+  assert.equal(await page.locator('.menu-share .copy-result').innerText(), '')
+  await copyLink.click()
   const retainedMenu = await menuLink.elementHandle()
   await page.locator('#main-search').fill('poulet')
   await page.locator('#main-search').press('Enter')
@@ -164,6 +325,8 @@ async function check(page) {
   const retainedThumb = await page.locator('.compare-thumb').first().elementHandle()
   await portionControl.focus()
   await portionControl.selectOption('8')
+  await page.evaluate(() => window.grantCopy())
+  assert.equal(await page.locator('.menu-share .copy-result').innerText(), '')
   assert(await retainedPortions.evaluate(node => node === document.activeElement))
   for (const handle of [retainedStep, retainedThumb, retainedMenu]) {
     assert(await handle.evaluate(node => node.isConnected))
@@ -178,8 +341,21 @@ async function check(page) {
   await page.locator('#next-step').click()
   await page.locator('#step-done').check()
   assert.equal(await page.locator('#kitchen-progress').innerText(), '2 / 5 étapes cochées')
-  assert.deepEqual(await page.locator('#step-track span').evaluateAll(nodes =>
+  const track = page.getByRole('toolbar', { name: 'Aller à une étape' })
+  assert.deepEqual(await track.locator('button').evaluateAll(nodes =>
     nodes.map(node => node.classList.contains('checked'))), [true, false, true, false, false])
+  const currentStep = track.locator('[aria-current=step][tabindex="0"]')
+  await currentStep.press('End')
+  assert.equal(await position.innerText(), 'Étape 5 sur 5')
+  assert(await currentStep.evaluate(el => el.matches(':focus')))
+  await currentStep.press('Home')
+  assert(await page.locator('#step-done').isChecked())
+  await currentStep.press('ArrowRight')
+  assert.equal(await currentStep.innerText(), '2')
+  assert(await currentStep.evaluate(el => el.matches(':focus')))
+  await track.getByRole('button', { name: 'Étape 3 · terminée' }).click()
+  assert.equal(await position.innerText(), 'Étape 3 sur 5')
+  assert.equal(await page.locator('#kitchen-progress').innerText(), '2 / 5 étapes cochées')
   await page.getByRole('button', { name: 'Reprendre à l’étape 2' }).press('Enter')
   assert.equal(await position.innerText(), 'Étape 2 sur 5')
   assert(await position.evaluate(node => document.activeElement === node))
@@ -192,6 +368,23 @@ async function check(page) {
   assert.match(await page.locator('#dish-amounts').innerText(), /Sel, poivre et riz pour servir/)
   assert(await page.locator('#solo-portions').isHidden())
   await audit(page, 'Cuisine')
+  const otherDish = page.locator('#other-dishes button')
+  await otherDish.press('Enter')
+  await page.locator('#dish-name:focus').waitFor()
+  assert.equal(await page.locator('#dish-name').innerText(), 'Limonade de Coco')
+  assert.match(await otherDish.innerText(), /1 \/ 5/)
+  await page.locator('#next-step').click()
+  const lemonadeStep = await position.innerText()
+  await page.locator('#step-done').check()
+  await otherDish.click()
+  assert.equal(await position.innerText(), 'Étape 2 sur 5')
+  assert(!await page.locator('#step-done').isChecked())
+  await otherDish.click()
+  assert.equal(await position.innerText(), lemonadeStep)
+  assert(await page.locator('#step-done').isChecked())
+  await page.locator('#step-done').uncheck()
+  await otherDish.click()
+  await page.locator('#kitchen summary').click()
   await page.locator('#kitchen').evaluate(dialog => { dialog.scrollTop = dialog.scrollHeight })
   await page.keyboard.press('ArrowLeft')
   assert(await position.evaluate(el =>
@@ -221,6 +414,9 @@ async function check(page) {
   await steps.first().waitFor()
   assert.equal(await page.locator('#portions').inputValue(), '8')
   assert.equal(await page.locator('.preparation:visible').count(), 1)
+}
+
+async function checkPhotoFallbacks(page) {
   const rejectPhoto = route => route.abort()
   await page.route('**/previews/Recette01.webp', rejectPhoto)
   await page.goto(origin + '/?recettes=1,3')
@@ -237,6 +433,14 @@ async function check(page) {
   await page.locator('.missing-photo').waitFor()
   await page.unroute('**/images/Recette01.jpg', rejectPhoto)
   await page.unroute('**/previews/Recette01.webp', rejectPhoto)
+  const search = page.locator('#main-search')
+  await search.fill('riz')
+  await search.press('Enter')
+  assert.equal(await page.locator('.missing-photo').count(), 0)
+  await search.fill('')
+  await search.press('Enter')
+  await page.waitForFunction(() => document.querySelector('.card img')?.naturalWidth > 0)
+  assert.equal(await page.locator('.missing-photo').count(), 0)
   await page.route('**/images/Recette01.jpg', rejectPhoto)
   await page.goto(origin)
   // Force the large candidate, even on a standard-density test screen.
@@ -251,6 +455,9 @@ async function check(page) {
   assert.equal(await lastPhoto.getAttribute('srcset'), null)
   await lastPhoto.scrollIntoViewIfNeeded()
   await page.waitForFunction(() => document.querySelector('.card:last-child img')?.naturalWidth > 0)
+}
+
+async function checkPantryShortcuts(page, review) {
   await page.evaluate(() => window.scrollTo(0, 0))
   const skip = page.locator('.skip-link')
   await skip.waitFor({ state: 'attached' })
@@ -271,6 +478,17 @@ async function check(page) {
   await recipe.press('Enter')
   const pantry = page.locator('.pantry-pill').last()
   const firstShortcut = page.locator('.pantry-pill').first()
+  if (page.viewportSize().width === 320) {
+    const toggle = page.locator('.pantry-toggle')
+    await toggle.press('Enter')
+    await firstShortcut.press('ArrowDown')
+    assert(await page.locator('.pantry-pill').nth(2).evaluate(el => el.matches(':focus')))
+    await page.keyboard.press('ArrowUp')
+    assert(await firstShortcut.evaluate(el => el.matches(':focus')))
+    await page.keyboard.press('ArrowUp')
+    assert(await page.locator('.pantry-pill').nth(6).evaluate(el => el.matches(':focus')))
+    await toggle.press('Enter')
+  }
   await firstShortcut.press('ArrowLeft')
   assert(await pantry.evaluate(el => el.matches(':focus')))
   assert.match(await pantry.innerText(), /Chocolat · 2/)
@@ -288,11 +506,73 @@ async function check(page) {
   for (const index of [0, 1, 2, 7]) await page.locator('.pantry-pill').nth(index).press('Space')
   const near = page.locator('.recovery-btn').filter({ hasText: /Tomate.*Chocolat/ })
   await near.press('Enter')
+
+  const candidate = page.locator('.card-compare-btn').first()
+  await candidate.click()
+  await review.press('Enter')
+  assert(await near.evaluate(button => button.matches(':focus')))
+  assert.equal(await page.locator('.pantry-pill[aria-pressed=true]').count(), 4)
+  assert.equal(await page.locator('.card').count(), 0)
+  await near.press('Enter')
+  assert.equal(await candidate.getAttribute('aria-pressed'), 'true')
+  await candidate.click()
   assert.equal(await page.locator('.card').count(), 1)
   assert.equal(await page.locator('.pantry-pill[aria-pressed=true]').count(), 2)
   await firstShortcut.press('Space')
   await page.locator('.pantry-pill').nth(1).press('Space')
   assert.equal(await page.locator('.card').count(), 50)
+}
+
+async function checkSearchRecovery(page, review) {
+  const query = page.locator('#main-search')
+  const drink = page.locator('[data-compare-id="40"]')
+  const original = await drink.elementHandle()
+  await query.fill('sans four')
+  await query.press('Enter')
+  assert.equal(await page.locator('.card').count(), 30)
+  assert.equal(await page.locator('.match-badge:visible').count(), 0)
+  await query.fill('chocolat')
+  await query.press('Enter')
+  const equipment = page.locator('#dd-appliances')
+  await equipment.locator('summary').click()
+  const withoutOven = equipment.locator('[data-v="sans four"]')
+  assert.equal(await withoutOven.locator('.dd-item-count').textContent(), '4')
+  await withoutOven.press('Enter')
+  const results = await page.locator('.card-title').allTextContents()
+  assert.equal(results.length, 4)
+  await page.getByRole('button', { name: 'Retirer Sans four' }).click()
+  await query.fill('chocolat sans four')
+  await query.press('Enter')
+  assert.deepEqual(await page.locator('.card-title').allTextContents(), results)
+  await query.fill('sucre glace')
+  await query.press('Enter')
+  assert.deepEqual(await page.locator('.card-title').allTextContents(),
+    ['Shake Banane Kiwi', 'Frangipane', 'Brownie', 'Fondant au chocolat'])
+  await query.fill('recette de limonade')
+  await query.press('Enter')
+  assert.deepEqual(await page.locator('.card-title').allTextContents(), ['Limonade', 'Limonade de Coco'])
+  assert(await drink.evaluate((node, before) => node === before, original))
+  await query.fill('')
+  await query.press('Enter')
+  assert.equal(await page.locator('.card-title').first().innerText(), 'Limonade de Coco')
+  assert(await drink.evaluate((node, before) => node === before, original))
+  // A filtered-out card must reflect edits made in the menu before it returns.
+  await drink.click()
+  await query.fill('riz')
+  await query.press('Enter')
+  assert.equal(await drink.count(), 0)
+  await page.locator('#compare-dock-open').click()
+  await page.locator('[data-compare-expand="40"]').click()
+  await page.locator('[data-compare-remove="40"]').click()
+  await query.fill('')
+  await query.press('Enter')
+  assert(await drink.evaluate((node, before) => node === before, original))
+  assert.equal(await drink.getAttribute('aria-pressed'), 'false')
+  assert.equal(await page.locator('[data-expand-id="40"]').getAttribute('aria-expanded'), 'true')
+  await page.locator('[data-expand-id="40"]').click()
+  await page.locator('#compare-dock-clear').click()
+  await original.dispose()
+
   // Enter a query and open a facet in the same task, ahead of the debounce.
   assert.equal(await page.evaluate(() => {
     const input = document.querySelector('#main-search')
@@ -315,6 +595,9 @@ async function check(page) {
   assert.equal(await page.locator('#dd-ingredients button[data-v]').count(), ingredientCount)
   await audit(page, 'Ingrédients')
   const ingredients = page.locator('#dd-ingredients input')
+  await ingredients.fill('pâtes feuilletées')
+  await page.locator('#dd-ingredients button[data-v="pate feuilletee"]').waitFor()
+  assert.equal(await page.locator('#dd-ingredients button[data-v]').count(), 1)
   await ingredients.fill('des poires')
   await page.locator('#dd-ingredients button[data-v="poires au jus"]').waitFor()
   assert.equal(await page.locator('#dd-ingredients button[data-v]').count(), 1)
@@ -378,7 +661,20 @@ async function check(page) {
   assert.equal(await page.locator('#duration').inputValue(), '30')
   assert.equal(await page.locator('#main-search').inputValue(), 'purée')
   assert.equal(await page.locator('.card').count(), 2)
-  await page.locator('#duration').selectOption('15')
+  await review.click()
+  assert.equal(await page.locator('#duration').inputValue(), '15')
+  assert.equal(await page.locator('#main-search').inputValue(), 'purée')
+  await page.locator('#main-search').fill('puréee')
+  await page.locator('#main-search').press('Enter')
+  const relaxed = page.getByRole('button', { name: 'Essayer « puree » · 30 min max. (2)' })
+  await relaxed.press('Enter')
+  assert.equal(await page.locator('#duration').inputValue(), '30')
+  assert.equal(await page.locator('#main-search').inputValue(), 'puree')
+  assert.equal(await page.locator('.card').count(), 2)
+  await review.press('Enter')
+  assert.equal(await page.locator('#duration').inputValue(), '15')
+  assert.equal(await page.locator('#main-search').inputValue(), 'puréee')
+  assert(await relaxed.evaluate(el => document.activeElement === el))
   await page.locator('#main-search').fill('xyzzy citron')
   await page.locator('#main-search').press('Enter')
   await page.locator('.recovery-btn').filter({ hasText: 'citron' }).click()
@@ -395,6 +691,35 @@ async function check(page) {
   await page.getByRole('button', { name: 'Essayer « poulet coco » (1)' }).click()
   assert.equal(await page.locator('#main-search').inputValue(), 'poulet coco')
   assert.equal(await page.locator('.card').count(), 1)
+  await review.click()
+  assert.equal(await page.locator('#main-search').inputValue(), 'pouelt coco')
+  assert(!await page.evaluate(() => JSON.stringify(history.state).includes('pouelt')))
+  await page.locator('.recovery-btn').last().click()
+  assert(await review.isVisible())
+  await page.locator('#main-search').fill('x')
+  assert(await review.isHidden())
+  await page.locator('#main-search').fill('poulet coco')
+  await page.locator('#main-search').press('Enter')
+  await page.locator('#broaden-btn').press('Enter')
+  assert.equal(await page.locator('.card').count(), 3)
+  assert.equal(await review.innerText(), 'Rétablir ma recherche')
+  assert(!page.url().includes('poulet'))
+  assert(!await page.evaluate(() => JSON.stringify(history.state).includes('poulet')))
+  await review.press('Enter')
+  await page.locator('#broaden-btn:focus').waitFor()
+  assert.equal(await page.locator('#main-search').inputValue(), 'poulet coco')
+  assert.equal(await page.locator('.card').count(), 1)
+  for (const [query, expected] of [['recette de brownie', 1], ['recettes avec du lait de coco et du citron', 2], ['beurre salé', 2], ['salades', 6], ['soupe', 3], ['cuillère à soupe', 4], ['pommes', 4], ['pomme de terre', 6]]) {
+    await page.locator('#main-search').fill(query)
+    await page.locator('#main-search').press('Enter')
+    assert.equal(await page.locator('.card').count(), expected)
+    if (query.startsWith('pomme')) {
+      assert.equal(await page.locator('.card:has(.ingredient-item.is-hit)').count(), expected)
+    }
+  }
+}
+
+async function checkSearchRendering(page) {
   const paste = 'Ingrédient'.repeat(30)
   await page.locator('#main-search').fill(paste)
   await page.locator('#main-search').press('Enter')
@@ -438,21 +763,64 @@ async function check(page) {
   await page.locator('.hero-clear').click()
   assert(await firstCard.evaluate(card => card === document.querySelector('.card')))
   assert.equal(await page.locator('.ingredient-item.is-hit').count(), 0)
-  const buttons = page.locator('[data-compare-id]')
+}
+
+async function checkMenuReplacement(page, buttons) {
   assert.deepEqual(await buttons.evaluateAll(els => els.map(el => Number(el.dataset.compareId))),
     Array.from({ length: 50 }, (_, index) => index + 1))
+  // Exercise an element that really transitions, then restore the run's preference.
+  const transition = () => page.locator('.card').first().evaluate(el =>
+    getComputedStyle(el).transitionDuration.split(',').some(time => parseFloat(time) > 0))
+  assert.equal(await transition(), motion)
+  await page.emulateMedia({ reducedMotion: motion ? 'reduce' : 'no-preference' })
+  assert.equal(await transition(), !motion)
+  await page.emulateMedia({ reducedMotion: motion ? 'no-preference' : 'reduce' })
   const firstImage = await page.locator('.card img').first().elementHandle()
   for (const index of [0, 1, 2]) await buttons.nth(index).click()
-  assert(await buttons.nth(3).isDisabled())
+  const swap = page.locator('#swap-dish')
+  await buttons.nth(3).press('Enter')
+  await swap.locator('form button:focus').waitFor()
+  assert.equal(await swap.locator('#swap-options button').count(), 3)
+  await audit(page, 'Remplacement')
+  if (page.viewportSize().width === 320) {
+    const zoom = await page.addStyleTag({ content:
+      'html{font-size:200%!important} *{letter-spacing:.12em!important;line-height:1.5!important;word-spacing:.16em!important}' })
+    assert(await swap.evaluate(dialog => dialog.clientWidth === dialog.scrollWidth))
+    assert(await swap.locator('#swap-options span').evaluateAll(names =>
+      names.every(name => name.getBoundingClientRect().width >= 190)))
+    await zoom.evaluate(el => el.remove())
+  }
+  await page.keyboard.press('Escape')
+  await page.locator('[data-compare-id="4"]:focus').waitFor()
   const solo = page.locator('[data-cook-card="4"]')
   const fullMenu = page.url()
   await solo.press('Enter')
   await page.locator('#kitchen summary').click()
+  assert(await page.locator('#other-dishes').isHidden())
   const servings = page.locator('#solo-portions')
   assert.equal(await servings.inputValue(), '4')
   await servings.selectOption('2')
   assert.match(await page.locator('#dish-amounts').innerText(), /250\u00a0g/)
   assert.match(await page.locator('#dish-amounts').innerText(), /Cornichons ou olives/)
+  await page.locator('#print-dish').focus()
+  const recipePosition = await page.evaluate(() => scrollY)
+  await checkPaper(page, 'native kitchen')
+  assert.equal(await page.evaluate(() => scrollY), recipePosition)
+  // The menu is full. Print this separate dish without replacing it.
+  await page.evaluate(() => { window.print = () => window.dispatchEvent(new Event('beforeprint')) })
+  await page.locator('#print-dish').press('Enter')
+  await page.emulateMedia({ media: 'print' })
+  const sheet = page.locator('#kitchen-sheet')
+  assert.match(await sheet.innerText(), /Salade de riz.*Pour 2 pers.*250\u00a0g.*Cornichons ou olives/s)
+  assert.equal(await sheet.locator('ol li').count(), 4)
+  assert(await page.locator('#kitchen').isHidden())
+  assert(await page.locator('#cards').isHidden())
+  assert(await page.locator('.compare-panel').isHidden())
+  await checkPaper(page, 'single dish')
+  await page.evaluate(() => window.dispatchEvent(new Event('afterprint')))
+  await page.emulateMedia({ media: 'screen' })
+  assert.equal(await sheet.innerHTML(), '')
+  assert.equal(await servings.inputValue(), '2')
   assert(await servings.evaluate(el => el.dispatchEvent(new KeyboardEvent('keydown', {
     key: 'ArrowRight', bubbles: true, cancelable: true,
   }))))
@@ -464,9 +832,30 @@ async function check(page) {
   assert.match(await page.locator('#step-position').innerText(), /^Étape 2 /)
   await page.locator('#kitchen form button').click()
   assert.equal(page.url(), fullMenu)
-  assert(await buttons.nth(3).isDisabled())
+  if (page.viewportSize().width === 320) {
+    const spacing = await page.addStyleTag({ content:
+      'html{font-size:200%} *{letter-spacing:.12em!important;line-height:1.5!important;word-spacing:.16em!important}' })
+    const dock = page.locator('#compare-dock')
+    assert((await dock.boundingBox()).height <= 80)
+    assert(await dock.locator('button').evaluateAll(buttons => buttons.every(button =>
+      button.offsetWidth >= 44 && button.offsetHeight >= 44 && button.scrollWidth <= button.clientWidth)))
+    await spacing.evaluate(el => el.remove())
+  }
+  await buttons.nth(3).click()
+  const secondDish = swap.locator('#swap-options button').nth(1)
+  await secondDish.press('Enter')
+  await page.locator('[data-compare-id="4"]:focus[aria-pressed=true]').waitFor()
+  assert.equal(new URL(page.url()).searchParams.get('recettes'), '1,4,3')
+  await buttons.nth(1).click()
+  assert.match(await secondDish.innerText(), /Salade de riz.*1 \/ 4/s)
+  await secondDish.click()
+  assert.equal(page.url(), fullMenu)
+  assert.equal(await buttons.nth(3).getAttribute('aria-haspopup'), 'dialog')
   for (const index of [1, 2]) await buttons.nth(index).click()
   assert(await firstImage.evaluate(img => img === document.querySelector('.card img')))
+}
+
+async function checkGroceries(page, buttons, restore) {
   await page.locator('#compare-dock-open').click()
   await page.locator('.shopping summary').click()
   await page.locator('[data-shop]').first().check()
@@ -480,11 +869,47 @@ async function check(page) {
   const note = require('node:fs').readFileSync(await file.path(), 'utf8')
   assert.equal(note.split('☐ ').length - 1, 4)
   assert(!note.includes('☐ ' + taken + ' —'))
+  const copyNote = page.locator('[data-shop-copy]')
+  await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', {
+    value: { writeText: async text => { window.copied = text } },
+  }))
+  await copyNote.click()
+  assert.equal(await page.evaluate(() => window.copied), note)
+  const manual = page.locator('.shopping textarea')
+  await save.evaluate(button => {
+    const create = URL.createObjectURL
+    URL.createObjectURL = () => { throw new DOMException('Denied', 'SecurityError') }
+    try { button.click() } finally { URL.createObjectURL = create }
+  })
+  assert.match(await page.locator('.shopping .copy-result').innerText(), /Téléchargement indisponible/)
+  assert.equal(await manual.inputValue(), note)
+  assert(await manual.evaluate(el => el.matches(':focus') && el.selectionEnd === el.value.length && el.selectionStart === 0))
+  await copyNote.click()
+  assert(await manual.isHidden())
+  await page.evaluate(() => { navigator.clipboard.writeText = async () => { throw new Error('denied') } })
+  await copyNote.press('Enter')
+  assert.equal(await manual.inputValue(), note)
+  assert(await manual.evaluate(el => el.matches(':focus') && el.selectionEnd === el.value.length && el.selectionStart === 0))
+  await page.locator('.shopping > summary').evaluate(summary => {
+    summary.click()
+    summary.click()
+  })
+  assert(await copyNote.isVisible())
+  assert(await manual.isHidden())
+  assert.equal(await manual.inputValue(), '')
+  await copyNote.click()
+  assert.equal(await manual.inputValue(), note)
   const filter = page.locator('[data-shop-filter]')
   await filter.check()
   const visible = page.locator('[data-shop]:visible')
   assert.equal(await visible.count(), 4)
-  await visible.first().focus()
+  const hiddenItem = await visible.first().elementHandle()
+  await visible.first().press('Space')
+  await page.keyboard.press('Shift+Tab')
+  await page.locator('.shop-undo:focus').waitFor()
+  await page.keyboard.press('Enter')
+  assert(await hiddenItem.evaluate(box => !box.checked && box.matches(':focus')))
+  assert.equal(await visible.count(), 4)
   for (const count of [3, 2, 1, 0]) {
     await page.keyboard.press('Space')
     assert.equal(await visible.count(), count)
@@ -492,6 +917,15 @@ async function check(page) {
   }
   assert(await filter.evaluate(box => box.matches(':focus')))
   assert(await page.locator('.shopping-complete').isVisible())
+  await filter.press('Tab')
+  await page.locator('.shop-undo:focus').waitFor()
+  await page.keyboard.press('Enter')
+  assert.equal(await visible.count(), 1)
+  assert(await copyNote.isEnabled())
+  await page.keyboard.press('Space')
+  assert(await copyNote.isDisabled())
+  assert(await manual.isHidden())
+  assert.equal(await manual.inputValue(), '')
   await filter.uncheck()
   assert.equal(await visible.count(), 5)
   assert.equal(await page.locator('[data-shop]:checked').count(), 5)
@@ -524,6 +958,12 @@ async function check(page) {
   await page.locator('[data-compare-remove]').click()
   assert.equal(new URL(page.url()).search, '')
   assert(await buttons.first().evaluate(el => el.matches(':focus')))
+  await page.getByRole('button', { name: 'Restaurer le menu' }).press('Enter')
+  assert.equal(await page.locator('#portions').inputValue(), '2')
+  await page.locator('[data-compare-action=close]').click()
+  await buttons.first().press('Enter')
+  assert.equal(new URL(page.url()).search, '')
+  assert(await page.getByRole('button', { name: 'Restaurer le menu' }).isVisible())
   const late = page.locator('[data-compare-id="49"]')
   await late.click()
   const toggle = page.locator('#compare-toggle-btn')
@@ -537,10 +977,23 @@ async function check(page) {
     return el.matches(':focus') && el.contains(document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2))
   }))
   await page.locator('#compare-dock-clear').click()
-  const restore = page.getByRole('button', { name: 'Restaurer le menu' })
+
   assert(await restore.evaluate(el => el.matches(':focus')))
   await page.getByRole('button', { name: 'Fermer sans restaurer' }).click()
   assert(await late.evaluate(el => el.matches(':focus')))
+}
+
+async function checkMenuOrderAndPrint(page, restore) {
+  await page.goto(origin + '/?recettes=6,8,15&parts=3')
+  await page.locator('.shopping summary').click()
+  const eggs = page.locator('.shopping-row').filter({ hasText: 'Œuf' })
+  assert.equal(await eggs.locator('b').innerText(), '2 1/2 · prévoir 3')
+  await page.locator('[data-shop-sources]').check()
+  assert.deepEqual(await eggs.locator('strong').allTextContents(), ['1', '3/5', '9/10'])
+  await page.locator('#portions').selectOption('6')
+  assert.equal(await eggs.locator('b').innerText(), '5')
+
+
   await page.goto(origin + '/?recettes=3,1')
   const ids = () => page.locator('[data-compare-remove]').evaluateAll(els => els.map(el => el.dataset.compareRemove))
   assert.deepEqual(await ids(), ['3', '1'])
@@ -553,6 +1006,13 @@ async function check(page) {
   assert.match(require('node:fs').readFileSync(await pantryFile.path(), 'utf8'), /À vérifier pour Poulet coco réunionnais · Sel, poivre et riz/)
   await reminder.locator('input').check()
   await page.locator('.shopping-items label').filter({ has: page.getByText('Poulet', { exact: true }) }).locator('input').check()
+  await page.locator('[data-shop-aisles]').check()
+  const meats = page.getByRole('heading', { name: 'Viandes et poissons' })
+  assert(await meats.isVisible())
+  await page.locator('[data-shop-filter]').check()
+  assert(await meats.isHidden())
+  await page.locator('[data-shop-filter]').uncheck()
+  await page.locator('[data-shop-aisles]').uncheck()
   assert.equal(await page.locator('[data-shop]:checked').count(), 2)
   await page.locator('[data-compare-action=close]').click()
   await page.locator('#compare-dock-clear').press('Enter')
@@ -572,6 +1032,27 @@ async function check(page) {
   assert.equal(await page.locator('[data-shop]:checked').count(), 0)
   await page.goto(origin + '/?recettes=15,18,19')
   await page.locator('.shopping summary').click()
+  const firstItem = page.locator('[data-shop]').first()
+  await firstItem.check()
+  const key = await firstItem.getAttribute('data-shop')
+  await page.locator('[data-compare-expand="19"]').click()
+  const step = page.locator('#preparation-19 [data-step]').first()
+  await step.check()
+  await page.locator('[data-menu-first="19"]').press('Enter')
+  assert.deepEqual(await ids(), ['19', '15', '18'])
+  assert(await page.locator('#dish-19').evaluate(el => el.matches(':focus')))
+  assert.equal(new URL(page.url()).searchParams.get('recettes'), '19,15,18')
+  assert.equal(new URL(await page.locator('#menu-link').inputValue()).searchParams.get('recettes'), '19,15,18')
+  assert.equal(await page.locator('[data-shop]:checked').getAttribute('data-shop'), key)
+  assert(await step.isChecked())
+  assert(await step.isVisible())
+  assert.equal(await page.locator('[data-menu-first="19"]').count(), 0)
+  await page.locator('[data-menu-first="18"]').click()
+  await page.locator('[data-menu-first="15"]').click()
+  assert.deepEqual(await ids(), ['15', '18', '19'])
+  await step.uncheck()
+  await page.locator('[data-compare-expand="19"]').click()
+  await firstItem.uncheck()
   const milk = page.locator('.shopping-items label').filter({ has: page.getByText('Lait', { exact: true }) })
   assert.equal(await milk.count(), 1)
   const breakdown = page.locator('.shopping-sources[aria-label="Lait par recette"]')
@@ -581,6 +1062,10 @@ async function check(page) {
   assert.deepEqual(await breakdown.locator('li strong').allInnerTexts(), [
     '600\u00a0ml', '50\u00a0cl', '1\u00a0L',
   ])
+  const aisles = page.locator('[data-shop-aisles]')
+  await aisles.press('Space')
+  assert(await aisles.evaluate(box => box.matches(':focus:checked')))
+  assert(await page.getByRole('heading', { name: 'Produits frais et œufs' }).isVisible())
   await audit(page, 'Liste de courses')
   assert.equal(await milk.locator('b').innerText(), '2,1\u00a0L')
   await page.emulateMedia({ media: 'print' })
@@ -594,6 +1079,7 @@ async function check(page) {
   assert(await breakdown.isVisible())
   assert.equal(await milk.locator('b').innerText(), '3,28\u00a0L')
   assert.match(await breakdown.innerText(), /480\u00a0ml/)
+  await aisles.uncheck()
   await page.evaluate(() => { window.print = () => {} })
   await page.locator('[data-menu-print]').click()
   await page.emulateMedia({ media: 'print' })
@@ -652,6 +1138,10 @@ async function checkTouch(page) {
   assert(await page.locator('[data-step]').first().isChecked())
   await page.locator('[data-cook]').tap()
   assert.match(await page.locator('#step-position').innerText(), /Étape 2/)
+  const stages = page.locator('#step-track button')
+  await stages.last().tap()
+  assert.equal(await stages.last().getAttribute('aria-current'), 'step')
+  await stages.nth(1).tap()
   await page.locator('#previous-step').tap()
   assert(await page.locator('#step-done').isChecked())
   await page.locator('#step-done').tap()
@@ -662,6 +1152,335 @@ async function checkTouch(page) {
   assert(await page.locator('[data-step]').first().isChecked())
   await page.locator('[data-compare-remove]').tap()
   assert(await page.locator('#portions').isHidden())
+  await page.getByRole('button', { name: 'Restaurer le menu' }).tap()
+  assert(await page.locator('[data-step]').first().isChecked())
+}
+
+async function checkTimer(page) {
+  await page.goto(origin + '/?recettes=8,1')
+  await page.locator('[data-compare-expand="8"]').click()
+  await page.locator('#preparation-8 [data-cook]').click()
+  for (let i = 0; i < 4; i++) await page.locator('#next-step').click()
+  const start = page.locator('#timer-choices button').first()
+  await start.press('ArrowRight')
+  await page.locator('#step-position:focus').waitFor()
+  await page.keyboard.press('ArrowLeft')
+  assert.deepEqual(await page.locator('#timer-choices button').allInnerTexts(), ['Minuter 20 min', 'Minuter 25 min'])
+  const initialTitle = await page.title()
+  await page.evaluate(() => {
+    const start = Date.now()
+    Date.now = () => start
+  })
+  await start.press('Enter')
+  await page.locator('#timer-stop:focus').waitFor()
+  const finish = (await page.title()).match(/^Fin à (.+) · Les Petits Plats$/)
+  assert(finish)
+  assert((await page.locator('#timer-label').innerText()).endsWith('fin à ' + finish[1]))
+  await page.evaluate(() => window.dispatchEvent(new Event('beforeprint')))
+  assert.equal(await page.title(), initialTitle)
+  await page.evaluate(() => window.dispatchEvent(new Event('afterprint')))
+  assert.equal(await page.title(), finish[0])
+  const returnToStep = page.locator('#timer-return')
+  assert(await returnToStep.isHidden())
+  await page.keyboard.press('ArrowRight')
+  await returnToStep.press('ArrowLeft')
+  await page.locator('#step-position:focus').waitFor()
+  await page.keyboard.press('ArrowRight')
+  await returnToStep.press('Enter')
+  await page.locator('#dish-name:focus').waitFor()
+  assert.match(await page.locator('#step-position').innerText(), /Étape 5/)
+  assert(await returnToStep.isHidden())
+  await page.keyboard.press('ArrowLeft')
+  await page.locator('#other-dishes button').click()
+  assert.match(await page.locator('#timer-label').innerText(), /Brownie · étape 5 · 20 min/)
+  await page.locator('#next-step').click()
+  assert(await returnToStep.isVisible())
+  await audit(page, 'Minuteur')
+  await page.emulateMedia({ forcedColors: 'active' })
+  assert(await page.evaluate(() => {
+    const style = selector => getComputedStyle(document.querySelector(selector))
+    return style('#kitchen').outlineStyle === 'solid' && style('.search-wrapper').outlineStyle === 'solid' &&
+      style('#step-track [aria-current=step]').backgroundColor !== style('#step-track [aria-current=false]').backgroundColor
+  }))
+  await page.emulateMedia({ forcedColors: 'none' })
+  const resumed = await page.evaluate(() => {
+    const now = Date.now()
+    Date.now = () => now + 21 * 60000
+    document.dispatchEvent(new Event('visibilitychange'))
+    return document.querySelector('#step-timer [role=timer]').textContent
+  })
+  assert.equal(resumed, '0:00')
+  assert.equal(await page.title(), 'Temps écoulé · Les Petits Plats')
+  await page.locator('#timer-status').filter({ hasText: 'Temps écoulé · Brownie' }).waitFor()
+  assert.equal(await page.locator('#step-timer [role=timer]').innerText(), '0:00')
+  assert(!await page.locator('#step-done').isChecked())
+  await returnToStep.press('Enter')
+  assert.equal(await page.locator('#dish-name:focus').innerText(), 'Brownie')
+  assert.match(await page.locator('#step-position').innerText(), /Étape 5/)
+  assert.match(await page.locator('#timer-status').innerText(), /Temps écoulé/)
+  await page.locator('#other-dishes button').click()
+  assert.match(await page.locator('#step-position').innerText(), /Étape 2/)
+  const extend = page.getByRole('button', { name: /Poursuivre jusqu’à 25 min au total/ })
+  await extend.press('Enter')
+  await page.locator('#timer-stop:focus').waitFor()
+  assert.equal(await page.locator('#step-timer [role=timer]').innerText(), '4:00')
+  assert.match(await page.locator('#timer-label').innerText(), /Brownie · étape 5 · 25 min/)
+  assert.match(await page.title(), /^Fin à /)
+  assert(await returnToStep.isVisible())
+  assert(await extend.isHidden())
+  const advance = minutes => page.evaluate(minutes => {
+    const now = Date.now()
+    Date.now = () => now + minutes * 60000
+    document.dispatchEvent(new Event('visibilitychange'))
+  }, minutes)
+  await advance(4)
+  assert.equal(await page.title(), 'Temps écoulé · Les Petits Plats')
+  assert(await extend.isHidden())
+  await page.locator('#timer-stop').press('Enter')
+  assert.equal(await page.title(), initialTitle)
+  await page.locator('#step-done:focus').waitFor()
+  await page.locator('#other-dishes button').click()
+  await start.press('Enter')
+  await advance(20)
+  await extend.focus()
+  await advance(5)
+  await page.locator('#timer-stop:focus').waitFor()
+  assert(await extend.isHidden())
+  await page.locator('#timer-stop').press('Enter')
+  await start.press('Enter')
+  await page.keyboard.press('Escape')
+  await page.locator('#timer-active').waitFor({ state: 'hidden' })
+  const shortcut = page.locator('#timer-resume')
+  await advance(7)
+  assert.equal(await shortcut.locator('strong').innerText(), '13:00')
+  await audit(page, 'Minuteur dans le catalogue')
+  const viewport = page.viewportSize()
+  if (viewport.width === 320) {
+    await page.locator('[data-compare-action=close]').click()
+    const scaled = await page.addStyleTag({ content: 'html {font-size:200%} * {letter-spacing:.12em!important;line-height:1.5!important;word-spacing:.16em!important}' })
+    await page.setViewportSize({ width: 320, height: 568 })
+    await page.waitForFunction(() => {
+      const bar = document.querySelector('.controls-bar')
+      return bar.offsetHeight > innerHeight / 3 && getComputedStyle(bar).position === 'relative' &&
+        parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) === 0
+    })
+    await page.locator('.card').nth(4).evaluate(el => el.scrollIntoView({ behavior: 'instant' }))
+    assert((await page.locator('.controls-bar').boundingBox()).y < 0)
+    await page.setViewportSize({ width: 320, height: 1100 })
+    await page.waitForFunction(() => getComputedStyle(document.querySelector('.controls-bar')).position === 'sticky')
+    await scaled.evaluate(el => el.remove())
+    await page.setViewportSize(viewport)
+    await page.locator('#compare-dock-open').click()
+  }
+  await page.locator('#preparation-8 [data-cook]').click()
+  assert(await returnToStep.isVisible())
+  await page.keyboard.press('Escape')
+  // Menu edits never remove a running timer or reinsert the dish on return.
+  await page.locator('[data-compare-remove="8"]').click()
+  const address = page.url()
+  await page.evaluate(() => window.dispatchEvent(new Event('beforeprint')))
+  await advance(14)
+  assert.equal(await page.title(), initialTitle)
+  await page.evaluate(() => window.dispatchEvent(new Event('afterprint')))
+  assert.equal(await page.title(), 'Temps écoulé · Les Petits Plats')
+  assert.match(await page.locator('#timer-alert').textContent(), /Temps écoulé · Brownie/)
+  assert.equal(await shortcut.locator('strong').innerText(), 'écoulé')
+  await shortcut.press('Enter')
+  assert.match(await page.locator('#step-position:focus').innerText(), /Étape 5/)
+  assert.equal(await page.locator('#dish-name').innerText(), 'Brownie')
+  await extend.press('Enter')
+  assert.equal(await page.locator('#step-timer [role=timer]').innerText(), '4:00')
+  await page.locator('#timer-stop').press('Enter')
+  await page.keyboard.press('Escape')
+  await page.locator('#duration:focus').waitFor()
+  assert(await shortcut.isHidden())
+  assert.equal(await page.locator('#timer-alert').textContent(), '')
+  assert.equal(await page.title(), initialTitle)
+  assert.equal(page.url(), address)
+}
+
+async function checkParallelTimers(page) {
+  await page.goto(origin + '/?recettes=8,10,3&parts=12')
+  await page.locator('[data-compare-expand="8"]').click()
+  await page.locator('#preparation-8 [data-cook]').click()
+  await page.evaluate(() => {
+    let now = Date.now()
+    Date.now = () => now
+    window.advanceCooking = minutes => {
+      now += minutes * 60000
+      document.dispatchEvent(new Event('visibilitychange'))
+    }
+  })
+  for (const [name, step] of [['Brownie', 5], ['Tartiflette', 4], ['Poulet', 3]]) {
+    if (name !== 'Brownie') await page.locator('#other-dishes button').filter({ hasText: name }).click()
+    await page.locator('#step-track button').nth(step - 1).click()
+    await page.locator('#timer-choices button').first().press('Enter')
+    assert.match(await page.locator('#timer-label').innerText(), new RegExp(name))
+  }
+  const clock = page.locator('#timer-active [role=timer]')
+  const timers = page.locator('#timer-others button')
+  assert.equal(await timers.count(), 2)
+  await audit(page, 'Trois minuteurs')
+  await timers.first().press('ArrowRight')
+  assert(await timers.first().evaluate(button => button.matches(':focus')))
+  await page.evaluate(() => window.advanceCooking(11))
+  assert.equal(await clock.innerText(), '19:00')
+  assert(await timers.first().evaluate(button => button.matches(':focus')))
+  assert.match(await page.locator('#timer-updates').textContent(), /Tartiflette/)
+  await page.keyboard.press('Escape')
+  const resume = page.locator('#timer-resume')
+  assert.match(await resume.innerText(), /1\/3 écoulé · puis\s+9:00/)
+  assert.match(await resume.textContent(), /Brownie · Revoir le minuteur de Tartiflette/)
+  assert(await resume.evaluate(button => button.getBoundingClientRect().right <= innerWidth))
+  // Check a timed dish from a standalone recipe without losing the
+  // current instruction, the smaller batch or the three-dish menu.
+  await page.locator('[data-cook-card="4"]').press('Enter')
+  await page.locator('#kitchen summary').click()
+  await page.locator('#solo-portions').selectOption('2')
+  await page.locator('#next-step').click()
+  await page.locator('#step-done').check()
+  await page.locator('#timer-return').press('Enter')
+  const salad = page.locator('#other-dishes button').filter({ hasText: 'Salade de riz' })
+  assert.match(await salad.innerText(), /Étape 2 · 1 \/ /)
+  await salad.press('Enter')
+  await page.locator('#dish-name:focus').waitFor()
+  assert.match(await page.locator('#step-position').innerText(), /Étape 2 sur/)
+  assert(await page.locator('#step-done').isChecked())
+  assert.equal(await page.locator('#solo-portions').inputValue(), '2')
+  assert.match(page.url(), /recettes=8,10,3&parts=12/)
+  await page.keyboard.press('Escape')
+  await resume.press('Enter')
+  assert.equal(await salad.count(), 0)
+  assert.equal(await page.locator('#dish-name').innerText(), 'Tartiflette')
+  await page.locator('#timer-stop').press('Enter')
+  await page.evaluate(() => window.advanceCooking(10))
+  await page.locator('#timer-extend').press('Enter')
+  assert.equal(await clock.innerText(), '4:00')
+  await timers.filter({ hasText: 'Poulet' }).press('Enter')
+  assert.equal(await clock.innerText(), '9:00')
+  const undoStop = page.locator('#timer-undo')
+  await page.locator('#timer-stop').press('Enter')
+  assert.match(await page.locator('#timer-undo:focus').innerText(), /Annuler l’arrêt · Poulet/)
+  assert.equal(await clock.innerText(), '4:00')
+  await page.evaluate(() => window.advanceCooking(1))
+  await undoStop.press('Enter')
+  await page.locator('#timer-stop:focus').waitFor()
+  assert.equal(await clock.innerText(), '8:00')
+  assert(await undoStop.isHidden())
+  await page.keyboard.press('Escape')
+  await page.locator('[data-compare-remove="8"]').click()
+  await resume.press('Enter')
+  assert.equal(await page.locator('#dish-name').innerText(), 'Brownie')
+  assert.equal(await page.locator('#solo-portions').inputValue(), '12')
+  await page.locator('#timer-stop').press('Enter')
+  assert.equal(await clock.innerText(), '8:00')
+  await page.locator('#timer-stop').press('Enter')
+  assert(await resume.isHidden())
+  await page.evaluate(() => window.advanceCooking(9))
+  await undoStop.press('Enter')
+  assert.match(await page.locator('#timer-status').innerText(), /Temps écoulé · Poulet/)
+  await page.locator('#timer-stop').press('Enter')
+  assert(await undoStop.isHidden())
+  assert(await resume.isHidden())
+}
+
+// Exercise wake lock lifetime without changing the host's power state.
+async function checkKitchenScreen(page) {
+  await page.addInitScript(() => {
+    const locks = []
+    const requests = []
+    const request = type => new Promise((resolve, reject) => {
+      if (type !== 'screen') return reject(new Error('Unexpected lock'))
+      requests.push({ resolve, reject })
+    })
+    Object.defineProperty(navigator, 'wakeLock', {
+      value: location.search.includes('unsupported') ? undefined : { request },
+    })
+    window.screenTest = {
+      locks, requests,
+      grant() {
+        const sentinel = new EventTarget()
+        sentinel.released = false
+        sentinel.release = async () => {
+          sentinel.released = true
+          sentinel.dispatchEvent(new Event('release'))
+        }
+        locks.push(sentinel)
+        requests.shift().resolve(sentinel)
+      },
+    }
+  })
+  await page.goto(origin + '/?recettes=3,1')
+  const cook = page.locator('#preparation-3 [data-cook]')
+  await page.locator('[data-compare-expand="3"]').click()
+  await cook.click()
+  const awake = page.locator('#keep-awake')
+  assert.equal(await page.evaluate(() => screenTest.requests.length), 0)
+  await awake.check()
+  await page.evaluate(() => screenTest.grant())
+  await page.locator('#other-dishes button').click()
+  assert(await awake.isChecked())
+  await page.evaluate(() => screenTest.locks[0].release())
+  assert(!await awake.isChecked())
+  await awake.check()
+  await page.evaluate(() => screenTest.requests.shift().reject(new Error('denied')))
+  assert.match(await page.locator('#screen-status').innerText(), /Impossible/)
+  assert(!await awake.isChecked())
+  await awake.check()
+  await page.keyboard.press('Escape')
+  await page.evaluate(() => screenTest.grant())
+  await page.waitForFunction(() => screenTest.locks[1].released)
+  await cook.click()
+  assert(!await awake.isChecked())
+  await awake.check()
+  await page.evaluate(() => screenTest.grant())
+  await page.locator('#kitchen form button').click()
+  await page.waitForFunction(() => screenTest.locks[2].released)
+  await cook.click()
+  await awake.check()
+  await page.evaluate(() => screenTest.grant())
+  await awake.uncheck()
+  assert(await page.evaluate(() => screenTest.locks[3].released))
+  await awake.check()
+  await page.evaluate(() => screenTest.grant())
+  await page.evaluate(() => {
+    Object.defineProperty(document, 'hidden', { value: true, configurable: true })
+    document.dispatchEvent(new Event('visibilitychange'))
+    delete document.hidden
+    document.dispatchEvent(new Event('visibilitychange'))
+  })
+  assert(await page.evaluate(() => screenTest.locks[4].released && !screenTest.requests.length))
+  assert(!await awake.isChecked())
+  await page.goto(origin + '/?unsupported&recettes=3')
+  await page.locator('[data-compare-expand="3"]').click()
+  await cook.click()
+  assert(await awake.isHidden())
+  assert(await page.locator('#instruction').isVisible())
+}
+
+async function checkEconomyPhotos(page) {
+  // Retire the previous catalogue before counting requests. Closing its
+  // menu can expose new cards and schedule lazy loads on the next frame.
+  await page.goto('about:blank')
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'connection', { value: { saveData: true } })
+  })
+  const originals = []
+  page.on('request', request => {
+    if (request.url().includes('/images/Recette')) originals.push(request.url())
+  })
+  await page.goto(origin)
+  const first = page.locator('.card-media img').first()
+  await first.evaluate(img => img.decode())
+  assert.match(await first.getAttribute('srcset'), /[.]webp 480w$/)
+  assert.deepEqual(originals, [])
+  await page.route('**/previews/Recette01.webp', route => route.abort())
+  await page.reload()
+  await page.waitForFunction(() => {
+    const photo = document.querySelector('.card-media img')
+    return photo?.naturalWidth && photo.currentSrc.endsWith('Recette01.jpg')
+  })
+  assert.deepEqual(originals, [origin + '/public/assets/images/Recette01.jpg'])
 }
 
 async function run() {
@@ -675,8 +1494,9 @@ async function run() {
       const page = await browser.newPage({
         viewport: { width, height: 820 },
         hasTouch: touch,
+        deviceScaleFactor: touch ? 3 : 1,
         isMobile: touch && engine !== 'firefox',
-        reducedMotion: 'reduce',
+        reducedMotion: motion ? 'no-preference' : 'reduce',
       })
       page.setDefaultTimeout(5000)
       const errors = []
@@ -692,8 +1512,12 @@ async function run() {
       })
       if (touch) {
         await checkTouch(page)
+        await checkEconomyPhotos(page)
       } else {
         await check(page)
+        await checkTimer(page)
+        await checkParallelTimers(page)
+        await checkKitchenScreen(page)
       }
       assert.deepEqual(errors, [])
       assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))

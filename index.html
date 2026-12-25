@@ -6,6 +6,7 @@
     <meta name="description" content="Trouvez une recette parmi 50 plats, comparez deux moteurs de recherche et préparez une liste de courses adaptée à vos portions." />
     <title>Les Petits Plats — Atelier Ardoise &amp; Citron</title>
     <script>document.documentElement.classList.remove("no-recipes");</script>
+    <link rel="icon" type="image/svg+xml" href="favicon.svg" />
     <link rel="stylesheet" href="src/styles/main.css" />
   </head>
   <body>
@@ -197,6 +198,10 @@
             >
               Comparer (0/3)
             </button>
+            <button type="button" id="timer-resume" aria-haspopup="dialog" aria-controls="kitchen" hidden>
+              <b>Minuteur</b> <strong></strong><span class="sr-only"></span>
+            </button>
+            <span class="sr-only" id="timer-alert" role="status"></span>
             <div class="count" id="results-count" aria-live="polite">50 recettes</div>
           </div>
         </div>
@@ -212,6 +217,7 @@
 
     <main id="results" class="slab" tabindex="-1">
       <div class="container">
+        <div id="feature-recovery" role="status"></div>
         <p id="menu-notice" role="status" hidden></p>
         <section
           id="compare-panel"
@@ -220,6 +226,7 @@
           hidden
         ></section>
 
+        <button id="review-suggestions" class="recovery-btn" type="button" hidden>Revenir aux suggestions</button>
         <div id="cards" class="cards-grid"></div>
 
         <section
@@ -231,15 +238,22 @@
       </div>
     </main>
 
+    <dialog id="swap-dish" aria-labelledby="swap-title" aria-describedby="swap-help">
+      <form method="dialog"><button autofocus>Annuler ×</button></form>
+      <h2 id="swap-title">Ajouter au menu <strong></strong></h2>
+      <p id="swap-help">Choisissez le plat à remplacer. Ses étapes cochées resteront disponibles en mode cuisine.</p>
+      <div id="swap-options"></div>
+    </dialog>
+
     <dialog id="kitchen" aria-labelledby="dish-name">
       <div class="kitchen-header">
         <div>
           <div id="kitchen-progress" role="status"></div>
-          <div id="step-track" aria-hidden="true"></div>
         </div>
         <form method="dialog"><button autofocus>Fermer ×</button></form>
       </div>
-      <h2 id="dish-name"></h2>
+      <h2 id="dish-name" tabindex="-1"></h2>
+      <div id="step-track" role="toolbar" aria-label="Aller à une étape"></div>
       <div aria-live="polite" aria-atomic="true">
         <p id="step-position" tabindex="-1"></p>
         <p id="instruction"></p>
@@ -247,6 +261,23 @@
       <div class="step-controls">
         <button id="previous-step">Précédente</button>
         <button id="next-step">Suivante</button>
+      </div>
+      <div id="step-timer" hidden>
+        <div id="timer-choices"></div>
+        <div id="timer-active" hidden>
+          <div id="timer-status" role="status"></div>
+          <span id="timer-label"></span>
+          <div class="timer-line">
+            <span role="timer" aria-labelledby="timer-label"></span>
+            <button type="button" id="timer-stop">Arrêter</button>
+          </div>
+          <button type="button" id="timer-extend" hidden></button>
+          <button type="button" id="timer-return" hidden>Revoir l’étape minutée</button>
+        </div>
+        <button type="button" id="timer-undo" hidden></button>
+        <div id="timer-others"></div>
+        <span class="sr-only" role="status" id="timer-updates"></span>
+        <small>Minuteurs silencieux · un par plat, trois au maximum. Ils continuent hors de la recette et s’arrêtent au rechargement.</small>
       </div>
       <label><input id="step-done" type="checkbox" autocomplete="off"> Étape terminée</label>
       <button id="resume-step" type="button" hidden></button>
@@ -256,9 +287,20 @@
           <select id="solo-portions" autocomplete="off"></select>
         </label>
         <div id="dish-amounts"></div>
+        <button id="print-dish" type="button">Imprimer cette recette</button>
       </details>
+      <section id="other-dishes" aria-labelledby="other-dishes-title" hidden>
+        <h3 id="other-dishes-title">Continuer le menu</h3>
+        <div></div>
+      </section>
+      <div id="kitchen-screen" hidden>
+        <label><input id="keep-awake" type="checkbox" autocomplete="off" aria-describedby="screen-note"> Garder l’écran allumé</label>
+        <p id="screen-note">Uniquement dans cette fenêtre. Consomme plus de batterie.</p>
+        <p id="screen-status" role="status"></p>
+      </div>
     </dialog>
 
+    <article id="kitchen-sheet"></article>
     <dialog id="engine-lab" aria-labelledby="lab-heading">
       <form method="dialog"><button autofocus>Fermer ×</button></form>
       <p class="lab-kicker">Atelier de recherche</p>
@@ -269,6 +311,17 @@
         <div><dt>searchLoops</dt><dd id="lab-loops">—</dd></div>
       </dl>
       <p role="status" id="lab-status"></p>
+      <details id="lab-samples" hidden>
+        <summary>Voir les mesures par série</summary>
+        <table>
+          <caption>Temps moyen par recherche, en microsecondes (µs)</caption>
+          <thead>
+            <tr><th scope="col">Série</th><th scope="col">filter</th><th scope="col">for</th></tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+        <p>Les barres ont la même échelle. Le point indique le moteur testé en premier. Un tiret indique un temps trop court pour être mesuré.</p>
+      </details>
       <button type="button" id="lab-repeat">Mesurer à nouveau</button>
       <div class="algo-switch">
         <label for="impl">Moteur du catalogue</label>
@@ -294,9 +347,9 @@
       </nav>
     </dialog>
 
-    <div id="compare-dock" class="compare-dock" hidden>
+    <div id="compare-dock" class="compare-dock" role="region" aria-label="Actions du menu" hidden>
       <div class="compare-dock-inner">
-        <span id="compare-dock-label" class="compare-dock-label"></span>
+        <span id="compare-dock-label" class="compare-dock-label" role="status"></span>
         <div class="compare-dock-actions">
           <button id="compare-dock-open" aria-controls="compare-panel" type="button" class="compare-dock-btn">
             Ouvrir le comparatif
@@ -351,8 +404,6 @@
     <script src="src/data/recipes.js" defer></script>
     <script src="src/search.js" defer></script>
     <script src="src/menu.js" defer></script>
-    <script src="src/kitchen.js" async></script>
-    <script id="lab-script" src="src/engineLab.js" async></script>
     <script src="src/app.js" defer></script>
   </body>
 </html>
