@@ -930,26 +930,28 @@ function renderComparison() {
           const completed = state.completedSteps.get(r.id) ?? new Set();
           return `
             <div class="compare-col">
-              <div>
-                <div class="compare-col-head">
-                  <img
-                    class="compare-thumb"
-                    sizes="64px"
-                    srcset="${photoSources(`public/assets/images/${escapeHTML(r.image)}`)}"
-                    src="public/assets/images/${escapeHTML(r.image)}"
-                    alt=""
-                    width="128"
-                    height="112"
-                  />
-                  <div>
-                    <h3 tabindex="-1" id="dish-${r.id}" class="compare-col-title">${escapeHTML(r.name)}</h3>
-                    <div class="compare-specs">
-                      <span class="compare-time">${durationLabel(r)}</span>
-                      <span class="compare-servings"></span>
+              <div class="compare-info">
+                <div class="compare-intro">
+                  <div class="compare-col-head">
+                    <img
+                      class="compare-thumb"
+                      sizes="64px"
+                      srcset="${photoSources(`public/assets/images/${escapeHTML(r.image)}`)}"
+                      src="public/assets/images/${escapeHTML(r.image)}"
+                      alt=""
+                      width="128"
+                      height="112"
+                    />
+                    <div>
+                      <h3 tabindex="-1" id="dish-${r.id}" class="compare-col-title">${escapeHTML(r.name)}</h3>
+                      <div class="compare-specs">
+                        <span class="compare-time">${durationLabel(r)}</span>
+                        <span class="compare-servings"></span>
+                      </div>
                     </div>
                   </div>
+                  ${planningNote(r)}
                 </div>
-                ${planningNote(r)}
                 ${equipmentMarkup(r)}
                 <ul class="compare-ings"></ul>
               </div>

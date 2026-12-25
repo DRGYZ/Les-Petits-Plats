@@ -133,8 +133,25 @@ async function checkMenuLinks(page) {
   await page.locator('#portions').selectOption('2')
   assert(await notice.isHidden())
   assert.equal(page.url(), origin + '/?recettes=3&parts=2')
+  await page.locator('[data-compare-expand="3"]').click()
+  const preparation = await page.locator('#preparation-3').boundingBox()
+  const ingredients = await page.locator('.compare-info').boundingBox()
+  const menu = await page.locator('.compare-grid').boundingBox()
+  if (page.viewportSize().width > 1100) {
+    assert(preparation.x >= ingredients.x + ingredients.width)
+    assert(Math.abs(preparation.y - ingredients.y) < 1)
+    assert(preparation.width + ingredients.width > menu.width * .9)
+  } else {
+    assert(preparation.y >= ingredients.y + ingredients.height)
+  }
   await page.goto(origin + '/?recettes=2,27&parts=6')
   await page.locator('[data-compare-expand="2"]').click()
+  if (page.viewportSize().width > 1100) {
+    for (const selector of ['.compare-equip', '.compare-ings', '.compare-col-foot']) {
+      const row = page.locator('.compare-grid ' + selector)
+      assert.equal((await row.first().boundingBox()).y, (await row.last().boundingBox()).y)
+    }
+  }
   const optional = page.locator('#preparation-2 li').last()
   assert.match(await optional.innerText(), /3 à 6 cuillères à soupe/)
   await optional.locator('input').check()

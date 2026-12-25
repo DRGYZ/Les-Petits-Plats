@@ -1118,7 +1118,6 @@ body {
 
 .compare-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 16px;
 }
 
@@ -1129,6 +1128,61 @@ body {
   border-radius: var(--radius-md);
   padding: 14px;
   background: var(--bg-canvas);
+}
+
+/* Let the number of dishes set the reading width. The paper layout
+   keeps a separate page per dish. */
+@media screen and (min-width: 721px) {
+  .compare-grid {
+    container-type: inline-size;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+  }
+  @container (min-width: 40rem) {
+    .compare-col:only-child {
+      --dish-columns: minmax(0, 2fr) minmax(0, 3fr);
+      display: grid;
+      grid-template-columns: var(--dish-columns);
+      grid-template-rows: auto 1fr;
+      column-gap: 24px;
+      padding: 20px;
+    }
+    .compare-col:only-child .compare-col-title { font-size: 1.3rem; }
+    .compare-col:only-child .compare-ings { font-size: .9375rem; gap: .45rem; }
+    .compare-col:only-child .compare-thumb { width: 88px; height: 80px; }
+    .compare-col:only-child .compare-col-foot { grid-column: 1; align-self: start; }
+    .compare-col:only-child .preparation {
+      grid-column: 2;
+      grid-row: 1 / span 2;
+      border-left: 1px solid var(--border);
+      padding-left: 24px;
+    }
+    .compare-col:only-child .preparation h4 { margin-top: 0; }
+    .compare-col:only-child:has(.preparation[hidden]) .compare-info {
+      display: grid;
+      grid-column: 1 / -1;
+      grid-template-columns: var(--dish-columns);
+      column-gap: 24px;
+      align-content: start;
+    }
+    .compare-col:only-child:has(.preparation[hidden]) .compare-ings {
+      grid-column: 2;
+      grid-row: 1 / span 2;
+      padding-left: 24px;
+      border-left: 1px solid var(--border);
+    }
+    @supports (grid-template-rows: subgrid) {
+      .compare-col:not(:only-child), .compare-col:not(:only-child) .compare-info {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: subgrid;
+        row-gap: 0;
+      }
+      .compare-col:not(:only-child) { grid-row: span 5; }
+      .compare-col:not(:only-child) .compare-info { grid-row: span 3; }
+      .compare-equip { align-content: start; }
+      .compare-col-foot { align-content: start; }
+    }
+  }
 }
 
 .compare-col-head {
@@ -1148,6 +1202,7 @@ body {
 }
 
 .compare-col-title {
+  overflow-wrap: anywhere;
   margin: 0;
   font-size: 0.9375rem;
   font-weight: 800;
@@ -1767,9 +1822,6 @@ body {
 ========================= */
 @media (max-width: 1100px) {
   .cards-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .compare-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .hero-workbench {
