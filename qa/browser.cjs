@@ -510,6 +510,10 @@ async function checkSearchRecovery(page, review) {
   const query = page.locator('#main-search')
   const drink = page.locator('[data-compare-id="40"]')
   const original = await drink.elementHandle()
+  await query.fill('sucre glace')
+  await query.press('Enter')
+  assert.deepEqual(await page.locator('.card-title').allTextContents(),
+    ['Shake Banane Kiwi', 'Frangipane', 'Brownie', 'Fondant au chocolat'])
   await query.fill('recette de limonade')
   await query.press('Enter')
   assert.deepEqual(await page.locator('.card-title').allTextContents(), ['Limonade', 'Limonade de Coco'])

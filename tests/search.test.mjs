@@ -420,3 +420,14 @@ test("exact titles lead related dishes without changing either engine's order", 
     assert.deepEqual(Array.from(search(recipes, "riz"), r => r.id), [3, 4]);
   }
 });
+
+test("a compound ingredient outranks terms spread across the instructions", () => {
+  const { titleMatchesFirst, tokenize } = runInContext("({ titleMatchesFirst, tokenize })", context);
+  for (const search of [searchFunctional, searchLoops]) {
+    const ids = query => Array.from(titleMatchesFirst(search(recipes, query), tokenize(query)), r => r.id);
+    assert.deepEqual(ids("sucre glace"), [19, 50, 8, 22]);
+    assert.deepEqual(ids("recettes avec du fromage blanc"), [33, 32]);
+    assert.deepEqual(ids("jus de citron").slice(0, 4), [1, 17, 33, 47]);
+    assert.deepEqual(ids("glace sucre"), ids("sucre glace"));
+  }
+});

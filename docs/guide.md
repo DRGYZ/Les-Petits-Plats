@@ -31,7 +31,7 @@ Au bout de trois secondes d’attente, un message propose de recharger la page. 
 
 ## Retrouver une recette avec les ingrédients disponibles
 
-Une recherche place d’abord le titre exact, puis les titres qui contiennent tous les termes recherchés. Les autres résultats suivent dans l’ordre du catalogue. « Limonade » passe ainsi devant « Limonade de Coco ». Les deux moteurs conservent leur ordre initial pour les mesures du laboratoire.
+Une recherche place d’abord le titre exact, puis les titres qui contiennent tous les termes recherchés. Pour « sucre glace », les recettes qui indiquent cet ingrédient passent ensuite devant celles qui mentionnent le sucre et une boule de glace séparément. Chaque groupe conserve l’ordre du catalogue. « Limonade » passe ainsi devant « Limonade de Coco ». Les deux moteurs conservent leur ordre initial pour les mesures du laboratoire.
 
 Dans le placard, chaque ingrédient indique combien de recettes restent compatibles avec la recherche en cours. Utilisez les flèches gauche et droite pour parcourir les ingrédients, puis Espace pour modifier la sélection.
 

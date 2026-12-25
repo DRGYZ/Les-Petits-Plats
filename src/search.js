@@ -166,15 +166,25 @@ function titleMatchesFirst(list, tokens) {
   if (!tokens.length || list.length < 2) return list;
   const exact = [];
   const titles = [];
+  const ingredients = [];
   const other = [];
   const query = tokens.join(" ");
   for (const recipe of list) {
     const title = normalize(recipe.name);
-    if (!tokens.every(term => matchesTerm(title, term, tokens))) other.push(recipe);
-    else if (tokenize(title).join(" ") === query) exact.push(recipe);
-    else titles.push(recipe);
+    if (tokens.every(term => matchesTerm(title, term, tokens))) {
+      if (tokenize(title).join(" ") === query) exact.push(recipe);
+      else titles.push(recipe);
+      continue;
+    }
+    // "Sucre glace" in one ingredient outranks sugar in the batter
+    // and ice cream in a serving suggestion. Keep both dishes searchable.
+    const together = tokens.length > 1 && Array.from(getRecipeFacets(recipe).ingredients.keys()).some(key => {
+      const terms = ingredientText(key);
+      return tokens.every(term => matchesTerm(terms, term, tokens));
+    });
+    (together ? ingredients : other).push(recipe);
   }
-  return [...exact, ...titles, ...other];
+  return [...exact, ...titles, ...ingredients, ...other];
 }
 
 // ---- Tag Filtering (shared by applyAll + empty-state recovery) ----
